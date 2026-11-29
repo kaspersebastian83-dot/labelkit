@@ -84,6 +84,8 @@ function lagerDatei(nr, ordner, proben, briefe) {
   const schritt = async n => { await page.locator(`.lk-schritt[data-schritt="${n}"]`).click(); await page.waitForFunction(n => document.body.dataset.lkSchritt === String(n), n); };
   const flash = async re => { await page.waitForFunction(re => new RegExp(re).test(document.getElementById('flash').textContent), re.source); };
   const lagerZeile = () => page.locator('#lk-lager').textContent();
+  /** Nach „Als neue Probe übernehmen“: auf die Probe mit dieser Übergabe warten (die Meldung kann vom Speichern gleich überschrieben werden) */
+  const angelegt = (id, nr) => page.waitForFunction(([id, nr]) => [proben, chloridProben, asbestProben, sonstigeProben].some(l => l.some(p => p.ausLager && p.ausLager.id === id && p._nr === nr)), [id, nr]);
   const anlegen = (proj, pj) => page.evaluate(async ([proj, pj]) => {
     const root = await navigator.storage.getDirectory();
     const dir = await root.getDirectoryHandle(proj, { create: true });
@@ -134,7 +136,7 @@ function lagerDatei(nr, ordner, proben, briefe) {
   assert.deepEqual([await page.isVisible('#lk-lg-param'), await page.isVisible('#lk-lg-cm2')], [false, false], 'Asbest: kein Untersuchungsparameter-Feld (setzt die Matrix), keine Fläche');
   if (process.env.BILDER) await page.screenshot({ path: path.join(process.env.BILDER, 'lk-dialog.png') });
   await page.locator('#lk-lg-ok').click();
-  await flash(/P14 aus dem Lager angelegt/);
+  await angelegt('U-R2', 14);
   await page.waitForFunction(() => !document.getElementById('lk-dlg-lager').open);
   await page.waitForFunction(() => !projektStatus.dirty);   // gleich gespeichert
   let d = await projektdatei();
@@ -195,7 +197,7 @@ function lagerDatei(nr, ordner, proben, briefe) {
   assert.ok(!(await page.$$eval('#lk-lg-matrix option', o => o.map(x => x.value))).includes('Bohrkern'));
   await page.selectOption('#lk-lg-matrix', 'Bauschutt');
   await page.locator('#lk-lg-ok').click();
-  await flash(/P15 aus dem Lager angelegt/);
+  await angelegt('U-R1', 15);
   await page.waitForFunction(() => !projektStatus.dirty);
   d = await projektdatei();
   const p15 = d.sonstigeProben.find(p => p._nr === 15);
@@ -221,7 +223,7 @@ function lagerDatei(nr, ordner, proben, briefe) {
   await page.locator('[data-lager-id="U-R5"]').click();
   await page.waitForFunction(() => document.getElementById('lk-dlg-lager').open);
   await page.check('input[name="lk-lg-art"][value="asbest"]'); await page.selectOption('#lk-lg-matrix', 'Putze / Spachtelmassen');
-  await page.locator('#lk-lg-ok').click(); await flash(/P1 aus dem Lager angelegt/);
+  await page.locator('#lk-lg-ok').click(); await angelegt('U-R5', 1);
   await page.waitForFunction(() => !projektStatus.dirty);
   assert.equal(await page.locator('[id^="lk-z-termin"]').count(), 0, 'ein Termin: keine gelbe Datumszeile in LabelKit');
   await schritt(2);
@@ -242,6 +244,21 @@ function lagerDatei(nr, ordner, proben, briefe) {
   await oeffnen('2026-11-29', '2026-11-25');
   assert.match(await lagerZeile(), /neueren Fassung \(Fassung 3\)/);
   assert.equal(await page.locator('[data-lager-id]').count(), 0);
+
+  // ── Zwei Fenster: A übernimmt (gespeichert), B hatte die Zeile noch – B legt nichts an ──
+  P = PA;
+  const lz2 = JSON.parse(lagerText); lz2.ansLabor.push(K.briefEintrag(U('U-R8', 'ganz'), lprobe('r8', 8, { was: 'Estrich', ort: 'KG Flur' }), '26.0999', PA));
+  await schreiben(PA, '_Spektron/LagerKit', '26.0999_Lager.json', JSON.stringify(lz2));
+  await oeffnen('2026-11-29', '2026-08-12');
+  const fensterB = await neuePage('2026-11-29', '2026-08-12');
+  for (const pg of [page, fensterB]) assert.equal(await pg.locator('[data-lager-id="U-R8"]').count(), 1);
+  const nimm = async pg => { await pg.locator('[data-lager-id="U-R8"]').click(); await pg.waitForFunction(() => document.getElementById('lk-dlg-lager').open);
+    await pg.check('input[name="lk-lg-art"][value="asbest"]'); await pg.selectOption('#lk-lg-matrix', 'Estriche'); await pg.locator('#lk-lg-ok').click(); };
+  await nimm(page); await angelegt('U-R8', 16); await page.waitForFunction(() => !projektStatus.dirty);
+  await nimm(fensterB);
+  await fensterB.waitForFunction(() => /In einem anderen Fenster schon übernommen als P16/.test(document.getElementById('lk-lager').textContent));
+  assert.equal(await fensterB.evaluate(() => [proben, chloridProben, asbestProben, sonstigeProben].flat().filter(p => p.ausLager && p.ausLager.id === 'U-R8').length), 0, 'Fenster B: nichts angelegt');
+  await fensterB.close();
 
   // ── Versionssperre (N8): nichts zum Übernehmen ──
   P = PA;

@@ -2367,7 +2367,7 @@ td.col-del .btn-ghost:disabled{text-decoration:none}
         <ul style="font-size:12px;color:var(--text-muted);line-height:1.8;padding-left:16px">
           <li>Gibt LagerKit eine Rückstellprobe (ganz oder einen Teil) ans Labor, steht in Schritt ① eine gelbe Zeile „Rückstellprobe aus dem Lager soll ans Labor … – übernehmen …“. Aus LagerKit kommt man direkt in den Dialog.</li>
           <li>Im Dialog die Probenart wählen (Asbest, Sonstige, PAK, Chlorid) – Raum/Ort, Beschreibung und das <b>ursprüngliche Probenahmedatum</b> sind vorbelegt. Danach ist es eine ganz normale neue Probe: Etiketten, Nachauftrag, Laborauftrag wie gewohnt. In der Nummernspalte steht klein „aus Lager R2“.</li>
-          <li>In die Notiz (bei Asbest und Sonstige die Eurofins-Spalte „Untersuchungsparameter“) kommt kein Text aus LagerKit. Passt das Datum zu keinem Ortstermin, sagt die gelbe Zeile „aus dem Lager – ursprüngliches Datum, nicht auf den Termin ändern“.</li>
+          <li>In die Notiz (bei Asbest und Sonstige die Eurofins-Spalte „Untersuchungsparameter“) kommt kein Text aus LagerKit – nur bei Sonstige ist „Untersuchen auf …“ als Untersuchungsparameter vorgeschlagen (änderbar). Passt das Datum zu keinem Ortstermin, sagt die gelbe Zeile „aus dem Lager – ursprüngliches Datum, nicht auf den Termin ändern“.</li>
           <li>Nie zweimal: Eine Kopie („kopieren“) ist keine Probe aus dem Lager. LabelKit liest die LagerKit-Datei nur – geändert wird sie nie.</li>
         </ul>
       </div>
@@ -13532,7 +13532,7 @@ function lagerProbeDaten(art,e,f){
   const v=lagerVorbelegung(e),d={z2:f.z2,z3:f.z3,z4:f.z4,datum:f.datum,ausLager:v.ausLager,matrix:f.matrix};
   if(art==='asbest')d.notiz=typeof asbestParameter==='function'?asbestParameter(f.matrix):'';
   else if(art==='sonstige'){d.notiz=lagerNfc(f.param);d.cm2=f.matrix==='Wischprobe'?(f.cm2||''):'';}
-  else{d.notiz='';d.cm2=lagerNfc(f.cm2);}
+  else{d.notiz='';d.cm2=lagerNfc(f.cm2)||(art==='pak'&&f.matrix==='Wischprobe'?'600':'');}   // PAK-Wischprobe: wie „+ Probe“ 600 cm²
   return d;
 }
 /* --- Ende LAGER-KERN --- */
@@ -13629,6 +13629,15 @@ function lagerProbeDaten(art,e,f){
     if(!jetzt||jetzt.aufgehoben){$i('lk-dlg-lager').close();L.hinweis='Die Übergabe von '+lagerTitel(e)+' wurde in LagerKit zurückgenommen – nichts angelegt.';zeichnen();return;}
     const schon=lagerUebernommenAls(e.id,listen());
     if(schon){$i('lk-dlg-lager').close();L.hinweis='Schon übernommen als P'+schon._nr+' – nichts angelegt.';zeichnen();return;}
+    // auch in der Projektdatei auf der Platte: hat ein anderes Fenster / ein anderer PC sie inzwischen übernommen? (Review 5.6.0)
+    try{
+      const p=proj();
+      if(p&&p.daten&&typeof projektdateienLesen==='function'){
+        const b=await projektdateienLesen(p.daten,projektdateiName(p.nr)),d=b&&b.neueste?JSON.parse(b.neueste.text):null;
+        const dort=d?lagerUebernommenAls(e.id,['proben','chloridProben','asbestProben','sonstigeProben'].map(k=>Array.isArray(d[k])?d[k]:[])):null;
+        if(dort){$i('lk-dlg-lager').close();L.hinweis='In einem anderen Fenster schon übernommen als P'+dort._nr+' – nichts angelegt. Bitte das Projekt neu öffnen, damit P'+dort._nr+' hier erscheint.';zeichnen();return;}
+      }
+    }catch(x){}
     const d=lagerProbeDaten(art,e,f);
     if(art==='pak')addProbe(d);else if(art==='chlorid')addChloridProbe(d);else if(art==='asbest')addAsbest(d);else addSonstige(d);
     renummerieren();if(typeof tabellenNeuZeichnen==='function')tabellenNeuZeichnen();
@@ -13655,7 +13664,7 @@ function lagerProbeDaten(art,e,f){
   window.addEventListener('focus',()=>{if(proj())void lesen();});
   // Proben geändert (z. B. storniert, gelöscht): Zeile nachziehen
   const nach=window.lkNachZeichnen;
-  if(typeof nach==='function')window.lkNachZeichnen=function(){nach.apply(this,arguments);zeichnen();};
+  if(typeof nach==='function')window.lkNachZeichnen=function(){try{return nach.apply(this,arguments);}finally{zeichnen();}};
   window.LagerUebernahme={lesen,oeffnen,zeichnen,get eintraege(){return L.eintraege;}};
 })();
 /* ===== Ende LAGER-ÜBERNAHME (5.6.0) ===== */
