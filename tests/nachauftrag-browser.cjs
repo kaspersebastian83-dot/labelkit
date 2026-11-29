@@ -272,7 +272,7 @@ const FELDER_540 = ['version', 'gespeichertAm', 'nrSchutz', 'projekt', 'ui', 'pr
   await schreiben('_Spektron/LabelKit', '26.0999_Daten.json', neuer);
   await oeffnen('2026-08-24');
   await page.waitForSelector('#lk-z-version');
-  assert.match(await page.locator('#lk-z-version').textContent(), /stammt von LabelKit 9\.9\.9 – neuer als dieses Fenster \(5\.5\.0\)\. Nur ansehen/);
+  assert.match(await page.locator('#lk-z-version').textContent(), /stammt von LabelKit 9\.9\.9 – neuer als dieses Fenster \(5\.\d+\.\d+\)\. Nur ansehen/);
   await page.evaluate(() => { proben[0].notiz = 'geändert'; return schnellSpeichern(); });
   await flash(/stammt von LabelKit 9\.9\.9/);
   await page.evaluate(() => abschlussSpeichernGeprueft(true));

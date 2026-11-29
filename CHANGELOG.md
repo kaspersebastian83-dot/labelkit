@@ -1,5 +1,19 @@
 # Änderungen
 
+## 5.6.0 – 29. November 2026 · Aus LagerKit übernehmen
+
+Plan `claude/lagerkit-0.3.0-plan.md` (Befund, Abschnitt 5 PR B, Entscheidungen L1–L10, Basti 29.11.2026); gehört zu LagerKit 0.3.0 „Ans Labor geben“ (gleicher Zweig `ans-labor-geben`). **Zuerst LabelKit mergen, direkt danach LagerKit** (L10). Nur `index.html` (+ Tests, CI).
+
+- **Lesen (nur lesen):** `<Projekt>/_Spektron/LagerKit/<Nr>_Lager.json` beim Öffnen des Projekts, mit „Projektdaten neu einlesen“ und beim Zurückkommen ins Fenster. Nur Format `spektron-lagerkit`, Fassung 1 oder 2 und `projekt.nr` = eigene Nummer (sonst nichts, keine Zeile – m2); unbekannte Fassung: eine ruhige Zeile. Offen = Eintrag im Briefkasten (`ansLabor` oben) ohne `aufgehoben`, zu dem keine Probe der Datei (auch keine stornierte) dieselbe `ausLager.id` trägt. `spektron-ordner.js` unverändert (fester Weg).
+- **Schritt ①:** gelbe Zeile „1 Rückstellprobe aus dem Lager soll ans Labor: R2 Putz (Teil, aus 26.0999) – übernehmen …“ · „nicht jetzt“ (nur diese Sitzung). `#projekt=…&lager=<id>` (aus LagerKit) öffnet den Dialog gleich; schon übernommen → nur „schon übernommen als P14“. Bei Versionssperre (N8) nichts zum Übernehmen.
+- **Dialog:** Probenart Asbest · Sonstige · PAK · Chlorid (keine Vorwahl), Matrix Pflicht (Asbest setzt wie gewohnt den Untersuchungsparameter; Sonstige ohne „Bohrkern“), vorbelegt Raum/Ort (z2) ← Raum/Ort, z3 ← „Was“, z4 ← Oberfläche/Attribute, **Probenahmedatum ← ursprüngliches Datum** (bei „unbekannt“ leer und Pflicht). Sonstige: Untersuchungsparameter vorbelegt aus „Untersuchen auf …“, das oben als Hinweis steht. Wortwahl „aus dem Lager“.
+- **Neue Probe** über `addProbe`/`addChloridProbe` (nimmt jetzt Vorgaben an)/`addAsbest`/`addSonstige` mit der nächsten freien Nummer, dazu nur `ausLager: { id, probe: "R2", projekt: "26.0999" }`. **Kein LagerKit-Text in die Notiz** (L5), nie „Rückstellprobe – nicht analysieren“. Danach gleich gespeichert (wie Strg+S), damit LagerKit „in LabelKit“ sieht.
+- **Danach** eine normale neue Probe (Etiketten, Nachauftrag N1–N10 unverändert, Eurofins-Kopie, „Laborauftrag speichern“); in der Nummernspalte klein „aus Lager R2“.
+- **Datum (L6):** Die gelbe Zeile „passt zu keinem Ortstermin“ nennt bei solchen Proben „aus dem Lager – ursprüngliches Datum, nicht auf den Termin ändern“.
+- **Nie zweimal:** `ohneNrStatus` löscht auch `ausLager` (Kopie, → Chlorid, Vorlagen); die Brücken PN 98 / Bohrkern behalten es.
+- Unverändert: Nummernregel, Storno, Nachauftrag, **Eurofins-Spalten und -Reihenfolge**, Name der ersten Laborübergabe und „…_Auftrag-n_…“, Etikettenbogen, `_Projekt.json` nur lesen, Sicherungen. **Projekt ohne Übernahme: Projektdatei byte-gleich mit 5.5.0** (bis auf `version`/`gespeichertAm`). LabelKit schreibt die LagerKit-Datei nie.
+- Tests: neu `tests/lager-uebernahme.cjs` (Node, echte Funktionen) und `tests/lager-uebernahme-browser.cjs` (Vorlage vom echten LagerKit-Kern geschrieben; CI holt `Lagerkit` mit gleichem Zweig, Pflicht).
+
 ## 5.5.0 – 27. November 2026 · Nachauftrag: nur die neuen Proben ans Labor
 
 Plan `claude/labelkit-nachauftrag-plan.md` (Befund F1–F7, Entscheidungen N1–N10, Basti 27.11.2026); gehört zu `spektron-mehrere-ortstermine-plan.md` (Stufe 2, E10) und `projektzentrale-mitteilungen-plan.md` (Entscheidung 4). Nur `index.html` (+ Tests, CI).

@@ -35,6 +35,11 @@ jobs:
           ZWEIG: ${{ github.head_ref }}
         # gleichnamiger Zweig in der Projektzentrale, falls es ihn gibt (Änderung in mehreren Repos), sonst main
         run: git clone --quiet --depth 1 --branch "$ZWEIG" https://github.com/kaspersebastian83-dot/projektzentrale.git ../projektzentrale 2>/dev/null || git clone --quiet --depth 1 https://github.com/kaspersebastian83-dot/projektzentrale.git ../projektzentrale
+      - name: LagerKit daneben holen (5.6.0 – die LagerKit-Datei schreibt in den Tests der echte LagerKit-Kern)
+        env:
+          ZWEIG: ${{ github.head_ref }}
+        # gleichnamiger Zweig in LagerKit, falls es ihn gibt (Änderung in mehreren Repos), sonst main
+        run: git clone --quiet --depth 1 --branch "$ZWEIG" https://github.com/kaspersebastian83-dot/Lagerkit.git ../Lagerkit 2>/dev/null || git clone --quiet --depth 1 https://github.com/kaspersebastian83-dot/Lagerkit.git ../Lagerkit
       - run: node tests/sicher-speichern.cjs
       - run: node tests/projektdatei.cjs
       - run: node tests/spektron-ordner.cjs
@@ -48,6 +53,9 @@ jobs:
       - run: node tests/pak-reset.cjs
       - run: node tests/nummern-fest.cjs
       - run: node tests/nachauftrag.cjs
+      - run: node tests/lager-uebernahme.cjs
+        env:
+          LAGERKIT_PFLICHT: '1'
       - run: node tests/pak-vorbelegung.cjs
       - run: node tests/projektzuordnung.cjs
       - run: node tests/project-data.cjs
@@ -71,6 +79,13 @@ jobs:
         browser: [chromium]
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0   # 5.6.0: LabelKit 5.5.0 (354b254) für den Vergleich „Projekt ohne Übernahme byte-gleich“
+      - name: LagerKit daneben holen (5.6.0 – die LagerKit-Datei schreibt in den Tests der echte LagerKit-Kern)
+        env:
+          ZWEIG: ${{ github.head_ref }}
+        # gleichnamiger Zweig in LagerKit, falls es ihn gibt (Änderung in mehreren Repos), sonst main
+        run: git clone --quiet --depth 1 --branch "$ZWEIG" https://github.com/kaspersebastian83-dot/Lagerkit.git ../Lagerkit 2>/dev/null || git clone --quiet --depth 1 https://github.com/kaspersebastian83-dot/Lagerkit.git ../Lagerkit
       - uses: actions/setup-node@v6
         with:
           node-version: 24
@@ -105,6 +120,10 @@ jobs:
         run: node tests/nummern-fest-druck-browser.cjs ${{ matrix.browser }}
       - name: Nachauftrag (5.5.0) – nur neue Proben, Auftrag-2-Dateien, Rückfragen, Datei aus 5.4.0, Versionssperre, zwei Fenster
         run: node tests/nachauftrag-browser.cjs ${{ matrix.browser }}
+      - name: Aus LagerKit übernehmen (5.6.0) – Vorlage vom echten LagerKit-Kern, &lager=, Datum, Eurofins-Kopie, nie zweimal, Zielprojekt, wie 5.5.0 ohne Übernahme
+        run: node tests/lager-uebernahme-browser.cjs ${{ matrix.browser }}
+        env:
+          LAGERKIT_PFLICHT: '1'
 
       - name: PAK defaults with separate add, fill and confirmed update actions
         run: node tests/pak-vorbelegung-browser.cjs ${{ matrix.browser }}

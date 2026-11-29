@@ -2,7 +2,11 @@
 
 Deutschsprachige Browser-App für Probenerfassung, Etiketten und Laborübergaben – Schritt ① der Büro-App-Suite **Spektron** (Projektzentrale, LabelKit, FotoKit, PlanKit, BelegKit, SpesenKit; Übersicht im [README der Projektzentrale](https://github.com/kaspersebastian83-dot/Projektzentrale#readme)).
 
-**App öffnen:** https://kaspersebastian83-dot.github.io/labelkit/ · aktuelle Version **5.5.0** (Änderungen in `CHANGELOG.md`)
+**App öffnen:** https://kaspersebastian83-dot.github.io/labelkit/ · aktuelle Version **5.6.0** (Änderungen in `CHANGELOG.md`)
+
+## Neu in 5.6.0 · 29.11.2026 – Aus LagerKit übernehmen
+
+Gibt LagerKit (0.3.0) eine Rückstellprobe ganz oder einen Teil ans Labor, zeigt LabelKit in Schritt ① „Rückstellprobe aus dem Lager soll ans Labor … – übernehmen …“ (aus LagerKit direkt mit `#projekt=…&lager=<id>`). Der Dialog legt mit der gewählten Probenart eine ganz normale neue Probe an – Texte und das **ursprüngliche Probenahmedatum** aus LagerKit vorbelegt, dazu nur `ausLager: { id, probe, projekt }`; nichts aus LagerKit in die Notiz (Eurofins-Spalte). Danach Etiketten, Nachauftrag und Laborauftrag wie gewohnt. LabelKit liest `<Projekt>/_Spektron/LagerKit/<Nr>_Lager.json` nur (Format, Fassung 1/2, eigene Projektnummer) und schreibt sie nie. Ein Projekt ohne Übernahme bleibt wie bisher (auch die Projektdatei). Plan: `claude/lagerkit-0.3.0-plan.md`.
 
 ## Neu in 5.5.0 · 27.11.2026 – Nachauftrag
 
