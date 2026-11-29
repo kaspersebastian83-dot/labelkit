@@ -13508,8 +13508,8 @@ function lagerDateiLesen(text,nr){
   if(text==null)return null;
   let j;try{j=JSON.parse(String(text).replace(/^﻿/,''));}catch(e){return {fehler:'nicht lesbar'};}
   if(!j||typeof j!=='object'||j.format!=='spektron-lagerkit'||!Array.isArray(j.proben))return {fehler:'fremdes Format'};
+  if(!lagerNfc(j.projekt&&j.projekt.nr)||lagerNfc(j.projekt.nr)!==lagerNfc(nr))return {fremd:true};   // erst Zugehörigkeit (Codex): fremde Datei → nichts, auch keine Versions-Warnung
   if(!LAGER_FASSUNGEN.includes(j.version))return {fassung:String(j.version)};
-  if(!lagerNfc(j.projekt&&j.projekt.nr)||lagerNfc(j.projekt.nr)!==lagerNfc(nr))return {fremd:true};
   return {eintraege:(Array.isArray(j.ansLabor)?j.ansLabor:[]).filter(lagerEintragGueltig)};
 }
 /** Probe dieser Projektdatei (auch storniert), die die Übergabe schon übernommen hat – sonst null */

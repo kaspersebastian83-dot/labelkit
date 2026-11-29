@@ -44,6 +44,7 @@ if (KERN030) assert.equal(JSON.parse(lagerDatei('26.0999', [b1])).version, 2, 'v
 assert.equal(F.lagerDateiLesen(null, '26.0999'), null, 'keine Datei'); ok();
 assert.deepEqual(plain(F.lagerDateiLesen(lagerDatei('26.1001', [b1]), '26.0999')), { fremd: true }, 'fremde Projektnummer: nichts'); ok();
 assert.deepEqual(plain(F.lagerDateiLesen(lagerDatei('26.0999', [b1], { version: 3 }), '26.0999')), { fassung: '3' }, 'Fassung 3: ruhige Zeile'); ok();
+assert.deepEqual(plain(F.lagerDateiLesen(lagerDatei('26.1001', [b1], { version: 3 }), '26.0999')), { fremd: true }, 'fremd und Fassung 3: nichts, keine Warnung (Codex)'); ok();
 assert.equal(F.lagerDateiLesen(lagerDatei('26.0999', [b1], { version: 1 }), '26.0999').eintraege.length, 1, 'Fassung 1 geht auch'); ok();
 assert.ok(F.lagerDateiLesen('{kaputt', '26.0999').fehler); assert.ok(F.lagerDateiLesen(JSON.stringify({ format: 'spektron-lagerkit-index', version: 1, projekte: [] }), '26.0999').fehler); ok();
 assert.equal(F.lagerDateiLesen(lagerDatei('26.0999', [{ id: 'x', art: 'irgendwas', probe: {} }, b1]), '26.0999').eintraege.length, 1, 'ungültige Einträge übergangen'); ok();
