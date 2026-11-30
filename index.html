@@ -2372,6 +2372,7 @@ td.col-del .btn-ghost:disabled{text-decoration:none}
         <ul style="font-size:12px;color:var(--text-muted);line-height:1.8;padding-left:16px">
           <li>Asbest: Im Auswahlfeld „Matrix“ stehen kurze Namen (z. B. „Faserzement“, „Rohr, Diatomeen“), die Spalte ist breiter – nichts wird mehr abgeschnitten. Der volle Name steht beim Überfahren; gespeichert und an Eurofins übergeben wird wie bisher der volle Name.</li>
           <li>Karten-Ansicht: Die Werte stehen bündig untereinander, auch neben „Beaufschlagung“.</li>
+          <li>Aus dem Lager übernehmen: Dialog öffnen und „Abbrechen“ macht das Projekt nicht mehr „ungespeichert“.</li>
         </ul>
       </div>
       <div style="border-left:3px solid #5469b8;padding-left:14px">
@@ -8155,10 +8156,10 @@ function initApp(){
   leerStandMerken();   // 5.6.1: leerer Start ohne Projekt = „Noch nichts erfasst“, keine Warnung beim Schließen
   updateProjektStatus();
   document.addEventListener('input',e=>{
-    if(e.target?.closest?.('input:not([type="file"]), textarea, select')) markUnsaved();
+    if(e.target?.closest?.('input:not([type="file"]), textarea, select')&&!e.target.closest('#lk-dlg-lager')) markUnsaved();   // 5.6.3: Eingaben im Lager-Dialog sind erst mit „übernehmen“ Projektdaten (das speichert ohnehin)
   });
   document.addEventListener('change',e=>{
-    if(e.target?.closest?.('input:not([type="file"]), textarea, select')) markUnsaved();
+    if(e.target?.closest?.('input:not([type="file"]), textarea, select')&&!e.target.closest('#lk-dlg-lager')) markUnsaved();   // 5.6.3: Eingaben im Lager-Dialog sind erst mit „übernehmen“ Projektdaten (das speichert ohnehin)
   });
   window.addEventListener('beforeunload',e=>{
     if(!projektStatus.dirty||nichtsZuSichern())return;
