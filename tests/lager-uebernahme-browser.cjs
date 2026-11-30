@@ -138,6 +138,13 @@ function lagerDatei(nr, ordner, proben, briefe) {
   await page.check('input[name="lk-lg-art"][value="asbest"]');
   assert.deepEqual(await page.evaluate(() => ['z2', 'z3', 'z4'].map(k => document.getElementById('lk-lg-' + k).value)), ['EG Flur (selbst)', 'Putz, Wand', ''], 'selbst Eingetipptes bleibt beim Artwechsel');
   await page.fill('#lk-lg-z2', 'EG Flur');
+  // 5.6.4: PAK → Asbest mit bearbeiteten Feldern – Beaufschlagung/Oberflächenart haben kein Gegenstück bei Asbest
+  await page.check('input[name="lk-lg-art"][value="pak"]');
+  await page.fill('#lk-lg-z3', 'verrußt'); await page.fill('#lk-lg-z4', 'Ansicht');
+  await page.check('input[name="lk-lg-art"][value="chlorid"]');
+  assert.deepEqual(await page.evaluate(() => ['z3', 'z4'].map(k => document.getElementById('lk-lg-' + k).value)), ['verrußt', 'Ansicht'], 'PAK → Chlorid: gleiche Bedeutung, Eingaben bleiben');
+  await page.check('input[name="lk-lg-art"][value="asbest"]');
+  assert.deepEqual(await page.evaluate(() => ['z2', 'z3', 'z4'].map(k => document.getElementById('lk-lg-' + k).value)), ['EG Flur', 'Putz, Wand', ''], 'PAK → Asbest: Bauteil passend, Bindung leer, nichts aus Beaufschlagung/Oberflächenart');
   await page.locator('#lk-lg-ok').click();
   assert.match(await page.locator('#lk-lg-fehler').textContent(), /Matrix wählen – sie setzt den Untersuchungsparameter/, 'Asbest: Matrix Pflicht');
   await page.selectOption('#lk-lg-matrix', 'Putze / Spachtelmassen');
@@ -199,7 +206,13 @@ function lagerDatei(nr, ordner, proben, briefe) {
   await page.locator('[data-lager-id="U-R1"]').click();
   await page.waitForFunction(() => document.getElementById('lk-dlg-lager').open);
   assert.match(await page.locator('#lk-lg-info').textContent(), /neues Gefäß/);
+  // 5.6.4 (Prüffall): erst Asbest, eigene Eingaben, dann PAK / Sonstige – Bindung darf nicht als Oberflächenart landen
+  await page.check('input[name="lk-lg-art"][value="asbest"]');
+  await page.fill('#lk-lg-z3', 'Strukturputz'); await page.fill('#lk-lg-z4', 'fest gebunden');
+  await page.check('input[name="lk-lg-art"][value="pak"]');
+  assert.deepEqual(await page.evaluate(() => ['z2', 'z3', 'z4'].map(k => document.getElementById('lk-lg-' + k).value)), ['EG Flur, Boden – Strukturputz', '', ''], 'Asbest → PAK: Bauteil an Raum / Ort, Beaufschlagung und Oberflächenart leer');
   await page.check('input[name="lk-lg-art"][value="sonstige"]');
+  assert.deepEqual(await page.evaluate(() => ['z2', 'z3', 'z4'].map(k => document.getElementById('lk-lg-' + k).value)), ['EG Flur, Boden – Strukturputz', '', ''], 'PAK → Sonstige: gleiche Bedeutung, bleibt');
   assert.equal(await page.inputValue('#lk-lg-param'), 'PAK', 'Untersuchungsparameter aus „Untersuchen auf …“');
   assert.equal(await page.isVisible('#lk-lg-param'), true);
   assert.ok(!(await page.$$eval('#lk-lg-matrix option', o => o.map(x => x.value))).includes('Bohrkern'));
@@ -209,7 +222,7 @@ function lagerDatei(nr, ordner, proben, briefe) {
   await page.waitForFunction(() => !projektStatus.dirty);
   d = await projektdatei();
   const p15 = d.sonstigeProben.find(p => p._nr === 15);
-  assert.deepEqual([p15.matrix, p15.notiz, p15.datum, p15.z2, p15.z3, p15.z4, p15.ausLager.probe], ['Bauschutt', 'PAK', '2026-08-12', 'EG Flur, Boden – Brandschutt', '', '', 'R1'], '5.6.3: Sonstige – Was an Raum / Ort, Listenfelder leer');
+  assert.deepEqual([p15.matrix, p15.notiz, p15.datum, p15.z2, p15.z3, p15.z4, p15.ausLager.probe], ['Bauschutt', 'PAK', '2026-08-12', 'EG Flur, Boden – Strukturputz', '', '', 'R1'], '5.6.4: gespeicherte Zeile nach Asbest → PAK → Sonstige: eigenes Bauteil an Raum / Ort, Listenfelder leer');
   await page.locator('[data-lager-id="U-R3"]').click();
   await page.waitForFunction(() => document.getElementById('lk-dlg-lager').open);
   assert.equal(await page.inputValue('#lk-lg-datum'), '', 'Datum unbekannt: leer');

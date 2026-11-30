@@ -1,5 +1,14 @@
 # Änderungen
 
+## 5.6.4 – 30. November 2026 · Aus dem Lager: Probenart wechseln
+
+Prüffall (Basti, 30.11.2026, mit Testdaten nachgestellt): Im Dialog „Aus dem Lager übernehmen“ erst Asbest, „Strukturputz“ / „fest gebunden“ eingetippt, dann PAK/Wischprobe → die Texte standen als Beaufschlagung und Oberflächenart in der Zeile. Ursache: 5.6.3 ließ selbst Eingetipptes beim Artwechsel stehen, auch wenn das Feld dabei seine Bedeutung wechselt (z3/z4 = Bauteil/Bindung bei Asbest, Beaufschlagung/Oberflächenart sonst). Nur `index.html` (+ Test).
+
+- **Gleiche Bedeutung** (PAK ↔ Chlorid ↔ Sonstige): Eingaben bleiben wie bisher.
+- **Neue Bedeutung** (Asbest ↔ PAK/Chlorid/Sonstige): z3/z4 werden neu belegt. Ein eingetipptes Bauteil zieht als Zusatz an „Raum / Ort“ um (und zurück ins Bauteil); Bindung, Beaufschlagung und Oberflächenart haben kein Gegenstück und starten leer. Ein selbst geänderter „Raum / Ort“ bleibt stehen. Vor der Artwahl geänderte „Was“/„Attribute“ werden übernommen.
+- Zustand im Dialog: `L.basis` (Ort, Zusatz, Raum/Ort fest), `L.art`, `L.auto`; beim Öffnen zurückgesetzt.
+- Test `lager-uebernahme-browser.cjs`: PAK → Chlorid (bleibt) → Asbest (Bauteil passend, Bindung leer); Asbest mit eigenen Eingaben → PAK → Sonstige, gespeicherte Zeile geprüft (Raum / Ort „EG Flur, Boden – Strukturputz“, Listenfelder leer). Zusätzlich im Browser nachgestellt: Asbest → PAK/Wischprobe und PAK → Asbest, Projektdatei gelesen.
+
 ## 5.6.3 – 30. November 2026 · Asbest-Matrix lesbar, Karten bündig
 
 Restpunkte aus dem Spektron-Sweep. Nur `index.html`. Daten, Exporte und Eurofins-Spalten unverändert.
