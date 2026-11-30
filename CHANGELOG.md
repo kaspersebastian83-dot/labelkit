@@ -1,5 +1,12 @@
 # Änderungen
 
+## 5.6.3 – 30. November 2026 · Asbest-Matrix lesbar, Karten bündig
+
+Restpunkte aus dem Spektron-Sweep. Nur `index.html`. Daten, Exporte und Eurofins-Spalten unverändert.
+
+- **Asbest-Matrix:** Das Auswahlfeld in der Tabelle zeigt kurze Namen (`ASBEST_MATRIX_KURZ`: Faserzement, Promabest, Cushion-Vinyl, Flexplatten, Rohr, Diatomeen, Rohr, Gips, Bitumen / Kleber, Putz / Spachtel; die übrigen unverändert). `value` und gespeicherter Wert bleiben der volle Name (Laborübergabe, „Kopieren (für Eurofins)“, Nachweisgrenze), der volle Name steht als Tooltip an Option und Feld. Spaltenbreiten: Matrix 130 → 202 px, dafür Bauteil 200 → 180, Zustand 150 → 140, Untersuchungsparameter 160 → 118 (wird automatisch gefüllt, bricht um). Gemessen bei 1366 px: alle 19 Matrixwerte voll lesbar, Tabelle ohne Querscrollen.
+- **Karten-Ansicht:** Feldnamen 104 px breit (vorher 80) – „Beaufschlagung“ passt, alle Werte stehen bündig.
+
 ## 5.6.2 – 30. November 2026 · Tabellen passen auf den Bildschirm
 
 Gefunden beim Durchklicken (Spektron-Sweep, 1366 und 1920 px). Nur `index.html`. Daten, Exporte und Eurofins-Reihenfolge unverändert.
