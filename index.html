@@ -2373,6 +2373,7 @@ td.col-del .btn-ghost:disabled{text-decoration:none}
           <li>Asbest: Im Auswahlfeld „Matrix“ stehen kurze Namen (z. B. „Faserzement“, „Rohr, Diatomeen“), die Spalte ist breiter – nichts wird mehr abgeschnitten. Der volle Name steht beim Überfahren; gespeichert und an Eurofins übergeben wird wie bisher der volle Name.</li>
           <li>Karten-Ansicht: Die Werte stehen bündig untereinander, auch neben „Beaufschlagung“.</li>
           <li>Aus dem Lager übernehmen: Dialog öffnen und „Abbrechen“ macht das Projekt nicht mehr „ungespeichert“.</li>
+          <li>Aus dem Lager übernehmen: „Was“ und „Attribute“ aus LagerKit landen nicht mehr in Feldern, die etwas anderes bedeuten. Asbest: zusammen in „Bauteil / Material“ (z. B. „Putz, Wand“), „Bindung“ bleibt leer. PAK, Chlorid, Sonstige: angehängt an „Raum / Ort“ (z. B. „EG Küche – Putz, Wand“), Beaufschlagung und Oberflächenart bleiben leer zum Auswählen.</li>
         </ul>
       </div>
       <div style="border-left:3px solid #5469b8;padding-left:14px">
@@ -13564,6 +13565,16 @@ function lagerVorbelegung(e){
   return {z2:lagerNfc(t.ort),z3:lagerNfc(t.was),z4:lagerNfc(t.attribute),datum,
     ausLager:{id:e.id,probe:'R'+(Number(e.probe.nr)||''),projekt:lagerNfc(e.probe.projekt)}};
 }
+/** 5.6.3: Felder je Probenart. LagerKit kennt Raum/Ort, „Was“ und „Attribute“ – LabelKit hat je Art andere Felder:
+    Asbest: Was + Attribute → Bauteil / Material („Putz, Wand“), Bindung bleibt leer (fest / schwach gebunden wählt man selbst).
+    PAK, Chlorid, Sonstige: Beaufschlagung und Oberflächenart sind feste Listen – Was + Attribute hängen an Raum / Ort
+    („EG Küche – Putz, Wand“), beide Listenfelder bleiben leer (gelb in der Tabelle). Ohne Art: wie in LagerKit. */
+function lagerFelder(art,v){
+  const zusatz=[v.z3,v.z4].filter(Boolean).join(', ');
+  if(art==='asbest')return {z2:v.z2,z3:zusatz,z4:''};
+  if(art==='pak'||art==='chlorid'||art==='sonstige')return {z2:v.z2&&zusatz?v.z2+' – '+zusatz:(v.z2||zusatz),z3:'',z4:''};
+  return {z2:v.z2,z3:v.z3,z4:v.z4};
+}
 /** Kurztitel für Zeile und Dialog: „R2 Putz (Teil, aus 26.0999)“ */
 function lagerTitel(e){const t=e.texte||{};return 'R'+(Number(e.probe&&e.probe.nr)||'?')+(lagerNfc(t.was)?' '+lagerNfc(t.was):'')+' ('+(e.art==='ganz'?'ganz':'Teil')+', aus '+lagerNfc(e.probe&&e.probe.projekt)+')';}
 /** Neue Probe je Art: die Felder, die an die Anlege-Funktion gehen (Matrix je Art, Notiz nur Asbest-Parameter bzw. Sonstige-Untersuchungsparameter) */
@@ -13632,6 +13643,7 @@ function lagerProbeDaten(art,e,f){
       +' Danach ist sie eine ganz normale neue Probe: Etiketten, Nachauftrag, Laborauftrag wie gewohnt.';
     const u=$i('lk-lg-untersuchen');u.hidden=!lagerNfc(e.untersuchen);u.innerHTML=u.hidden?'':'<span><b>Untersuchen auf:</b> '+esc(lagerNfc(e.untersuchen))+' (Wunsch aus LagerKit)</span>';
     document.querySelectorAll('input[name="lk-lg-art"]').forEach(r=>{r.checked=false;});
+    L.auto=null;
     $i('lk-lg-z2').value=v.z2;$i('lk-lg-z3').value=v.z3;$i('lk-lg-z4').value=v.z4;$i('lk-lg-datum').value=v.datum;
     $i('lk-lg-param').value=lagerNfc(e.untersuchen);$i('lk-lg-cm2').value='';
     $i('lk-lg-datum-hinweis').textContent=v.datum?'Probenahmedatum = ursprüngliches Datum aus LagerKit ('+fmtDatum(v.datum)+') – bitte nicht auf einen Ortstermin ändern.':(t.unbekannt?'In LagerKit ist das Probenahmedatum unbekannt – bitte eintragen (Pflicht).':'Bitte das Probenahmedatum eintragen (Pflicht).');
@@ -13649,6 +13661,11 @@ function lagerProbeDaten(art,e,f){
   }
   function artGewaehlt(art){
     $i('lk-lg-z3-t').textContent=Z[art][0];$i('lk-lg-z4-t').textContent=Z[art][1];
+    if(L.aktuell){   // 5.6.3: Felder je Art neu vorbelegen; selbst Eingetipptes bleibt stehen
+      const neu=lagerFelder(art,lagerVorbelegung(L.aktuell)),alt=L.auto||{};
+      for(const k of ['z2','z3','z4']){const el=$i('lk-lg-'+k);if(!(k in alt)||el.value===alt[k])el.value=neu[k];}
+      L.auto=neu;
+    }
     $i('lk-lg-matrix-l').hidden=!art;$i('lk-lg-param-l').hidden=art!=='sonstige';$i('lk-lg-cm2-l').hidden=!(art==='pak'||art==='chlorid'||art==='sonstige');
     if(art)$i('lk-lg-matrix').innerHTML=matrixOptionen(art);
   }
