@@ -1,5 +1,11 @@
 # Änderungen
 
+## 5.6.1 – 30. November 2026 · Leerer Start ohne „ungespeichert“
+
+Gefunden beim Durchklicken (Spektron-Sweep). Nur `index.html`.
+
+- LabelKit ohne Projekt geöffnet (z. B. direkt über den Link statt aus der Projektzentrale) zeigte sofort „Änderungen noch nicht gespeichert“ und fragte beim Schließen nach, obwohl nichts eingegeben war. Ursache: der Vergleichsstand „noch nichts erfasst“ (`leerStand`) wurde beim Start nie gemerkt – nur beim Öffnen eines Projektordners. `initApp` merkt ihn jetzt einmal (`leerStandMerken()`); danach unten „Noch nichts erfasst“, keine Rückfrage. Sobald etwas eingegeben wird, gilt es wie bisher als ungespeichert.
+
 ## 5.6.0 – 29. November 2026 · Aus LagerKit übernehmen
 
 Plan `claude/lagerkit-0.3.0-plan.md` (Befund, Abschnitt 5 PR B, Entscheidungen L1–L10, Basti 29.11.2026); gehört zu LagerKit 0.3.0 „Ans Labor geben“ (gleicher Zweig `ans-labor-geben`). **Zuerst LabelKit mergen, direkt danach LagerKit** (L10). Nur `index.html` (+ Tests, CI).
