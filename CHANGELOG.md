@@ -1,5 +1,14 @@
 # Änderungen
 
+## 5.6.3 – 30. November 2026 · Asbest-Matrix lesbar, Karten bündig
+
+Restpunkte aus dem Spektron-Sweep. Nur `index.html`. Daten, Exporte und Eurofins-Spalten unverändert.
+
+- **Asbest-Matrix:** Das Auswahlfeld in der Tabelle zeigt kurze Namen (`ASBEST_MATRIX_KURZ`: Faserzement, Promabest, Cushion-Vinyl, Flexplatten, Rohr, Diatomeen, Rohr, Gips, Bitumen / Kleber, Putz / Spachtel; die übrigen unverändert). `value` und gespeicherter Wert bleiben der volle Name (Laborübergabe, „Kopieren (für Eurofins)“, Nachweisgrenze), der volle Name steht als Tooltip an Option und Feld. Spaltenbreiten: Matrix 130 → 202 px, dafür Bauteil 200 → 180, Zustand 150 → 140, Untersuchungsparameter 160 → 118 (wird automatisch gefüllt, bricht um). Gemessen bei 1366 px: alle 19 Matrixwerte voll lesbar, Tabelle ohne Querscrollen.
+- **Karten-Ansicht:** Feldnamen 104 px breit (vorher 80) – „Beaufschlagung“ passt, alle Werte stehen bündig.
+- **Aus dem Lager übernehmen:** Eingaben im Dialog `#lk-dlg-lager` lösen kein `markUnsaved` mehr aus – Öffnen, Probenart klicken, „Abbrechen“ ließ das Projekt „Änderungen noch nicht gespeichert“ (mit Rückfrage beim Schließen), obwohl nichts übernommen war. „Als neue Probe übernehmen“ speichert wie bisher selbst.
+- **Aus dem Lager übernehmen – Felder je Art (Entscheidung Basti 30.11.2026, ersetzt z3 ← Was / z4 ← Attribute für alle Arten):** LagerKit hat Raum/Ort, „Was“ und „Attribute“; LabelKit hat je Art andere Felder. Neu `lagerFelder(art, v)`, beim Wählen der Probenart: **Asbest** – Was + Attribute → Bauteil / Material („Putz, Wand“), Bindung leer. **PAK, Chlorid, Sonstige** – Was + Attribute an Raum / Ort angehängt („EG Küche – Putz, Wand“), Beaufschlagung und Oberflächenart leer (feste Listen; vorher z. B. Beaufschlagung „Putz“, Oberflächenart „Wand“ – PlanKit liest die Oberflächenart). Selbst Eingetipptes bleibt beim Artwechsel stehen. `lagerVorbelegung` unverändert. Eurofins-Beschreibung bei Asbest unverändert („EG Flur, Putz, Wand“). Test `lager-uebernahme-browser.cjs` auf die neue Zuordnung angepasst.
+
 ## 5.6.2 – 30. November 2026 · Tabellen passen auf den Bildschirm
 
 Gefunden beim Durchklicken (Spektron-Sweep, 1366 und 1920 px). Nur `index.html`. Daten, Exporte und Eurofins-Reihenfolge unverändert.

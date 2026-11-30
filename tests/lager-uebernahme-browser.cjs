@@ -130,6 +130,14 @@ function lagerDatei(nr, ordner, proben, briefe) {
   await page.locator('#lk-lg-ok').click();
   assert.match(await page.locator('#lk-lg-fehler').textContent(), /Probenart wählen/);
   await page.check('input[name="lk-lg-art"][value="asbest"]');
+  // 5.6.3: Asbest – Was + Attribute → Bauteil / Material, Bindung leer
+  assert.deepEqual(await page.evaluate(() => ['z2', 'z3', 'z4'].map(k => document.getElementById('lk-lg-' + k).value)), ['EG Flur', 'Putz, Wand', ''], 'Asbest: Bauteil „Putz, Wand“, Bindung leer');
+  await page.check('input[name="lk-lg-art"][value="pak"]');
+  assert.deepEqual(await page.evaluate(() => ['z2', 'z3', 'z4'].map(k => document.getElementById('lk-lg-' + k).value)), ['EG Flur – Putz, Wand', '', ''], 'PAK: an Raum / Ort, Beaufschlagung und Oberflächenart leer');
+  await page.fill('#lk-lg-z2', 'EG Flur (selbst)');
+  await page.check('input[name="lk-lg-art"][value="asbest"]');
+  assert.deepEqual(await page.evaluate(() => ['z2', 'z3', 'z4'].map(k => document.getElementById('lk-lg-' + k).value)), ['EG Flur (selbst)', 'Putz, Wand', ''], 'selbst Eingetipptes bleibt beim Artwechsel');
+  await page.fill('#lk-lg-z2', 'EG Flur');
   await page.locator('#lk-lg-ok').click();
   assert.match(await page.locator('#lk-lg-fehler').textContent(), /Matrix wählen – sie setzt den Untersuchungsparameter/, 'Asbest: Matrix Pflicht');
   await page.selectOption('#lk-lg-matrix', 'Putze / Spachtelmassen');
@@ -141,7 +149,7 @@ function lagerDatei(nr, ordner, proben, briefe) {
   await page.waitForFunction(() => !projektStatus.dirty);   // gleich gespeichert
   let d = await projektdatei();
   const p14 = d.asbestProben.find(p => p._nr === 14);
-  assert.deepEqual([p14.datum, p14.z2, p14.z3, p14.z4, p14.matrix], ['2026-08-12', 'EG Flur', 'Putz', 'Wand', 'Putze / Spachtelmassen'], 'P14 mit 12.08. (nicht 20.08.)');
+  assert.deepEqual([p14.datum, p14.z2, p14.z3, p14.z4, p14.matrix], ['2026-08-12', 'EG Flur', 'Putz, Wand', '', 'Putze / Spachtelmassen'], 'P14 mit 12.08. (nicht 20.08.); 5.6.3: Bauteil „Putz, Wand“, Bindung leer');
   assert.deepEqual(p14.ausLager, { id: 'U-R2', probe: 'R2', projekt: '26.0999' });
   assert.match(p14.notiz, /^Asbest VDI 3866-5 · NWG /, 'Notiz = Untersuchungsparameter, kein LagerKit-Text');
   assert.ok(!/Rückstellprobe|nicht analysieren/.test(JSON.stringify(p14)));
@@ -201,7 +209,7 @@ function lagerDatei(nr, ordner, proben, briefe) {
   await page.waitForFunction(() => !projektStatus.dirty);
   d = await projektdatei();
   const p15 = d.sonstigeProben.find(p => p._nr === 15);
-  assert.deepEqual([p15.matrix, p15.notiz, p15.datum, p15.z3, p15.ausLager.probe], ['Bauschutt', 'PAK', '2026-08-12', 'Brandschutt', 'R1']);
+  assert.deepEqual([p15.matrix, p15.notiz, p15.datum, p15.z2, p15.z3, p15.z4, p15.ausLager.probe], ['Bauschutt', 'PAK', '2026-08-12', 'EG Flur, Boden – Brandschutt', '', '', 'R1'], '5.6.3: Sonstige – Was an Raum / Ort, Listenfelder leer');
   await page.locator('[data-lager-id="U-R3"]').click();
   await page.waitForFunction(() => document.getElementById('lk-dlg-lager').open);
   assert.equal(await page.inputValue('#lk-lg-datum'), '', 'Datum unbekannt: leer');
