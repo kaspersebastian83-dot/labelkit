@@ -13678,8 +13678,16 @@ function lagerProbeDaten(art,e,f){
       const B=L.basis,alt=L.auto,vor=L.art||'',bearbeitet=k=>!!alt&&lagerNfc(cur[k])!==lagerNfc(alt[k]);
       if(!(alt&&vor&&gruppe(vor)===gruppe(art))){
         if(alt&&gruppe(vor)===''){B.ort=lagerNfc(cur.z2);B.zusatz=[cur.z3,cur.z4].map(lagerNfc).filter(Boolean).join(', ');}
-        else if(gruppe(vor)==='asbest'){if(bearbeitet('z2'))B.ort=lagerNfc(cur.z2);if(bearbeitet('z3'))B.zusatz=lagerNfc(cur.z3);}
-        else if(gruppe(vor)==='wisch'&&bearbeitet('z2'))B.z2fest=true;
+        else if(gruppe(vor)==='asbest'){
+          // Bei Asbest steht in Raum / Ort nur der Raum. Wörtlich übernommener Raum / Ort bleibt nur, solange dort nichts geändert wurde (Review 5.6.4)
+          if(!(B.z2fest&&!bearbeitet('z2')&&!bearbeitet('z3'))){B.ort=lagerNfc(cur.z2);B.z2fest=false;}
+          if(bearbeitet('z3'))B.zusatz=lagerNfc(cur.z3);
+        }
+        else if(gruppe(vor)==='wisch'&&bearbeitet('z2')){
+          // selbst geänderter Raum / Ort: endet er noch auf „ – <Zusatz>“, ist der Teil davor der Raum; sonst wörtlich behalten
+          const z=lagerNfc(cur.z2),suf=B.zusatz?' – '+B.zusatz:'';
+          if(!suf)B.ort=z;else if(z.endsWith(suf))B.ort=z.slice(0,-suf.length);else B.z2fest=true;
+        }
         const neu=art?lagerFelder(art,{z2:B.ort,z3:B.zusatz,z4:''}):{z2:B.ort,z3:cur.z3,z4:cur.z4};
         if(B.z2fest)neu.z2=cur.z2;
         for(const k of ['z2','z3','z4'])$i('lk-lg-'+k).value=neu[k];

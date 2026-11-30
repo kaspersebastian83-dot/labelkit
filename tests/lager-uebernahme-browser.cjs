@@ -211,6 +211,14 @@ function lagerDatei(nr, ordner, proben, briefe) {
   await page.fill('#lk-lg-z3', 'Strukturputz'); await page.fill('#lk-lg-z4', 'fest gebunden');
   await page.check('input[name="lk-lg-art"][value="pak"]');
   assert.deepEqual(await page.evaluate(() => ['z2', 'z3', 'z4'].map(k => document.getElementById('lk-lg-' + k).value)), ['EG Flur, Boden – Strukturputz', '', ''], 'Asbest → PAK: Bauteil an Raum / Ort, Beaufschlagung und Oberflächenart leer');
+  // Review 5.6.4: Raum / Ort bei PAK geändert → Asbest, neues Bauteil → zurück: neues Material hängt am geänderten Raum
+  await page.fill('#lk-lg-z2', 'EG Flur, Boden links – Strukturputz');
+  await page.check('input[name="lk-lg-art"][value="asbest"]');
+  assert.deepEqual(await page.evaluate(() => ['z2', 'z3', 'z4'].map(k => document.getElementById('lk-lg-' + k).value)), ['EG Flur, Boden links', 'Strukturputz', ''], 'geänderter Raum, Material wieder im Bauteil');
+  await page.fill('#lk-lg-z3', 'Kratzputz');
+  await page.check('input[name="lk-lg-art"][value="pak"]');
+  assert.deepEqual(await page.evaluate(() => ['z2', 'z3', 'z4'].map(k => document.getElementById('lk-lg-' + k).value)), ['EG Flur, Boden links – Kratzputz', '', ''], 'neues Bauteil hängt am geänderten Raum');
+  await page.fill('#lk-lg-z2', 'EG Flur, Boden – Strukturputz');
   await page.check('input[name="lk-lg-art"][value="sonstige"]');
   assert.deepEqual(await page.evaluate(() => ['z2', 'z3', 'z4'].map(k => document.getElementById('lk-lg-' + k).value)), ['EG Flur, Boden – Strukturputz', '', ''], 'PAK → Sonstige: gleiche Bedeutung, bleibt');
   assert.equal(await page.inputValue('#lk-lg-param'), 'PAK', 'Untersuchungsparameter aus „Untersuchen auf …“');
