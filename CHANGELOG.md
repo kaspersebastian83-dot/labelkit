@@ -1,5 +1,15 @@
 # Änderungen
 
+## 5.6.2 – 30. November 2026 · Tabellen passen auf den Bildschirm
+
+Gefunden beim Durchklicken (Spektron-Sweep, 1366 und 1920 px). Nur `index.html`. Daten, Exporte und Eurofins-Reihenfolge unverändert.
+
+- **„kopieren · löschen“ verdeckt nichts mehr:** Die Spalte schwebte rechts über der Tabelle (`position:sticky`). Asbest, Chlorid und Sonstige waren breiter als die Karte – bei 1366 px lag sie über **Matrix** und Untersuchungsparameter, bei 1920 px über dem Untersuchungsparameter. In Schritt ① steht sie jetzt am Zeilenende (wie schon auf schmalen Bildschirmen), die zwei Links untereinander (84 px statt rund 150 px).
+- **Einklappen ab der ersten Probe:** Datum, Projekt (und bei PAK/Chlorid Matrix) stehen schon bei einer Probe einmal über der Tabelle – Zeile „Für die Probe: …“, ab zwei Proben wie bisher „Für alle Proben gleich: …“. „Spalten zeigen“ unverändert.
+- **Auswahlfelder breiter:** Beaufschlagung 145 → 170 px, Oberflächenart 115 → 140 px (PAK, Chlorid, Sonstige) – „leicht verrußt“, „mit Kondensat“, „Untersicht“ werden nicht mehr abgeschnitten.
+- Ergebnis gemessen: Alle vier Tabellen (PAK, Chlorid, Asbest, Sonstige) passen mit einer und mit zwei Proben bei 1366 und 1920 px ohne Querscrollen, keine Spalte verdeckt. Offen: lange Asbest-Matrixnamen („Faserzementprodukte (z.B. Eternit)“) bleiben im Feld gekürzt.
+- **Schritt ③ ohne Proben:** „Noch keine Proben erfasst“ als neutrale (graue) Karte statt grün; „✓ Keine kritischen Probleme“ erst, wenn es Proben gibt. „Laborauftrag speichern“ bleibt (speichert auch ohne Proben die Projektdatei).
+
 ## 5.6.1 – 30. November 2026 · Leerer Start ohne „ungespeichert“
 
 Gefunden beim Durchklicken (Spektron-Sweep). Nur `index.html`.
