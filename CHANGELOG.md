@@ -8,6 +8,7 @@ Gefunden beim Durchklicken (Spektron-Sweep, 1366 und 1920 px). Nur `index.html`.
 - **Einklappen ab der ersten Probe:** Datum, Projekt (und bei PAK/Chlorid Matrix) stehen schon bei einer Probe einmal über der Tabelle – Zeile „Für die Probe: …“, ab zwei Proben wie bisher „Für alle Proben gleich: …“. „Spalten zeigen“ unverändert.
 - **Auswahlfelder breiter:** Beaufschlagung 145 → 170 px, Oberflächenart 115 → 140 px (PAK, Chlorid, Sonstige) – „leicht verrußt“, „mit Kondensat“, „Untersicht“ werden nicht mehr abgeschnitten.
 - Ergebnis gemessen: Alle vier Tabellen (PAK, Chlorid, Asbest, Sonstige) passen mit einer und mit zwei Proben bei 1366 und 1920 px ohne Querscrollen, keine Spalte verdeckt. Offen: lange Asbest-Matrixnamen („Faserzementprodukte (z.B. Eternit)“) bleiben im Feld gekürzt.
+- **Nach dem Review (Codex):** Der Vergleich „noch nichts erfasst“ zählt jetzt auch die Angaben unter `ui` mit (Projektnummern je Art, Eilige Proben, Projektnotizen) – wer ohne Projekt nur dort etwas einträgt, bekommt wieder „ungespeichert“ und die Rückfrage beim Schließen. Das grüne Häkchen in Schritt ③ richtet sich nach denselben Proben wie die Karte darüber (gewählter Auftrag, ohne stornierte).
 - **Schritt ③ ohne Proben:** „Noch keine Proben erfasst“ als neutrale (graue) Karte statt grün; „✓ Keine kritischen Probleme“ erst, wenn es Proben gibt. „Laborauftrag speichern“ bleibt (speichert auch ohne Proben die Projektdatei).
 
 ## 5.6.1 – 30. November 2026 · Leerer Start ohne „ungespeichert“

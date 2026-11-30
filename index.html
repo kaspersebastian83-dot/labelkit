@@ -4716,7 +4716,7 @@ function nichtsZuSichern(){
     beim Start, nach dem Öffnen eines Projektordners ohne Projektdatei und solange nichts als ungespeichert gilt. */
 let leerStand=null;
 function anzahlErfasst(){return proben.length+chloridProben.length+asbestProben.length+sonstigeProben.length+brandgeruchProben.length+pn98Proben.length+feldprotokolle.length;}
-function inhaltOhneZeit(){try{const d=JSON.parse(buildProjektSaveData().content);delete d.gespeichertAm;delete d.version;delete d.ui;return JSON.stringify(d);}catch(e){return null;}}
+function inhaltOhneZeit(){try{const d=JSON.parse(buildProjektSaveData().content);delete d.gespeichertAm;delete d.version;return JSON.stringify(d);}catch(e){return null;}}   // 5.6.2 (Review): „ui“ zählt mit – Projektnummern je Art, Eilige Proben, Projektnotizen sind Eingaben
 function leerStandMerken(){leerStand=anzahlErfasst()?null:inhaltOhneZeit();}
 function markUnsaved(){
   speicherHinweis='';
@@ -6909,7 +6909,7 @@ function renderAbschlussProbleme(){
   if(kritisch.length){
     html+='<div class="ap-block crit"><div class="ap-title">⛔ '+kritisch.length+' kritische(s) Problem(e) — Speichern gesperrt</div><div class="ap-detail">Diese Felder ordnen ein Etikett eindeutig einer Probe zu. Auf eine Probennummer klicken, um die Probe direkt zu öffnen und zu korrigieren.</div></div>';
     kritisch.forEach(k=>{ html+='<div class="ap-block crit"><div class="ap-title">'+escAll(k.titel)+'</div>'+refsHtml(k)+'</div>'; });
-  } else if(anzahlErfasst()){   // 5.6.2: ohne Proben kein grünes Häkchen
+  } else if(auswahl(proben).length+auswahl(chloridProben).length+auswahl(asbestProben).length+auswahl(sonstigeProben).length+brandgeruchProben.length+pn98Proben.length){   // 5.6.2: ohne Proben in der Ansicht (wie die Karte oben: gewählter Auftrag, ohne stornierte) kein grünes Häkchen
     html+='<div class="ap-block ok"><div class="ap-title">✓ Keine kritischen Probleme</div><div class="ap-detail">Bitte die Probennummern unten mit den gedruckten Etiketten abgleichen — diese Nummerierung ist verbindlich.</div></div>';
   }
   warnungen.forEach(w=>{ html+='<div class="ap-block warn"><div class="ap-title">'+escAll(w.titel)+'</div>'+refsHtml(w)+'</div>'; });
