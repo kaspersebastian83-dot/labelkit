@@ -2,7 +2,7 @@
 
 Deutschsprachige Browser-App für Probenerfassung, Etiketten und Laborübergaben – Schritt ① der Büro-App-Suite **Spektron** (Projektzentrale, LabelKit, FotoKit, PlanKit, BelegKit, SpesenKit; Übersicht im [README der Projektzentrale](https://github.com/kaspersebastian83-dot/Projektzentrale#readme)).
 
-**App öffnen:** https://kaspersebastian83-dot.github.io/labelkit/ · aktuelle Version **5.6.4** (Änderungen in `CHANGELOG.md`)
+**App öffnen:** https://kaspersebastian83-dot.github.io/labelkit/ · aktuelle Version **5.7.0** (Änderungen in `CHANGELOG.md`)
 
 ## Neu in 5.6.0 · 29.11.2026 – Aus LagerKit übernehmen
 
@@ -11,6 +11,10 @@ Gibt LagerKit (0.3.0) eine Rückstellprobe ganz oder einen Teil ans Labor, zeigt
 ## Neu in 5.5.0 · 27.11.2026 – Nachauftrag
 
 Kommt nach einem Laborauftrag eine zweite Probenrunde dazu, gehen nur die **neuen Proben** ans Labor: LabelKit fragt einmal, welche Proben schon beim Labor sind (Vorschlag aus den Laborübergaben), zeigt in Schritt ② und ③ vorgewählt „Nachauftrag: nur die neuen“ („alle Proben“ mit Rückfrage) und merkt sich an jeder Probe, mit welchem Auftrag sie hinausging (`auftrag: "a2"`, Liste `weitereAuftraege`, `auftragZaehler`, `auftrag1` – erst ab dem zweiten Auftrag). Laborübergaben ab dem zweiten Auftrag heißen `…_22.8.2026_Auftrag-2_Laborübergabe.xls`. Neue Proben bekommen bei mehreren Ortsterminen das Datum des neuesten; eine Projektdatei einer neueren Fassung wird nur angezeigt. Ein Projekt mit einem Laborauftrag bleibt wie bisher.
+
+## Neu in 5.7.0 · 02.12.2026 – Etiketten auf der Rolle (Phomemo M110, 50 × 30 mm)
+
+In Schritt ② steht oben **„Drucken auf: Bogen A4 (12 Etiketten) / Rolle 50×30 (M110)“**. Vorbelegt ist der Bogen; die Wahl merkt sich der Browser je PC (nicht in der Projektdatei). Bei „Rolle“ folgen „Alle Etiketten drucken“, „Nur diese drucken“ und „Als PDF“ der Wahl: jedes Etikett auf einer eigenen Seite 50 × 30 mm, rein schwarz auf weiß. Auf dem Etikett stehen Projektnummer und Projektname (Ordnername ohne Kürzel), „Probe n“ groß – genau wie die Spalte „Probenreferenz“ der Laborübergabe –, Probenart und Probenahmedatum, die Wischfläche (bei Bohrmehl die Tiefe) und die Firmenzeile; die Beschreibung der Probe steht nur in der Laborübergabe. **„Etiketten-Datei speichern (für den Laptop)“** schreibt eine einzelne HTML-Datei mit allen gewählten Etiketten an einen frei wählbaren Ort (z. B. OneDrive) – sie druckt am Laptop ohne LabelKit, ohne Netz und ohne Skript. Drucken und Speichern der Datei machen die Nummern fest wie beim Bogen. Mit „Bogen A4“ ist der Druck byte-gleich wie in 5.6.4.
 
 ## Neu in 5.4.0 · 26.11.2026 – Brandgeruch: Weg zur Anlage für den Bericht
 
