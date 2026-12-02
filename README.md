@@ -6,7 +6,7 @@ Deutschsprachige Browser-App für Probenerfassung, Etiketten und Laborübergaben
 
 ## Behoben in 5.7.1 · 02.12.2026 – Probenahmedatum und mehrere Ortstermine
 
-Hat ein Projekt mehrere Ortstermine, meldete Schritt ① gelb **„Probenahmedatum passt zu keinem Ortstermin“** auch für Proben mit passendem Datum, wenn die Projektdatei es als TT.MM.JJJJ trägt (ältere Dateien, Übungsvorlage bis Projektzentrale 1.62). Der Vergleich wandelt das Datum jetzt vorher in JJJJ-MM-TT um (`probenDatumIso`); unlesbare oder wirklich abweichende Daten bleiben gelb. Die Projektdatei wird nicht umgeschrieben; mit einem Ortstermin ändert sich nichts. Spektron-Tour „Zweiter Ortstermin“, Fehler 4b.
+Hat ein Projekt mehrere Ortstermine, meldete Schritt ① gelb **„Probenahmedatum passt zu keinem Ortstermin“** auch für Proben mit passendem Datum, wenn die Projektdatei es als TT.MM.JJJJ trägt (ältere Dateien, Übungsvorlage bis Projektzentrale 1.62). Der Vergleich wandelt das Datum jetzt vorher in JJJJ-MM-TT um (`probenDatumIso`); unlesbare oder wirklich abweichende Daten bleiben gelb. Dieselbe Regel gilt für „Schon beim Labor – im Eurofins-Portal steht der alte Text“ und die Prüfung auf doppelte Proben. Die Projektdatei wird nicht umgeschrieben; mit einem Ortstermin ändert sich nichts. Spektron-Tour „Zweiter Ortstermin“, Fehler 4b.
 
 ## Neu in 5.6.0 · 29.11.2026 – Aus LagerKit übernehmen
 

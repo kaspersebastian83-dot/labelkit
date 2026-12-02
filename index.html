@@ -2377,6 +2377,7 @@ td.col-del .btn-ghost:disabled{text-decoration:none}
         <div style="font-weight:600;font-size:13px;margin-bottom:6px">Behoben in 5.7.1: Probenahmedatum und mehrere Ortstermine</div>
         <ul style="font-size:12px;color:var(--text-muted);line-height:1.8;padding-left:16px">
           <li>Hat ein Projekt mehrere Ortstermine, meldete Schritt ① gelb „Probenahmedatum passt zu keinem Ortstermin“ auch für Proben, deren Datum passt – wenn es in der Projektdatei als TT.MM.JJJJ steht (ältere Dateien, Übungsprojekte). Jetzt wird das Datum vor dem Vergleich umgewandelt; die gelbe Zeile kommt nur noch, wenn das Datum wirklich zu keinem Termin passt.</li>
+          <li>Gleiche Regel für „Schon beim Labor – im Eurofins-Portal steht der alte Text“ (dasselbe Datum neu eingetippt ist keine Änderung) und für die Prüfung auf doppelte Proben.</li>
           <li>Die Projektdatei bleibt, wie sie ist – nichts wird umgeschrieben. Mit einem Ortstermin ändert sich nichts.</li>
         </ul>
       </div>
@@ -4520,7 +4521,7 @@ function auftragVorschlagUebernehmen(auftraege){
 function eurofinsZeile(p,art){
   try{
     const b=art==='chlorid'?beschreibungChlorid(p):art==='asbest'?beschreibungAsbest(p):art==='sonstige'?beschreibungSonstige(p):beschreibung(p);
-    return [b,p.matrix||'',p.datum||''].join('\u0001');
+    return [b,p.matrix||'',p.datum?probenDatumIso(p.datum):''].join('\u0001');   // 5.7.1: gleiches Datum in anderer Schreibweise ist kein geänderter Text
   }catch(e){return '';}
 }
 /** Am Ende von applyProjektData (nach der Übernahme älterer Dateien): welche Nummern beim Laden schon fest waren – nur sie können
@@ -8921,10 +8922,10 @@ function pruefeAufDuplikate(liste){
     let k, valid;
     if(p.matrix==='Bohrkern'){
       // Bohrkern: gleiche BK-Bez + gleicher Tiefenbereich = Duplikat
-      k=['BK',p.datum||'',p.bkBez||'',p.bkVon??'',p.bkBis??''].join('|');
+      k=['BK',p.datum?probenDatumIso(p.datum):'',p.bkBez||'',p.bkVon??'',p.bkBis??''].join('|');   // 5.7.1: Datum in beiden Schreibweisen gleich
       valid=!!(p.bkBez&&p.bkVon!==undefined&&p.bkVon!==''&&p.bkBis!==undefined&&p.bkBis!=='');
     } else {
-      k=[p.datum||'',p.z1,p.z2,p.z3,p.z4,p.matrix].join('|');
+      k=[p.datum?probenDatumIso(p.datum):'',p.z1,p.z2,p.z3,p.z4,p.matrix].join('|');
       valid=!!(p.z1&&p.z2);
     }
     if(valid){

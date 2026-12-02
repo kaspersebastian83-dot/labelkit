@@ -213,8 +213,19 @@ weiter.push((async () => {
   assert.equal(zwei.unsaved, undefined, 'nichts als geändert markiert');
   ein.proben = [pak(1, {datum: '13.08.2026'})];
   assert.deepEqual(plain(ein.datumOhneTermin('pak')), [], 'ein Termin: weiter keine Zeile');
+  // 5.7.1 (Review): N10 „Text nach dem Auftrag geändert“ – dasselbe Datum neu eingetippt (TT.MM.JJJJ → JJJJ-MM-TT) ist keine Änderung
+  assert.equal(zwei.eurofinsZeile(pak(1, {datum: '12.8.2026'}), 'pak'), zwei.eurofinsZeile(pak(1, {datum: '2026-08-12'}), 'pak'));
+  assert.notEqual(zwei.eurofinsZeile(pak(1, {datum: '13.08.2026'}), 'pak'), zwei.eurofinsZeile(pak(1, {datum: '2026-08-12'}), 'pak'), 'anderes Datum bleibt eine Änderung');
+  assert.notEqual(zwei.eurofinsZeile(pak(1, {datum: ''}), 'pak'), zwei.eurofinsZeile(pak(1, {datum: '2026-08-12'}), 'pak'));
   const zukunft = welt({pj: {ortstermin: '2026-09-02', weitereOrtstermine: [{id: 't2', datum: '2026-09-05'}]}});
   assert.equal(zukunft.neuesProbenDatum([pak(1, {datum: '2026-08-13'})]), '2026-08-13', 'alle Termine in der Zukunft: wie bisher');
+  // 5.7.1 (Review): Duplikat-Prüfung – dieselbe Probe einmal als TT.MM.JJJJ, einmal als JJJJ-MM-TT ist ein Duplikat; anderes Datum nicht
+  const dup = new vm.Script(between('function istStorniert(p){', '\n') + between('function probeIdentity(p){', '// ── PROJEKT ZURÜCKSETZEN') + ';[pruefeAufDuplikate]');
+  const [pruefe] = dup.runInContext(zwei);
+  const q = (id, datum) => ({id, z1: 'A1', z2: 'EG Flur', z3: 'verrußt', z4: 'Ansicht', matrix: 'Wischprobe', datum});
+  assert.deepEqual([...pruefe([q(1, '12.08.2026'), q(2, '2026-08-12'), q(3, '13.08.2026')])].sort(), [1, 2]);
+  assert.deepEqual([...pruefe([q(1, '12.08.2026'), q(2, '2026-08-13')])], []);
+  assert.deepEqual([...pruefe([{...q(1, '12.8.2026'), matrix: 'Bohrkern', bkBez: 'BK 1', bkVon: 0, bkBis: 2}, {...q(2, '2026-08-12'), matrix: 'Bohrkern', bkBez: 'BK 1', bkVon: 0, bkBis: 2}])].sort(), [1, 2]);
   ok('Datum neuer Proben');
 }
 
