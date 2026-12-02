@@ -205,8 +205,27 @@ weiter.push((async () => {
   assert.equal(zwei.ortsterminVorschlag(), '2026-08-20');
   zwei.proben = [pak(1), pak(2, {datum: '2026-08-21'}), pak(3, {datum: '2026-08-20'}), pak(4, {datum: '2026-08-21', storniert: {am: 'x'}, nrFest: {}})];
   assert.deepEqual(plain(zwei.datumOhneTermin('pak').map(p => p._nr)), [2]);
+  // 5.7.1 (Fehler 4b): Datum als TT.MM.JJJJ (ältere Dateien, Übungsvorlage) wird zum Vergleich umgewandelt – gespeichert bleibt es, wie es ist
+  zwei.proben = [pak(1, {datum: '12.08.2026'}), pak(2, {datum: '20.8.2026'}), pak(3, {datum: ' 12.08.2026 '}), pak(4, {datum: '21.08.2026'}), pak(5, {datum: '2026-08-21'}),
+    pak(6, {datum: '31.08.2026'}), pak(7, {datum: '30.02.2026'}), pak(8, {datum: '2026-02-30'}), pak(9, {datum: 'August'}), pak(10, {datum: '12.08.26'})];
+  assert.deepEqual(plain(zwei.datumOhneTermin('pak').map(p => p._nr)), [4, 5, 6, 7, 8, 9, 10], 'passend in beiden Schreibweisen ohne Zeile, daneben oder unlesbar gelb');
+  assert.deepEqual(plain(zwei.proben.map(p => p.datum)).slice(0, 3), ['12.08.2026', '20.8.2026', ' 12.08.2026 '], 'Datum nicht umgeschrieben');
+  assert.equal(zwei.unsaved, undefined, 'nichts als geändert markiert');
+  ein.proben = [pak(1, {datum: '13.08.2026'})];
+  assert.deepEqual(plain(ein.datumOhneTermin('pak')), [], 'ein Termin: weiter keine Zeile');
+  // 5.7.1 (Review): N10 „Text nach dem Auftrag geändert“ – dasselbe Datum neu eingetippt (TT.MM.JJJJ → JJJJ-MM-TT) ist keine Änderung
+  assert.equal(zwei.eurofinsZeile(pak(1, {datum: '12.8.2026'}), 'pak'), zwei.eurofinsZeile(pak(1, {datum: '2026-08-12'}), 'pak'));
+  assert.notEqual(zwei.eurofinsZeile(pak(1, {datum: '13.08.2026'}), 'pak'), zwei.eurofinsZeile(pak(1, {datum: '2026-08-12'}), 'pak'), 'anderes Datum bleibt eine Änderung');
+  assert.notEqual(zwei.eurofinsZeile(pak(1, {datum: ''}), 'pak'), zwei.eurofinsZeile(pak(1, {datum: '2026-08-12'}), 'pak'));
   const zukunft = welt({pj: {ortstermin: '2026-09-02', weitereOrtstermine: [{id: 't2', datum: '2026-09-05'}]}});
   assert.equal(zukunft.neuesProbenDatum([pak(1, {datum: '2026-08-13'})]), '2026-08-13', 'alle Termine in der Zukunft: wie bisher');
+  // 5.7.1 (Review): Duplikat-Prüfung – dieselbe Probe einmal als TT.MM.JJJJ, einmal als JJJJ-MM-TT ist ein Duplikat; anderes Datum nicht
+  const dup = new vm.Script(between('function istStorniert(p){', '\n') + between('function probeIdentity(p){', '// ── PROJEKT ZURÜCKSETZEN') + ';[pruefeAufDuplikate]');
+  const [pruefe] = dup.runInContext(zwei);
+  const q = (id, datum) => ({id, z1: 'A1', z2: 'EG Flur', z3: 'verrußt', z4: 'Ansicht', matrix: 'Wischprobe', datum});
+  assert.deepEqual([...pruefe([q(1, '12.08.2026'), q(2, '2026-08-12'), q(3, '13.08.2026')])].sort(), [1, 2]);
+  assert.deepEqual([...pruefe([q(1, '12.08.2026'), q(2, '2026-08-13')])], []);
+  assert.deepEqual([...pruefe([{...q(1, '12.8.2026'), matrix: 'Bohrkern', bkBez: 'BK 1', bkVon: 0, bkBis: 2}, {...q(2, '2026-08-12'), matrix: 'Bohrkern', bkBez: 'BK 1', bkVon: 0, bkBis: 2}])].sort(), [1, 2]);
   ok('Datum neuer Proben');
 }
 
