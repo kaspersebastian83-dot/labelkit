@@ -122,9 +122,10 @@ function daten() {
     const ART = ['PAK', 'Chlorid', 'Asbest', 'Sonstige'];
     function erwartung(ueb, arten, projekt) {
       const rechts = { 'Probe 109': '100 cm²', 'Probe 111': '600 cm²', 'Probe 112': '100 cm²', 'Probe 116': '2–5 mm' };
+      const art = { 'Probe 116': 'Bohrmehl' };
       const zusatz = { 'Probe 114': 'BK-7.1', 'Probe 115': 'BK-7.2' };
       const out = [];
-      arten.forEach(a => ueb[a].forEach(([probe, datum]) => out.push({ probe, zusatz: zusatz[probe] || '', links: (zusatz[probe] ? 'Bohrkern' : ART[a]) + ' · ' + datum, rechts: rechts[probe] || '', projekt })));
+      arten.forEach(a => ueb[a].forEach(([probe, datum]) => out.push({ probe, zusatz: zusatz[probe] || '', links: (zusatz[probe] ? 'Bohrkern' : art[probe] || ART[a]) + ' · ' + datum, rechts: rechts[probe] || '', projekt })));
       return out;
     }
 
@@ -198,6 +199,16 @@ function daten() {
     assert.deepEqual(await status(page), [['Etiketten', 'storniert', null], ['Etiketten'], ['Etiketten'], ['Etiketten', null, null]], 'nur Gewählte werden fest');
     await page.close();
 
+    // ── 5b. Eigene Projektnummer bei Asbest/Sonstige (wie im Namen der Laborübergabe) – Name nur, wo die Nummer zum Ordner passt
+    page = await frisch();
+    await page.evaluate(() => { document.getElementById('asbest-proj-nr').value = '26.0777'; PROJEKTORDNER.state.proj = { nr: '26.0999', ort: 'Musterweg 4 Beispielstadt', name: 'x' }; druckenAlleEtiketten(); });
+    ueb = await ausUebergabe(page);
+    const je = erwartung(ueb, [0, 1, 2, 3], '26.0999 Musterweg 4 Beispielstadt');
+    je.find(e => e.probe === 'Probe 113').projekt = '26.0777';
+    await pruefeDokument(await page.evaluate(() => window.gedruckt[0]), je, false);
+    assert.match(await page.evaluate(() => uebergabeDateiname('asbest')), /^26\.0777_Asbest_/, 'Übergabe Asbest mit derselben Nummer');
+    await page.close();
+
     // ── 6. Ohne Projektnummer: gelbe Zeile, Etikett ohne Nummer
     page = await frisch();
     await page.evaluate(() => { document.getElementById('proj-nr').value = ''; lkNachZeichnen(); });
@@ -215,6 +226,14 @@ function daten() {
     await page.waitForTimeout(300);
     assert.deepEqual(await status(page), [[null, 'storniert', null], [null], [null], [null, null, null]], 'Abbruch: nichts fest');
     assert.equal(await page.locator('#lk-haupt').innerText(), 'Alle Etiketten drucken →', 'Abbruch: Schritt ② offen');
+    await page.evaluate(() => { window.showSaveFilePicker = async () => ({ name: 'x.html', createWritable: async () => { throw new Error('gesperrt'); } }); });
+    page.removeAllListeners('dialog');
+    let frage = '';
+    page.on('dialog', d => { if (/konnte nicht geschrieben werden/.test(d.message())) { frage = d.message(); d.dismiss(); } else d.accept(); });
+    await page.locator('#lk-s2-ziel [data-rolle-datei]').click();
+    await page.waitForTimeout(300);
+    assert.match(frage, /Stattdessen als Download speichern\?/, 'Schreibfehler wird gemeldet');
+    assert.deepEqual(await status(page), [[null, 'storniert', null], [null], [null], [null, null, null]], 'Schreibfehler, Download abgelehnt: nichts fest');
     await page.evaluate(() => {
       window.datei = null;
       window.showSaveFilePicker = async (opt) => ({ name: opt.suggestedName, createWritable: async () => ({ async write(b) { window.datei = { name: opt.suggestedName, id: opt.id, text: await b.text() }; }, async close() {} }) });
@@ -244,6 +263,15 @@ function daten() {
     for (const [w, h] of fpdf.boxen) assert.ok(Math.abs(mm(w) - 50) < .5 && Math.abs(mm(h) - 30) < .5, 'Datei allein: 50 × 30 mm');
     await offline.close();
     await page.close();
+
+    // ── 7b. Wahl in einem zweiten Fenster ändern: das erste zeigt sie sofort
+    page = await frisch();
+    const zweites = await frisch();
+    await zweites.locator('#lk-s2-ziel label', { hasText: 'Bogen A4 (12 Etiketten)' }).click();
+    await page.waitForFunction(() => document.querySelector('#lk-s2-ziel input[value="bogen"]')?.checked === true);
+    await zweites.locator('#lk-s2-ziel label', { hasText: 'Rolle 50×30 (M110)' }).click();
+    await page.waitForFunction(() => document.querySelector('#lk-s2-ziel input[value="rolle"]')?.checked === true);
+    await zweites.close(); await page.close();
 
     // ── 8. Zurück auf Bogen: A4-Seiten wieder sichtbar, Knopf weg
     page = await frisch();

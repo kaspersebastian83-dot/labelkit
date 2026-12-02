@@ -5315,8 +5315,14 @@ html,body{background:#fff}
 @media print{html,body{background:#fff;padding:0;margin:0}.rolle-streifen{display:none!important}.rolle-etikett{margin:0;outline:none}}
 `;
 
-function rolleProjekt(){
-  const nr=(document.getElementById('proj-nr')?.value||'').trim();
+// Projektnummer je Art wie im Namen der Laborübergabe (uebergabeDateiname): Asbest und Sonstige mit eigener Nummer, sonst das Projektfeld.
+function rolleProjektNr(art){
+  const haupt=(document.getElementById('proj-nr')?.value||'').trim();
+  const eigen={asbest:'asbest-proj-nr',sonstige:'sonstige-proj-nr'}[art];
+  return (eigen&&(document.getElementById(eigen)?.value||'').trim())||haupt;
+}
+function rolleProjekt(art){
+  const nr=rolleProjektNr(art);
   let name='';
   // Name nur aus dem geöffneten Projektordner und nur, wenn er zur Projektnummer passt. Ort ohne Kürzel liefert
   // SPEKTRON-ORDNERNAME, sobald die Mitarbeiterliste vorliegt (sonst bleibt der Rest des Ordnernamens, wie überall).
@@ -5329,7 +5335,7 @@ function rolleAuswahl(arten){
   const listen={pak:proben,chlorid:chloridProben,asbest:asbestProben,sonstige:sonstigeProben};
   const bohrmehl=!!(document.getElementById('svb-bohrmehl')?.checked);
   const liste=[];
-  for(const art of arten)for(const p of auswahl(listen[art]))liste.push({art,p,e:rolleEtikett(art,p,bohrmehl)});
+  for(const art of arten){const projekt=rolleProjekt(art);for(const p of auswahl(listen[art]))liste.push({art,p,projekt,e:rolleEtikett(art,p,bohrmehl)});}
   return liste;
 }
 function rolleFestListen(liste){return ROLLE_ARTEN.map(a=>liste.filter(x=>x.art===a).map(x=>x.p));}
@@ -5339,7 +5345,7 @@ function rolleEtikett(art,p,bohrmehl){
   return {
     probe:`Probe ${probeNr(p)}`,                       // wörtlich die Spalte „Probenreferenz“ der Laborübergabe
     zusatz:bk?String(p.bkId||p.bkBez||''):'',          // Bohrkern: Bezeichnung hinter der Nummer (wie auf dem Bogen)
-    links:[bk?'Bohrkern':ROLLE_ART[art],p.datum?fmtDatum(p.datum):''].filter(Boolean).join(' · '),
+    links:[bk?'Bohrkern':art==='sonstige'&&bohrmehl?'Bohrmehl':ROLLE_ART[art],p.datum?fmtDatum(p.datum):''].filter(Boolean).join(' · '),   // Bohrmehl: Übergabe „Chlorid_Bohrmehl“
     rechts};
 }
 // Textbreite in mm (Canvas, IBM Plex Sans). Ist die Schrift noch nicht geladen, wird großzügig gerechnet.
@@ -5383,12 +5389,13 @@ function rolleSchriften(){
   return css;
 }
 // Das Rollen-Dokument: alle Etiketten der Liste, je eines auf einer 50 × 30-mm-Seite.
-function rolleDokument(liste,projekt,opt){
+function rolleDokument(liste,opt){
   opt=opt||{};
+  const projekt=liste.length?liste[0].projekt:rolleProjekt('pak');
   const titel=(projekt.nr?projekt.nr+' ':'')+'Etiketten Rolle 50×30';
   return '<!DOCTYPE html><html lang="de"><head><meta charset="UTF-8"><title>'+escAll(titel)+'</title><style>'+rolleSchriften()+ROLLE_CSS+'</style></head><body>'
     +(opt.streifen?rolleStreifen(liste,projekt,opt.streifen):'')
-    +liste.map(x=>rolleEtikettHtml(x.e,projekt)).join('')
+    +liste.map(x=>rolleEtikettHtml(x.e,x.projekt)).join('')
     +(opt.skript||'')+'</body></html>';
 }
 function rolleStreifen(liste,projekt,s){
@@ -5406,7 +5413,7 @@ function rolleStreifen(liste,projekt,s){
 function rolleDrucken(arten){
   const liste=rolleAuswahl(arten);
   if(!liste.length){alert(arten.length===1?ROLLE_LEER[arten[0]]:'Keine Proben vorhanden.');return;}
-  const html=rolleDokument(liste,rolleProjekt(),{skript:'<script>window.onload=function(){var p=function(){setTimeout(function(){window.print()},200)};if(document.fonts&&document.fonts.ready)document.fonts.ready.then(p,p);else p();};<\/script>'});
+  const html=rolleDokument(liste,{skript:'<script>window.onload=function(){var p=function(){setTimeout(function(){window.print()},200)};if(document.fonts&&document.fonts.ready)document.fonts.ready.then(p,p);else p();};<\/script>'});
   const win=window.open('','_blank','width=520,height=700');if(!win){alert('Popup wurde blockiert – bitte Popups für diese Seite erlauben.');return}
   win.document.write(html);
   win.document.close();
@@ -5416,7 +5423,7 @@ function rolleDrucken(arten){
 function rollePdf(arten){
   const liste=rolleAuswahl(arten);
   if(!liste.length){alert(arten.length===1?ROLLE_LEER[arten[0]]:'Keine Proben vorhanden.');return;}
-  const blob=new Blob([rolleDokument(liste,rolleProjekt(),{streifen:'pdf'})],{type:'text/html;charset=utf-8'});
+  const blob=new Blob([rolleDokument(liste,{streifen:'pdf'})],{type:'text/html;charset=utf-8'});
   const win=window.open(URL.createObjectURL(blob),'_blank');
   if(!win){alert('Popup wurde blockiert – bitte Popups für diese Seite erlauben.');return}
   flash('Seite geöffnet – Strg+P: Drucker Phomemo M110 oder „Als PDF speichern“, Papier 50 × 30 mm ✓');
@@ -5430,30 +5437,36 @@ function rolleDateiname(nr,jetzt){
 // Gespeichert = die Etiketten verlassen LabelKit: Nummern fest wie beim Druck. Abgebrochen = nichts passiert.
 // Rückgabe: true, wenn gespeichert (oder als Download übergeben).
 async function rolleDateiSpeichern(){
-  const liste=rolleAuswahl(ROLLE_ARTEN);
-  if(!liste.length){alert('Keine Proben vorhanden.');return false;}
-  const projekt=rolleProjekt(),jetzt=new Date();
-  const name=rolleDateiname(projekt.nr,jetzt);
-  const texte=liste.map(x=>x.e.probe);
-  const blob=new Blob([rolleDokument(liste,projekt,{streifen:'datei'})],{type:'text/html;charset=utf-8'});
-  let wie='';
+  if(!rolleAuswahl(ROLLE_ARTEN).length){alert('Keine Proben vorhanden.');return false;}
+  const name=rolleDateiname(rolleProjekt('pak').nr||rolleProjektNr('asbest')||rolleProjektNr('sonstige'),new Date());
+  // Inhalt erst nach der Ortswahl bauen – was in der Datei steht, ist genau der Stand beim Speichern
+  const bauen=()=>{const liste=rolleAuswahl(ROLLE_ARTEN);return {liste,texte:liste.map(x=>x.e.probe),blob:new Blob([rolleDokument(liste,{streifen:'datei'})],{type:'text/html;charset=utf-8'})};};
+  let wie='',d=null;
   if(window.showSaveFilePicker){
-    try{
-      const handle=await window.showSaveFilePicker({id:'labelkit-etiketten-rolle',suggestedName:name,types:[{description:'Etiketten (HTML-Seite)',accept:{'text/html':['.html']}}]});
-      const w=await handle.createWritable();await w.write(blob);await w.close();
-      wie='gespeichert'+(handle.name&&handle.name!==name?' als „'+handle.name+'“':'');
-    }catch(err){
+    let handle=null;
+    try{handle=await window.showSaveFilePicker({id:'labelkit-etiketten-rolle',suggestedName:name,types:[{description:'Etiketten (HTML-Seite)',accept:{'text/html':['.html']}}]});}
+    catch(err){
       if(err&&err.name==='AbortError')return false;   // Ortswahl abgebrochen: nichts wird fest, Schritt ② bleibt offen
       console.error(err);
+      if(!confirm('Die Ortswahl ging nicht ('+(err&&err.message||err)+').\n\nStattdessen als Download speichern?'))return false;
+    }
+    if(handle){
+      d=bauen();if(!d.liste.length){alert('Keine Proben vorhanden.');return false;}
+      try{const w=await handle.createWritable();await w.write(d.blob);await w.close();wie='gespeichert'+(handle.name&&handle.name!==name?' als „'+handle.name+'“':'');}
+      catch(err){
+        console.error(err);
+        if(!confirm('„'+(handle.name||name)+'“ konnte nicht geschrieben werden ('+(err&&err.message||err)+') – liegt dort noch eine ältere Datei, ist sie nicht aktuell.\n\nStattdessen als Download speichern?'))return false;
+      }
     }
   }
   if(!wie){
-    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();
+    d=bauen();if(!d.liste.length){alert('Keine Proben vorhanden.');return false;}
+    const a=document.createElement('a');a.href=URL.createObjectURL(d.blob);a.download=name;document.body.appendChild(a);a.click();a.remove();
     wie='heruntergeladen';
   }
-  const festNeu=nummernFestlegen(rolleFestListen(liste),'Etiketten');
-  if(liste.some((x,i)=>`Probe ${probeNr(x.p)}`!==texte[i])){alert('Die Probennummern haben sich beim Festlegen geändert – bitte die Etiketten-Datei neu speichern.');return false;}
-  flash('Etiketten-Datei '+wie+' ('+liste.length+(liste.length===1?' Etikett':' Etiketten')+')'+festHinweisText(festNeu));
+  const festNeu=nummernFestlegen(rolleFestListen(d.liste),'Etiketten');
+  if(d.liste.some((x,i)=>`Probe ${probeNr(x.p)}`!==d.texte[i])){alert('Die Probennummern haben sich beim Festlegen geändert – bitte die Etiketten-Datei neu speichern.');return false;}
+  flash('Etiketten-Datei '+wie+' ('+d.liste.length+(d.liste.length===1?' Etikett':' Etiketten')+')'+festHinweisText(festNeu));
   return true;
 }
 // Vorschau in Schritt ②: die kleinen Etiketten in echter Größe.
@@ -5463,12 +5476,11 @@ function rolleCssEinbinden(){
 }
 function rolleVorschauHtml(art){
   rolleCssEinbinden();
-  const liste=rolleAuswahl([art]),projekt=rolleProjekt();
-  return liste.map(x=>rolleEtikettHtml(x.e,projekt)).join('');
+  return rolleAuswahl([art]).map(x=>rolleEtikettHtml(x.e,x.projekt)).join('');
 }
 // Passt der Projektname nicht in zwei Zeilen, kürzt das Etikett ihn mit „…“ – gemessen wie gedruckt.
-function rolleNameGekuerzt(){
-  const projekt=rolleProjekt();if(!projekt.name)return false;
+function rolleNameGekuerzt(art){
+  const projekt=rolleProjekt(art);if(!projekt.name)return false;
   rolleCssEinbinden();
   const m=document.createElement('div');m.className='rolle-etikett';m.setAttribute('aria-hidden','true');
   m.style.cssText='position:absolute;left:-10000px;top:0;visibility:hidden';
@@ -13241,9 +13253,10 @@ MosaikLeiste.start('label', { version: APP_VERSION, kopfband: true, kompakt: tru
     setzeZeile(box,'lk-z-ziel',hat?'<span><b>Drucken auf:</b></span>'+radio('bogen','Bogen A4 (12 Etiketten)')+radio('rolle','Rolle 50×30 (M110)')
       +(rolle?'<span class="lk-flex"></span><button type="button" class="sp-knopf" data-rolle-datei="1" title="Eine Datei mit allen gewählten Etiketten – druckt am Laptop ohne LabelKit und ohne Netz. Die Probennummern werden dabei fest.">Etiketten-Datei speichern (für den Laptop)</button>':''):'','lk-ziel');
     if(fokus){const r=box.querySelector('input[name="lk-druckziel"]:checked');if(r&&document.activeElement!==r)r.focus();}
-    const nr=(($('proj-nr')||{}).value||'').trim();
-    setzeZeile(box,'lk-z-rolle-nr',rolle&&hat&&!nr?'<span><b>Projektnummer fehlt.</b> Ohne sie ist das Etikett nicht eindeutig – oben auf den Rollen-Etiketten bleibt die Stelle leer.</span><button type="button" class="sp-knopf" onclick="lkDlgAuf(\'lk-dlg-projekt\')">Projektnummer eintragen …</button>':'','lk-gelb');
-    let gekuerzt=false;if(rolle&&hat&&nr){try{gekuerzt=rolleNameGekuerzt();}catch(e){}}
+    const mitEtiketten=etikettListen().filter(([,,l])=>auswahl(l).length).map(([k])=>k);
+    const ohneNr=mitEtiketten.filter(k=>!rolleProjektNr(k));
+    setzeZeile(box,'lk-z-rolle-nr',rolle&&ohneNr.length?'<span><b>Projektnummer fehlt.</b> Ohne sie ist das Etikett nicht eindeutig – oben auf den Rollen-Etiketten bleibt die Stelle leer.</span><button type="button" class="sp-knopf" onclick="lkDlgAuf(\'lk-dlg-projekt\')">Projektnummer eintragen …</button>':'','lk-gelb');
+    let gekuerzt=false;if(rolle){try{gekuerzt=mitEtiketten.some(k=>rolleNameGekuerzt(k));}catch(e){}}
     setzeZeile(box,'lk-z-rolle-name',gekuerzt?'<span><b>Projektname gekürzt („…“).</b> Er passt nicht in zwei Zeilen – die Projektnummer steht vollständig auf jedem Etikett.</span>':'','lk-gelb');
   }
   function schritt3(){
@@ -13655,6 +13668,7 @@ MosaikLeiste.start('label', { version: APP_VERSION, kopfband: true, kompakt: tru
   let tippTimer=0;
   document.addEventListener('input',e=>{if(e.target.closest('#lk-s1,.lk-dlg,.fokus-panel')){clearTimeout(tippTimer);tippTimer=setTimeout(()=>{kachelnZeichnen();zeilenZeichnen();fussZeichnen();},350);}});
   document.addEventListener('change',e=>{if(e.target.name==='lk-druckziel'&&e.target.checked){druckZielSetzen(e.target.value);return;}});   // 5.7.0 (D1)
+  window.addEventListener('storage',e=>{if(e.key===DRUCKZIEL_KEY&&typeof lkNachZeichnen==='function')lkNachZeichnen();});   // Wahl in einem anderen LabelKit-Fenster geändert: Anzeige sofort mitziehen
   document.addEventListener('change',e=>{if(e.target.closest('#proben-tbody .col-check,#lk-s1,#lk-s2,#lk-s3,.lk-dlg')){clearTimeout(tippTimer);tippTimer=setTimeout(()=>{kachelnZeichnen();zeilenZeichnen();fussZeichnen();},150);}});
   document.querySelectorAll('.lk-dlg').forEach(d=>d.addEventListener('close',()=>zeichnen()));   // Projektnummer/Vorbelegung geändert
   $('lk-pn98-rechner')?.addEventListener('toggle',e=>{if(e.target.open)ruf('renderPn98Rechner');});
