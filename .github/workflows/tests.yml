@@ -164,3 +164,7 @@ jobs:
         run: node tests/wandblatt-bohrkerne-browser.cjs ${{ matrix.browser }}
         env:
           AIDKIT_DIR: aidkit
+      - name: Etiketten auf der Rolle (5.7.0) – 50 × 30 mm im PDF, Inhalt gegen die Laborübergabe, Nummern fest, Etiketten-Datei ohne Skript offline
+        run: node tests/rolle-browser.cjs ${{ matrix.browser }}
+      - name: Rolle 5.7.0 – Wahl „Bogen A4“ druckt byte-gleich wie 5.6.4 (8d9bc40)
+        run: node tests/rolle-bogen-gleich-browser.cjs ${{ matrix.browser }}
