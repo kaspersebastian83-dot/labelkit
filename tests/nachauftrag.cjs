@@ -205,6 +205,14 @@ weiter.push((async () => {
   assert.equal(zwei.ortsterminVorschlag(), '2026-08-20');
   zwei.proben = [pak(1), pak(2, {datum: '2026-08-21'}), pak(3, {datum: '2026-08-20'}), pak(4, {datum: '2026-08-21', storniert: {am: 'x'}, nrFest: {}})];
   assert.deepEqual(plain(zwei.datumOhneTermin('pak').map(p => p._nr)), [2]);
+  // 5.7.1 (Fehler 4b): Datum als TT.MM.JJJJ (ältere Dateien, Übungsvorlage) wird zum Vergleich umgewandelt – gespeichert bleibt es, wie es ist
+  zwei.proben = [pak(1, {datum: '12.08.2026'}), pak(2, {datum: '20.8.2026'}), pak(3, {datum: ' 12.08.2026 '}), pak(4, {datum: '21.08.2026'}), pak(5, {datum: '2026-08-21'}),
+    pak(6, {datum: '31.08.2026'}), pak(7, {datum: '30.02.2026'}), pak(8, {datum: '2026-02-30'}), pak(9, {datum: 'August'}), pak(10, {datum: '12.08.26'})];
+  assert.deepEqual(plain(zwei.datumOhneTermin('pak').map(p => p._nr)), [4, 5, 6, 7, 8, 9, 10], 'passend in beiden Schreibweisen ohne Zeile, daneben oder unlesbar gelb');
+  assert.deepEqual(plain(zwei.proben.map(p => p.datum)).slice(0, 3), ['12.08.2026', '20.8.2026', ' 12.08.2026 '], 'Datum nicht umgeschrieben');
+  assert.equal(zwei.unsaved, undefined, 'nichts als geändert markiert');
+  ein.proben = [pak(1, {datum: '13.08.2026'})];
+  assert.deepEqual(plain(ein.datumOhneTermin('pak')), [], 'ein Termin: weiter keine Zeile');
   const zukunft = welt({pj: {ortstermin: '2026-09-02', weitereOrtstermine: [{id: 't2', datum: '2026-09-05'}]}});
   assert.equal(zukunft.neuesProbenDatum([pak(1, {datum: '2026-08-13'})]), '2026-08-13', 'alle Termine in der Zukunft: wie bisher');
   ok('Datum neuer Proben');

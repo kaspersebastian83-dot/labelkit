@@ -1,5 +1,14 @@
 # Änderungen
 
+## 5.7.1 – 2. Dezember 2026 · Probenahmedatum und mehrere Ortstermine (Fehler 4b)
+
+Spektron-Tour „Zweiter Ortstermin“, Plan `spektron-tour-ortstermin2-plan.md` Abschnitt 4b (Projekt „Spektron“). Nur `index.html`, Tests und CI.
+
+- **Behoben:** `datumOhneTermin` (gelbe Zeile in Schritt ①, nur bei mehreren Ortsterminen) verglich das gespeicherte Probenahmedatum als Text mit den Terminen (JJJJ-MM-TT). Proben mit Datum TT.MM.JJJJ – ältere Projektdateien, Übungsvorlage der Projektzentrale bis 1.62 – galten deshalb als „passt zu keinem Ortstermin“, auch wenn das Datum passte.
+- **Jetzt:** neues `probenDatumIso(v)` wandelt nur für den Vergleich um (JJJJ-MM-TT unverändert, TT.MM.JJJJ und T.M.JJJJ über `parseDatum`, ungültige Kalenderdaten und Unlesbares bleiben, wie sie sind → weiter gelb). Gespeichert wird nichts anders; die Zeile zeigt das Datum wie bisher über `fmtDatum`.
+- **Geprüft, unverändert:** die übrigen Datumsvergleiche (`ortsterminVorschlag`/`neuesProbenDatum` „neuester Termin bis heute“, Laborübergaben nach Datum im Dateinamen) vergleichen nur JJJJ-MM-TT. `neuesProbenDatum` übernimmt bei einem Termin wie bisher das Datum der vorigen Probe, wie es gespeichert ist.
+- Tests: `nachauftrag.cjs` (Datum in beiden Schreibweisen, ohne führende Null, mit Leerzeichen, ungültig, zweistellige Jahreszahl; Datei nicht umgeschrieben), neu `datum-termine-browser.cjs` (echte Projektdatei mit TT.MM.JJJJ, zwei Termine → keine Zeile; daneben gelb in beiden Schreibweisen; Datei beim Öffnen byte-gleich; ein Termin wie bisher) – beide auf 5.7.0 rot. Browser-Test in der CI.
+
 ## 5.7.0 – 2. Dezember 2026 · Etiketten auf der Rolle (Phomemo M110, 50 × 30 mm)
 
 Plan und Entscheidungen D1–D13: `labelkit-rolle-plan.md` (Projekt „Spektron“, freigegeben 02.12.2026). Nur `index.html`. Projektdatei ohne neues Feld; Laborübergabe, Excel, Auftragsübersicht, Schnittpläne, Feldbögen, Brandgeruch, PN 98 unverändert.

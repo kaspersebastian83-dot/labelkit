@@ -2,7 +2,11 @@
 
 Deutschsprachige Browser-App für Probenerfassung, Etiketten und Laborübergaben – Schritt ① der Büro-App-Suite **Spektron** (Projektzentrale, LabelKit, FotoKit, PlanKit, BelegKit, SpesenKit; Übersicht im [README der Projektzentrale](https://github.com/kaspersebastian83-dot/Projektzentrale#readme)).
 
-**App öffnen:** https://kaspersebastian83-dot.github.io/labelkit/ · aktuelle Version **5.7.0** (Änderungen in `CHANGELOG.md`)
+**App öffnen:** https://kaspersebastian83-dot.github.io/labelkit/ · aktuelle Version **5.7.1** (Änderungen in `CHANGELOG.md`)
+
+## Behoben in 5.7.1 · 02.12.2026 – Probenahmedatum und mehrere Ortstermine
+
+Hat ein Projekt mehrere Ortstermine, meldete Schritt ① gelb **„Probenahmedatum passt zu keinem Ortstermin“** auch für Proben mit passendem Datum, wenn die Projektdatei es als TT.MM.JJJJ trägt (ältere Dateien, Übungsvorlage bis Projektzentrale 1.62). Der Vergleich wandelt das Datum jetzt vorher in JJJJ-MM-TT um (`probenDatumIso`); unlesbare oder wirklich abweichende Daten bleiben gelb. Die Projektdatei wird nicht umgeschrieben; mit einem Ortstermin ändert sich nichts. Spektron-Tour „Zweiter Ortstermin“, Fehler 4b.
 
 ## Neu in 5.6.0 · 29.11.2026 – Aus LagerKit übernehmen
 
