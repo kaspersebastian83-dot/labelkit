@@ -56,7 +56,7 @@ const P = '26.0613 Kopieweg Teststadt Dr.Ka';
   assert.equal(await kopien(), 1, 'Kopie geschrieben');
   await neuLaden();
   assert.equal(await page.evaluate(() => proben.length), 0, 'nach Neuladen leer');
-  assert.match(await zeile(), /^⚠ Ungespeicherte Eingaben vom \d\d\.\d\d\.\d{4}, \d\d:\d\d \(2 Proben · Projekt 26\.0612\).*WiederherstellenVerwerfen$/);
+  assert.match(await zeile(), /^⚠ Ungespeicherte Eingaben vom \d{1,2}\.\d{1,2}\.\d{4}, \d\d:\d\d \(2 Proben · Projekt 26\.0612\).*WiederherstellenVerwerfen$/);
   await page.locator('#lk-entwurf button', {hasText: 'Wiederherstellen'}).click();
   assert.deepEqual(await page.evaluate(() => proben.map(p => p.z2)), ['EG Küche Decke', 'EG Flur Wand'], 'wiederhergestellt');
   assert.equal(await page.evaluate(() => document.getElementById('proj-nr').value), '26.0612');

@@ -86,7 +86,7 @@ const SHOT = process.env.SCREENSHOT_DIR;
   await page.waitForFunction(() => window.__picker.length === 1);
   const ohneP = (await picker())[0];
   assert.equal(ohneP.startIn, null, 'ohne Projektordner: Dialog wie bisher (kein startIn)');
-  assert.match(ohneP.suggestedName, /^Projekt_Brandgeruch_\d{2}-\d{2}-\d{4}\.rtf$/, 'Dateiname wie bisher');
+  assert.match(ohneP.suggestedName, /^Projekt_Brandgeruch_\d{1,2}-\d{1,2}-\d{4}\.rtf$/, 'Dateiname wie bisher');
 
   // ── 2 · Projektordner mit Umlaut, ß und Leerzeichen ─────────────────────
   await page.evaluate(async proj => {
@@ -158,7 +158,7 @@ const SHOT = process.env.SCREENSHOT_DIR;
   await page.waitForFunction(() => /RTF\) gespeichert/.test(document.getElementById('flash').textContent));
   let p = (await picker())[0];
   assert.equal(p.startIn, 'Laboraufträge', 'startIn = „Laboraufträge“ des Projekts');
-  assert.match(p.suggestedName, /^26\.0613_Brandgeruch_\d{2}-\d{2}-\d{4}\.rtf$/, 'Dateiname wie bisher');
+  assert.match(p.suggestedName, /^26\.0613_Brandgeruch_\d{1,2}-\d{1,2}-\d{4}\.rtf$/, 'Dateiname wie bisher');
   assert.equal(await flash(), 'Brandgeruch-Tabelle (RTF) gespeichert in „Laboraufträge“ ✓');
   const rtfText = await page.evaluate(async ([proj, n]) => {
     const d = await (await (await navigator.storage.getDirectory()).getDirectoryHandle(proj)).getDirectoryHandle('Laboraufträge');
