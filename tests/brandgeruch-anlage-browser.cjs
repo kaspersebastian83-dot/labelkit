@@ -1,9 +1,10 @@
-// LabelKit 5.4.0 – Brandgeruch › Export: Weg zur Anlage für den Bericht (Rückmeldung R-20261126-135349-SK,
-// Plan claude/brandgeruch-tabelle-plan.md Teil A) im echten Browser: node tests/brandgeruch-anlage-browser.cjs [chromium]
-// - ohne Projektordner: kein Knopf, nur „Die Anlage für den Bericht erstellt die Projektzentrale.“; RTF-Dialog ohne startIn
-// - mit Projektordner (Umlaut, ß, Leerzeichen): Blind-Modus → gesperrt, Blind-Satz (auch wenn zugleich ungespeichert);
-//   aufgedeckt, ungespeichert → gesperrt, „Erst speichern …“; nach „Speichern“ ohne Neuladen aktiv, normaler Satz;
-//   Klick → ../Projektzentrale/#projekt=<Ordnername> im Fenster „projektzentrale“; neue Änderung → wieder gesperrt
+// LabelKit 5.4.0 / 5.7.3 – Brandgeruch › Export: Hinweiszeile und „Nur Tabelle (RTF)“ im echten Browser:
+// node tests/brandgeruch-anlage-browser.cjs [chromium]
+// 5.7.3 (Entscheidung Basti 03.12.2026, Vorschlag B): Der Knopf „Anlage für den Bericht erstellen →“ ist weg – seit BerichtKit 1.25.0
+// steht die Tabelle im Gutachten bei den Ergebnissen in Abschnitt 5 (aus der gespeicherten Projektdatei), eine Anlage hängt BerichtKit nicht mehr an.
+// - ohne Projektordner: Satz „… Dafür das Projekt öffnen und speichern.“; RTF-Dialog ohne startIn
+// - mit Projektordner (Umlaut, ß, Leerzeichen): Blind-Modus → gelber Blind-Satz (auch wenn zugleich ungespeichert);
+//   aufgedeckt, ungespeichert → gelb „Erst speichern …“; nach „Speichern“ ohne Neuladen der normale Satz; neue Änderung → wieder gelb
 // - „Nur Tabelle (RTF)“: Zusatz, startIn = „Laboraufträge“ (sonst Projektordner), Meldung nennt den Ordner, Dateiname wie bisher,
 //   abgelehnter Startordner → Dialog ohne startIn
 // Projektordner im Origin Private File System, nur erfundene Daten.
@@ -19,10 +20,10 @@ const name = process.argv[2] || 'chromium';
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'));
 const P = '26.0613 Köln Süd Teststraße Dr.Ka';
 const SATZ = {
-  ohne: 'Die Anlage für den Bericht erstellt die Projektzentrale.',
-  blind: 'Erst „Ergebnisse aufdecken“ und speichern – verdeckt kann die Projektzentrale keine Anlage erstellen.',
-  offen: 'Erst speichern – die Projektzentrale liest nur den gespeicherten Stand.',
-  bereit: 'Die Projektzentrale erstellt daraus die Word-Anlage in „Mitteilungen“ – BerichtKit hängt sie an den Bericht.'
+  ohne: 'Im Gutachten steht die Brandgeruch-Tabelle bei den Ergebnissen in Abschnitt 5 – BerichtKit liest sie aus der Projektdatei im Projektordner. Dafür das Projekt öffnen und speichern.',
+  blind: 'Erst „Ergebnisse aufdecken“ und speichern – sonst fehlt die Tabelle im Gutachten.',
+  offen: 'Erst speichern – BerichtKit liest nur den gespeicherten Stand.',
+  bereit: 'Im Gutachten steht die Brandgeruch-Tabelle bei den Ergebnissen in Abschnitt 5 – BerichtKit liest sie aus der gespeicherten Projektdatei. Dafür nur speichern.'
 };
 const SHOT = process.env.SCREENSHOT_DIR;
 
@@ -46,8 +47,10 @@ const SHOT = process.env.SCREENSHOT_DIR;
   const kann = await page.evaluate(async () => { try { const r = await navigator.storage.getDirectory(); const h = await r.getFileHandle('p', {create: true}); if (!h.createWritable) return false; const w = await h.createWritable(); await w.write('x'); await w.close(); await r.removeEntry('p'); return !!window.showDirectoryPicker; } catch (e) { return false; } });
   if (!kann) { console.log(`SKIP (${name}): kein schreibbarer Ordnerzugriff`); await browser.close(); server.close(); return; }
 
-  const knopf = page.locator('#bg-anlage-knopf'), satz = page.locator('#bg-anlage-satz'), rtf = page.locator('#bg-rtf-knopf');
-  const stand = async () => ({sichtbar: await knopf.isVisible(), aktiv: await knopf.isEnabled(), satz: (await satz.textContent()).trim()});
+  const satz = page.locator('#bg-anlage-satz'), rtf = page.locator('#bg-rtf-knopf');
+  const stand = async () => ({gelb: /lk-warn/.test(await satz.getAttribute('class')), satz: (await satz.textContent()).trim()});
+  // 5.7.3: kein Knopf mehr, der zur Projektzentrale führt
+  const keinKnopf = async () => { assert.equal(await page.locator('#bg-anlage-knopf').count(), 0); assert.equal(await page.locator('#tab-brandgeruch-export button', {hasText: 'Anlage'}).count(), 0, 'kein Knopf „Anlage …“'); };
   // Speicherdialog nachbilden: Optionen merken; liefert eine Datei im Projekt (Unterordner rel) oder bricht ab
   const pickerStub = (modus, rel) => page.evaluate(([modus, rel, proj]) => {
     window.__picker = [];
@@ -77,9 +80,11 @@ const SHOT = process.env.SCREENSHOT_DIR;
   // ── 1 · ohne Projektordner ──────────────────────────────────────────────
   await bgProben(false);
   await zumExport();
-  assert.deepEqual(await stand(), {sichtbar: false, aktiv: false, satz: SATZ.ohne}, 'ohne Projektordner: kein Knopf, nur der Satz');
+  await keinKnopf();
+  assert.deepEqual(await stand(), {gelb: false, satz: SATZ.ohne}, 'ohne Projektordner: nur der Satz');
   assert.equal(await rtf.evaluate(b => b.firstChild.textContent), 'Nur Tabelle (RTF)');
-  assert.equal((await rtf.locator('small').textContent()).trim(), 'nicht die Anlage für den Bericht');
+  assert.equal((await rtf.locator('small').textContent()).trim(), 'als Word-Datei, z. B. zum Weitergeben');
+  assert.equal(await rtf.getAttribute('title'), 'Nur die Tabelle als Word-Datei (RTF) – im Gutachten steht sie schon bei den Ergebnissen in Abschnitt 5');
   assert.equal(await page.locator('#tab-brandgeruch-export button', {hasText: 'Als Word (RTF)'}).count(), 0, 'alter Knopftext ist weg');
   await pickerStub('abbrechen');
   await rtf.click();
@@ -101,56 +106,40 @@ const SHOT = process.env.SCREENSHOT_DIR;
   assert.equal(await page.evaluate(() => PROJEKTORDNER.state.proj && PROJEKTORDNER.state.proj.name), P);
   await bgProben(true);   // neue Proben, Blind-Modus aktiv (Vorgabe) und ungespeichert
   await zumExport();
-  assert.deepEqual(await stand(), {sichtbar: true, aktiv: false, satz: SATZ.blind}, 'Blind-Modus geht vor „ungespeichert“');
+  await keinKnopf();
+  assert.deepEqual(await stand(), {gelb: true, satz: SATZ.blind}, 'Blind-Modus geht vor „ungespeichert“');
   assert.equal(await page.evaluate(() => projektStatus.dirty), true);
   if (SHOT) await page.locator('#tab-brandgeruch-export .lk-block').screenshot({path: path.join(SHOT, `brandgeruch-export-blind-${name}.png`)});
 
   // Speichern im Blind-Modus: weiter gesperrt (verdeckt)
   await page.locator('#btn-zwischenstand-speichern').click();
   await page.waitForFunction(() => !projektStatus.dirty);
-  assert.deepEqual(await stand(), {sichtbar: true, aktiv: false, satz: SATZ.blind}, 'gespeichert, aber verdeckt: gesperrt');
+  assert.deepEqual(await stand(), {gelb: true, satz: SATZ.blind}, 'gespeichert, aber verdeckt: gelb');
 
   // Aufdecken → ungespeichert
   await page.evaluate(() => bgAufdecken());
   assert.equal(await page.evaluate(() => bgBlind), false);
-  assert.deepEqual(await stand(), {sichtbar: true, aktiv: false, satz: SATZ.offen}, 'aufgedeckt, ungespeichert: gesperrt');
-  assert.match(await satz.getAttribute('class'), /lk-warn/);
+  assert.deepEqual(await stand(), {gelb: true, satz: SATZ.offen}, 'aufgedeckt, ungespeichert: gelb');
   if (SHOT) await page.locator('#tab-brandgeruch-export .lk-block').screenshot({path: path.join(SHOT, `brandgeruch-export-ungespeichert-${name}.png`)});
-  // gesperrter Knopf öffnet nichts
-  let neu = 0; ctx.on('page', () => neu++);
-  await knopf.click({force: true});
-  await page.waitForTimeout(300);
-  assert.equal(neu, 0, 'gesperrt: kein Fenster');
 
   // Speichern → ohne Neuladen aktiv
   const geladenSeit = await page.evaluate(() => performance.timeOrigin);
   await page.locator('#btn-zwischenstand-speichern').click();
   await page.waitForFunction(() => !projektStatus.dirty);
-  await page.waitForFunction(() => !document.getElementById('bg-anlage-knopf').disabled);
+  await page.waitForFunction(() => !document.getElementById('bg-anlage-satz').classList.contains('lk-warn'));
   assert.equal(await page.evaluate(() => performance.timeOrigin), geladenSeit, 'nicht neu geladen');
-  assert.deepEqual(await stand(), {sichtbar: true, aktiv: true, satz: SATZ.bereit}, 'gespeichert: aktiv, normaler Satz');
-  assert.doesNotMatch(await satz.getAttribute('class'), /lk-warn/);
+  assert.deepEqual(await stand(), {gelb: false, satz: SATZ.bereit}, 'gespeichert: normaler Satz');
+  await keinKnopf();
   if (SHOT) await page.locator('#tab-brandgeruch-export .lk-block').screenshot({path: path.join(SHOT, `brandgeruch-export-bereit-${name}.png`)});
 
-  // Sprung: Ziel-Adresse und Fenster
-  const [pz] = await Promise.all([ctx.waitForEvent('page'), knopf.click()]);
-  await pz.waitForURL(/\/Projektzentrale\//);
-  const ziel = new URL(pz.url());
-  assert.equal(ziel.pathname, '/Projektzentrale/');
-  assert.equal(ziel.hash, '#projekt=' + encodeURIComponent(P), 'Ordnername wörtlich und kodiert');
-  assert.equal(new URLSearchParams(ziel.hash.slice(1)).get('projekt'), P);
-  assert.equal(await pz.evaluate(() => window.name), 'projektzentrale', 'eigenes Fenster wie die Sprünge der Leiste');
-  assert.equal(await page.evaluate(() => projektStatus.dirty), false, 'nichts verändert');
-  await pz.close();
-
-  // neue Änderung → wieder gesperrt; Blind-Modus an + ungespeichert → Blind-Satz
+  // neue Änderung → wieder gelb; Blind-Modus an + ungespeichert → Blind-Satz
   await page.evaluate(() => setBrandgeruchVal(brandgeruchProben[0].id, 'p3', '++'));
-  assert.deepEqual(await stand(), {sichtbar: true, aktiv: false, satz: SATZ.offen}, 'neue Änderung: gesperrt');
+  assert.deepEqual(await stand(), {gelb: true, satz: SATZ.offen}, 'neue Änderung: gelb');
   await page.evaluate(() => toggleBgBlind(true));
-  assert.deepEqual(await stand(), {sichtbar: true, aktiv: false, satz: SATZ.blind});
+  assert.deepEqual(await stand(), {gelb: true, satz: SATZ.blind});
   await page.evaluate(() => toggleBgBlind(false));
   await page.locator('#btn-zwischenstand-speichern').click();
-  await page.waitForFunction(() => !document.getElementById('bg-anlage-knopf').disabled);
+  await page.waitForFunction(() => !document.getElementById('bg-anlage-satz').classList.contains('lk-warn'));
 
   // ── 3 · „Nur Tabelle (RTF)“ im Projekt ──────────────────────────────────
   await pickerStub('speichern', 'Laboraufträge');
@@ -192,5 +181,5 @@ const SHOT = process.env.SCREENSHOT_DIR;
   assert.deepEqual(dialoge.filter(m => !/aufdecken/i.test(m)), [], 'keine weiteren Rückfragen');
   assert.deepEqual(errors, []);
   await browser.close(); server.close();
-  console.log(`OK (${name}): Brandgeruch › Export – Anlage-Knopf, Hinweiszeile, Sprung, RTF-Startordner`);
+  console.log(`OK (${name}): Brandgeruch › Export – kein Anlage-Knopf mehr, Hinweiszeile (Abschnitt 5), RTF-Startordner`);
 })().catch(e => { console.error(e); process.exit(1); });

@@ -1913,12 +1913,11 @@ td.col-del .btn-ghost:disabled{text-decoration:none}
 <div id="tab-brandgeruch-export" class="tab-content lk-teil" data-art="brandgeruch">
   <div class="container lk-block">
     <div class="lk-druckkopf"><h2>Brandgeruch-Protokoll</h2><span class="lk-flex"></span>
-      <button type="button" class="sp-knopf lk-nebenknopf" id="bg-rtf-knopf" onclick="exportBrandgeruchRTF()" title="Nur die Tabelle als Word-Datei (RTF) – die Anlage für den Bericht erstellt die Projektzentrale">Nur Tabelle (RTF)<small>nicht die Anlage für den Bericht</small></button>
+      <button type="button" class="sp-knopf lk-nebenknopf" id="bg-rtf-knopf" onclick="exportBrandgeruchRTF()" title="Nur die Tabelle als Word-Datei (RTF) – im Gutachten steht sie schon bei den Ergebnissen in Abschnitt 5">Nur Tabelle (RTF)<small>als Word-Datei, z. B. zum Weitergeben</small></button>
       <button type="button" class="sp-knopf" onclick="druckenBrandgeruch()">Drucken</button>
     </div>
     <div id="bg-anlage" class="lk-bg-anlage">
-      <button type="button" class="sp-knopf sp-knopf-app" id="bg-anlage-knopf" onclick="bgAnlageOeffnen()" hidden>Anlage für den Bericht erstellen →</button>
-      <span id="bg-anlage-satz" class="lk-bg-anlage-satz">Die Anlage für den Bericht erstellt die Projektzentrale.</span>
+      <span id="bg-anlage-satz" class="lk-bg-anlage-satz">Im Gutachten steht die Brandgeruch-Tabelle bei den Ergebnissen in Abschnitt 5 – BerichtKit liest sie aus der Projektdatei im Projektordner. Dafür das Projekt öffnen und speichern.</span>
     </div>
     <details class="lk-aufklapp lk-vorschau"><summary>Vorschau</summary>
     <div id="bg-export-preview" style="background:white;border:1px solid var(--border);border-radius:var(--radius);padding:28px 32px;box-shadow:var(--shadow);margin-top:12px;font-family:'Segoe UI',Arial,sans-serif;font-size:13px;color:#21303e">
@@ -2386,11 +2385,12 @@ td.col-del .btn-ghost:disabled{text-decoration:none}
     <div style="display:flex;flex-direction:column;gap:16px">
       <div style="border-left:3px solid #5469b8;padding-left:14px">
         <div style="font-family:var(--mono);font-size:11px;color:#5469b8;margin-bottom:4px">v5.7.3 · 03.12.2026</div>
-        <div style="font-weight:600;font-size:13px;margin-bottom:6px">Behoben in 5.7.3: zwei Fenster, Asbest ohne Matrix, Handy, Brandgeruch-Datum</div>
+        <div style="font-weight:600;font-size:13px;margin-bottom:6px">Behoben in 5.7.3: zwei Fenster, Asbest ohne Matrix, Handy, Brandgeruch</div>
         <ul style="font-size:12px;color:var(--text-muted);line-height:1.8;padding-left:16px">
           <li>Brandgeruch: Das Datum heißt jetzt „Prüfdatum (Brandgeruch)“ – es ist der Tag der Geruchsprüfung und steht so im Bericht. LabelKit trägt dort nicht mehr von selbst den Ortstermin ein (auch nicht über „Ortstermin/heute in leere Datumsfelder“); „Heute“ bleibt. Die Tabelle (Word/RTF) schreibt „Prüfung am …“. Fehlt das Datum, steht in Schritt ③ gelb „Prüfdatum Brandgeruch fehlt“. Ein schon eingetragenes Datum bleibt, wie es ist.</li>
           <li>Ist das Projekt in einem anderen Fenster (oder an einem anderen PC) gespeichert worden, nennt die Rückfrage beim Speichern jetzt die Proben, die beim Überschreiben verloren gingen, z. B. „P8 (EG Flur, Wand · PAK · Etiketten gedruckt)“. Hat eine davon schon eine feste Nummer, rät LabelKit zum Abbrechen und „Abbrechen“ ist vorgewählt. Geht nichts verloren, bleibt die Frage wie bisher.</li>
           <li>Asbest ohne Matrix: Vor „Kopieren (für Eurofins)“, „Excel“, „Drucken“ und „Laborauftrag speichern“ fragt LabelKit einmal „Probe 5 hat keine Matrix – Eurofins bekommt keinen Untersuchungsparameter. Trotzdem?“. Abbrechen ändert nichts.</li>
+          <li>Brandgeruch-Protokoll: Der Knopf „Anlage für den Bericht erstellen →“ ist weg – BerichtKit hängt diese Anlage nicht mehr an. Die Tabelle steht im Gutachten bei den Ergebnissen in Abschnitt 5; dafür nur speichern. „Nur Tabelle (RTF)“ bleibt.</li>
           <li>Am Handy stehen die Knöpfe der gelben Zeile „Ungespeicherte Eingaben vom …“ unter dem Text – „Verwerfen“ ist wieder im Bild, die Seite verschiebt sich nicht mehr seitlich.</li>
         </ul>
       </div>
@@ -4806,7 +4806,7 @@ function formatZeit(d){
 function updateProjektStatus(){
   if(!projektStatus.dirty&&typeof leerStandMerken==='function')leerStandMerken();
   if(typeof lkFussNeu==='function')lkFussNeu();   // 5.0: Hauptaktion folgt dem Speicherstand (z. B. nach „Laborauftrag speichern“)
-  if(typeof bgAnlageZeichnen==='function')bgAnlageZeichnen();   // 5.4.0: „Anlage für den Bericht erstellen“ folgt demselben Speicherstand
+  if(typeof bgAnlageZeichnen==='function')bgAnlageZeichnen();   // 5.4.0: Hinweiszeile im Brandgeruch-Protokoll folgt demselben Speicherstand
   const el=document.getElementById('header-save-status');if(!el)return;
   if(speichernAktiv||speicherHinweis){
     el.textContent=speichernAktiv?'Wird gespeichert …':speicherHinweis;
@@ -9466,15 +9466,15 @@ function renderBrandgeruchExport(){
   out.innerHTML=html;
 }
 
-/* 5.4.0 (Rückmeldung R-20261126-135349-SK, Plan claude/brandgeruch-tabelle-plan.md Teil A): Die Anlage für den Bericht
-   („Sensorische Prüfung auf Brandgeruch“, Word in „Mitteilungen“) erstellt die Projektzentrale aus der gespeicherten
-   Projektdatei – LabelKit zeigt nur den Weg dorthin. Knopf gesperrt, solange verdeckt (Blind-Modus) oder ungespeichert
-   (Quelle: projektStatus.dirty wie „Weiter: Fotos →“ in der Fußleiste); nichts wird still gespeichert oder verworfen. */
+/* 5.4.0 (Rückmeldung R-20261126-135349-SK): Hinweiszeile im Brandgeruch-Protokoll. 5.7.3 (Entscheidung Basti 03.12.2026, Vorschlag B):
+   Knopf „Anlage für den Bericht erstellen →“ entfällt – seit BerichtKit 1.25.0 hängt BerichtKit keine Anlage „Sensorische Prüfung auf
+   Brandgeruch“ mehr an; die Tabelle steht im Gutachten bei den Ergebnissen in Abschnitt 5 und kommt aus der gespeicherten LabelKit-Projektdatei.
+   Die Zeile sagt nur noch das – gelb, solange verdeckt (Blind-Modus) oder ungespeichert (Quelle: projektStatus.dirty). */
 const BG_ANLAGE_SATZ={
-  ohne:'Die Anlage für den Bericht erstellt die Projektzentrale.',
-  blind:'Erst „Ergebnisse aufdecken“ und speichern – verdeckt kann die Projektzentrale keine Anlage erstellen.',
-  offen:'Erst speichern – die Projektzentrale liest nur den gespeicherten Stand.',
-  bereit:'Die Projektzentrale erstellt daraus die Word-Anlage in „Mitteilungen“ – BerichtKit hängt sie an den Bericht.'
+  ohne:'Im Gutachten steht die Brandgeruch-Tabelle bei den Ergebnissen in Abschnitt 5 – BerichtKit liest sie aus der Projektdatei im Projektordner. Dafür das Projekt öffnen und speichern.',
+  blind:'Erst „Ergebnisse aufdecken“ und speichern – sonst fehlt die Tabelle im Gutachten.',
+  offen:'Erst speichern – BerichtKit liest nur den gespeicherten Stand.',
+  bereit:'Im Gutachten steht die Brandgeruch-Tabelle bei den Ergebnissen in Abschnitt 5 – BerichtKit liest sie aus der gespeicherten Projektdatei. Dafür nur speichern.'
 };
 function bgAnlageStand(){   // Reihenfolge: ohne Projektordner → Blind-Modus → ungespeichert → bereit
   let p=null;try{p=PROJEKTORDNER.state.proj;}catch(e){p=null;}   // auch vor der Definition von PROJEKTORDNER (Start)
@@ -9483,22 +9483,11 @@ function bgAnlageStand(){   // Reihenfolge: ohne Projektordner → Blind-Modus �
   if(projektStatus.dirty)return {art:'offen',proj:p};
   return {art:'bereit',proj:p};
 }
-function bgAnlageZiel(ordnername){return '../Projektzentrale/#projekt='+encodeURIComponent(ordnername);}
 function bgAnlageZeichnen(){
-  const k=document.getElementById('bg-anlage-knopf'),s=document.getElementById('bg-anlage-satz');if(!k||!s)return;
+  const s=document.getElementById('bg-anlage-satz');if(!s)return;
   const st=bgAnlageStand();
-  k.hidden=st.art==='ohne';
-  k.disabled=st.art!=='bereit';
-  k.title=st.art==='bereit'?'Öffnet die Projektzentrale beim Projekt „'+st.proj.name+'“ im eigenen Fenster':BG_ANLAGE_SATZ[st.art];
   if(s.textContent!==BG_ANLAGE_SATZ[st.art])s.textContent=BG_ANLAGE_SATZ[st.art];
   s.classList.toggle('lk-warn',st.art==='blind'||st.art==='offen');
-}
-function bgAnlageOeffnen(){
-  const st=bgAnlageStand();
-  if(st.art!=='bereit'){bgAnlageZeichnen();return;}
-  const ziel=bgAnlageZiel(st.proj.name);
-  if(window.MosaikLeiste&&MosaikLeiste.oeffnen)MosaikLeiste.oeffnen(ziel,'projektzentrale');   // wie die Sprünge der Leiste: eigenes Fenster
-  else window.open(ziel,'projektzentrale');
 }
 
 /** Ordner der gespeicherten RTF-Datei, soweit LabelKit ihn kennt (im Projekt); sonst '' (Meldung ohne Ordner). */
