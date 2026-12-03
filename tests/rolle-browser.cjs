@@ -142,7 +142,16 @@ function daten() {
     assert.ok(!/druckziel|rolle/i.test(await page.evaluate(() => JSON.stringify(buildProjektSaveData()))), 'Projektdatei ohne neues Feld');
     await page.evaluate(() => { druckprofilZiel(); });
     assert.deepEqual(await page.evaluate(() => [document.getElementById('druckprofil-bogen').hidden, document.getElementById('druckprofil-rolle').hidden]), [true, false], 'Druckeinstellungen: Block M110');
-    assert.match(await page.locator('#druckprofil-rolle').innerText(), /Phomemo M110[\s\S]*50 × 30 mm[\s\S]*100%[\s\S]*Keine[\s\S]*Deaktiviert/);
+    // 5.7.2: nur, was am echten M110 erprobt ist (Basti, 03.12.2026) – Papierformat wörtlich wie im Edge-Druckdialog, Querformat
+    const block = await page.locator('#druckprofil-rolle').innerText();
+    assert.match(block, /Phomemo M110[\s\S]*„50 x 30mm“[\s\S]*Querformat[\s\S]*„An Druckbereich anpassen“[\s\S]*Seiten pro Blatt/);
+    assert.match(block, /Vor dem Drucken auf die Vorschau schauen[\s\S]*hoch oder abgeschnitten[\s\S]*nicht drucken/);
+    assert.match(block, /Direkt aus LabelKit drucken ist noch nicht erprobt/);
+    assert.ok(!/100\s*%|Ränder|Kopf-/.test(block), 'Direktdruck-Einstellungen (Ränder, 100 %) erst nach dem Versuch am Drucker');
+    assert.equal(await page.locator('#druckprofil-rolle a[href="docs/rolle-testetiketten/Pruefetikett_Rolle_50x30.html"]').count(), 1, 'Link zum Prüf-Etikett');
+    assert.ok(fs.existsSync(path.join(__dirname, '..', 'docs/rolle-testetiketten/Pruefetikett_Rolle_50x30.html')), 'Prüf-Etikett liegt im Repo');
+    // Hinweis neben der Überschrift in Schritt ② folgt der Wahl
+    assert.equal(await page.locator('#tab-etiketten .lk-druckhinweis').innerText(), 'Rolle: Papierformat „50 x 30mm“ · Querformat – erprobt über „Als PDF“');
     await page.reload(); await page.evaluate(() => document.fonts.ready); await page.evaluate(daten);
     await page.waitForFunction(() => document.querySelector('#lk-s2-ziel input[value="rolle"]')?.checked === true);
     assert.equal(await page.locator('#lk-s2-ziel [data-rolle-datei]').count(), 1, 'Knopf Etiketten-Datei bei Rolle');
@@ -246,7 +255,9 @@ function daten() {
     assert.ok(!/<script/i.test(datei.text), 'kein Skript in der Datei');
     assert.ok(!/(src|href)\s*=\s*["']?(https?:|\/\/)|url\(\s*(?!["']?data:)/i.test(datei.text), 'nichts aus dem Netz');
     assert.match(datei.text, /@font-face[^}]*IBM Plex Sans[^}]*data:font\/woff2/, 'Schrift eingebettet');
-    assert.match(datei.text, /Phomemo M110[\s\S]*50 × 30 mm/);
+    const hinweis = await page.evaluate(() => ROLLE_HINWEIS);
+    assert.ok(datei.text.includes(hinweis), 'Druckhinweis im Streifen der Datei');
+    assert.match(hinweis, /„50 x 30mm“[\s\S]*Querformat[\s\S]*„An Druckbereich anpassen“[\s\S]*Vorschau/);
     ueb = await ausUebergabe(page);
     await pruefeDokument(datei.text, erwartung(ueb, [0, 1, 2, 3], '26.0999'), true);
     // geschriebene Datei allein öffnen: file://, ohne JavaScript, ohne Netz → PDF
@@ -279,7 +290,34 @@ function daten() {
     await page.waitForFunction(() => getComputedStyle(document.getElementById('etiketten-output')).display !== 'none' && document.getElementById('lk-rolle-pak').hidden);
     assert.equal(await page.locator('#lk-s2-ziel [data-rolle-datei]').count(), 0);
     assert.equal(await page.evaluate(() => localStorage.getItem('lk-druckziel')), 'bogen');
+    assert.equal(await page.locator('#tab-etiketten .lk-druckhinweis').innerText(), 'Drucken mit Skalierung 100 % · Ränder: keine', 'Bogen-Hinweis wie bisher');
+    const rollenHinweis = await page.evaluate(() => ROLLE_HINWEIS);
     await page.close();
+
+    // ── 9. Testetiketten und Prüf-Etikett (docs/rolle-testetiketten): derselbe Hinweis; Prüf-Etikett = eine Seite 50 × 30 mm, Strich 40 mm
+    const docs = path.join(__dirname, '..', 'docs', 'rolle-testetiketten');
+    for (const f of ['Testetiketten_Rolle_50x30.html', 'Pruefetikett_Rolle_50x30.html']) {
+      const t = fs.readFileSync(path.join(docs, f), 'utf8');
+      assert.ok(t.includes(rollenHinweis), f + ': derselbe Druckhinweis wie in LabelKit');
+      assert.ok(!/Ränder <b>keine<\/b>|Skalierung <b>100 %<\/b>/.test(t), f + ': alter Hinweis weg');
+      assert.match(t, /@font-face[^}]*IBM Plex Sans[^}]*data:font\/woff2/, f + ': Schrift eingebettet');
+    }
+    const pctx = await browser.newContext({ javaScriptEnabled: false, offline: true });
+    const pp = await pctx.newPage();
+    await pp.goto('file://' + path.join(docs, 'Pruefetikett_Rolle_50x30.html'));
+    await pp.evaluate(() => document.fonts.ready);
+    const masse = await pp.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(); return { e: r('.pruef'), rahmen: r('.rahmen'), strich: r('.strich'), probe: getComputedStyle(document.querySelector('.probe')).fontSize, ecken: [...document.querySelectorAll('.ecke')].map(x => x.textContent) }; });
+    const px = v => v * 25.4 / 96;
+    assert.ok(Math.abs(px(masse.e.width) - 50) < .1 && Math.abs(px(masse.e.height) - 30) < .1, 'Prüf-Etikett 50 × 30 mm');
+    assert.ok(Math.abs(px(masse.rahmen.left - masse.e.left) - 1.5) < .05 && Math.abs(px(masse.e.bottom - masse.rahmen.bottom) - 1.5) < .05, 'Rahmen 1,5 mm vom Rand');
+    assert.ok(Math.abs(px(masse.strich.width) - 40) < .05, 'Strich genau 40 mm');
+    assert.equal(masse.probe, (23 * 96 / 72).toFixed(4).replace(/\.?0+$/, '') + 'px', '„Probe 7“ in 23 pt');
+    assert.deepEqual(masse.ecken, ['oben links', 'oben rechts', 'unten links', 'unten rechts']);
+    await pp.emulateMedia({ media: 'print' });
+    const ppdf = pdfSeiten(await pp.pdf({ preferCSSPageSize: true, printBackground: true }));
+    assert.equal(ppdf.n, 1, 'Prüf-Etikett: eine Seite');
+    assert.ok(Math.abs(mm(ppdf.boxen[0][0]) - 50) < .5 && Math.abs(mm(ppdf.boxen[0][1]) - 30) < .5, 'Prüf-Etikett: PDF-Seite 50 × 30 mm');
+    await pctx.close();
 
     if (process.env.ROLLE_DOKUMENTE) fs.writeFileSync(process.env.ROLLE_DOKUMENTE, JSON.stringify(dokumente));
     assert.deepEqual(errors, []);
