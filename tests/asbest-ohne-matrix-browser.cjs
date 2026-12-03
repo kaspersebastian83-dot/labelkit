@@ -121,7 +121,36 @@ const FRAGE = 'Probe 2 hat keine Matrix – Eurofins bekommt keinen Untersuchung
   assert.equal(dialoge.length, 1);
   assert.match(dialoge[0], /^Proben 6 und 7 haben keine Matrix – Eurofins bekommt keinen Untersuchungsparameter\. Trotzdem\?/);
 
+  // ── (Codex-Review) „Laborauftrag speichern“: „Trotzdem“ gewählt, dann wird das Speichern abgebrochen → beim nächsten Versuch wieder fragen ──
+  // Eine fremde Projektdatei liegt inzwischen im Ordner → Rückfrage „… wurde inzwischen geändert“ → Abbrechen: nichts wird geschrieben
+  const fremd = an => page.evaluate(async ([proj, an]) => {
+    const d = await (await (await (await navigator.storage.getDirectory()).getDirectoryHandle(proj)).getDirectoryHandle('_Spektron')).getDirectoryHandle('LabelKit', {create: true});
+    if (!an) { await d.removeEntry('26.9998_Daten.json'); return; }
+    const w = await (await d.getFileHandle('26.9998_Daten.json', {create: true})).createWritable(); await w.write('{"projekt":{"nr":"26.9998"},"von":"anderer Rechner"}'); await w.close();
+  }, [P, an]);
+  await fremd(true);
+  dialoge.length = 0; antworten.push(true, false);
+  await page.evaluate(() => abschlussSpeichernGeprueft(true));
+  await page.waitForFunction(() => /nicht gespeichert \(abgebrochen\)/.test(document.getElementById('flash').textContent));
+  assert.equal(dialoge.length, 2, dialoge.join(' | '));
+  assert.match(dialoge[0], /^Proben 6 und 7 haben keine Matrix/);
+  assert.match(dialoge[1], /^„26\.9998_Daten\.json“ in „LabelKit“ wurde inzwischen geändert/);
+  assert.deepEqual(await laborDateien(), [], 'abgebrochen: keine Laborübergabe geschrieben');
+  await fremd(false);
+  dialoge.length = 0; antworten.push(true);
+  await page.evaluate(() => abschlussSpeichernGeprueft(true));
+  await page.waitForFunction(() => /Projektdatei in/.test(document.getElementById('flash').textContent));
+  assert.equal(dialoge.length, 1, 'nach dem abgebrochenen Speichern fragt LabelKit wieder: ' + dialoge.join(' | '));
+  assert.match(dialoge[0], /^Proben 6 und 7 haben keine Matrix/);
+  assert.ok((await laborDateien()).some(n => /_Asbest_.*Laboruebergabe\.xls$/.test(n)), 'jetzt geschrieben');
+  // die Übergabe ist hinausgegangen: für diese Proben keine weitere Rückfrage
+  dialoge.length = 0;
+  const vorher = await page.evaluate(() => window.kopiert.length);
+  await page.evaluate(() => copyAsbestUebergabe());
+  await page.waitForFunction(n => window.kopiert.length === n + 1, vorher);
+  assert.deepEqual(dialoge, [], 'nach erfolgter Übergabe keine zweite Rückfrage');
+
   assert.deepEqual(errors, [], 'keine Fehler in der Konsole');
-  console.log(`OK Asbest ohne Matrix (${name}): Rückfrage auf allen vier Wegen, Abbrechen ändert nichts, einmal je Probe, PAK/mit Parameter/storniert ohne Rückfrage, gelb bleibt gelb`);
+  console.log(`OK Asbest ohne Matrix (${name}): Rückfrage auf allen vier Wegen, Abbrechen ändert nichts, nach gescheitertem Kopieren und abgebrochenem Speichern wieder, einmal je Probe nach erfolgter Übergabe, PAK/mit Parameter/storniert ohne Rückfrage, gelb bleibt gelb`);
   await browser.close(); server.close();
 })().catch(async e => { console.error(e); process.exitCode = 1; process.exit(1); });

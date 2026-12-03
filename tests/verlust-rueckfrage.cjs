@@ -80,6 +80,16 @@ const ETIKETT = { am: '2026-12-03T08:00:00.000Z', anlass: 'Etiketten' };
   assert.deepEqual(v(stand({ proben: [pak(1, 'X'), pak(2, 'A', { nrFest: ETIKETT })] }), stand({ proben: [pak(1, 'A', { nrFest: ETIKETT })] }), null).map(x => x.nr), [1, 2], 'feste P2 unter anderer Nummer hier = verloren');
   //     dieselbe Nummer in zwei Listen (F14): beide Proben werden betrachtet
   assert.deepEqual(v(stand({ proben: [pak(8, 'EG Flur')], chloridProben: [cl(8, 'OG Bad')] }), stand({ proben: [pak(8, 'EG Flur')] }), null).map(x => [x.nr, x.art]), [[8, 'Chlorid']]);
+  // 6d. (Codex-Review) Eins zu eins: dupliziert das andere Fenster eine Probe (gleicher Inhalt, neue Nummer), ist die Kopie eine
+  //     eigene Probe, die verloren ginge – auch wenn ihr Inhalt schon in der Datei von vorher steht
+  const bD = stand({ proben: [pak(1, 'A')] });
+  assert.deepEqual(v(stand({ proben: [pak(1, 'A'), pak(2, 'A')] }), bD, bD).map(x => [x.nr, x.art, x.fehlt]), [[2, 'PAK', true]], 'Kopie im anderen Fenster wird genannt');
+  assert.deepEqual(v(stand({ proben: [pak(1, 'A'), pak(2, 'A'), pak(3, 'A')] }), stand({ proben: [pak(1, 'A'), pak(2, 'A')] }), bD).map(x => x.nr), [3], 'zwei Kopien dort, eine hier: eine verloren');
+  assert.deepEqual(v(stand({ proben: [pak(1, 'A'), pak(2, 'A')] }), stand({ proben: [pak(1, 'A'), pak(2, 'A')] }), bD), [], 'in beiden Fenstern dupliziert: nichts verloren');
+  assert.deepEqual(v(stand({ proben: [pak(1, 'A'), pak(2, 'A')] }), stand({ proben: [pak(1, 'A hier geändert')] }), bD).map(x => x.nr), [2], 'Kopie dort, Original hier geändert: nur die Kopie');
+  const b2D = stand({ proben: [pak(1, 'A'), pak(2, 'A')] });
+  assert.deepEqual(v(b2D, bD, b2D), [], 'hier eine von zwei gleichen gelöscht (Datei unverändert): eigene Änderung');
+  assert.deepEqual(v(stand({ proben: [pak(1, 'A'), pak(2, 'A')] }), bD, null).map(x => x.nr), [2], 'ohne Basis: die zweite gleiche fehlt hier');
   // 6c. (Review) Bereiche: Brandgeruch, PN 98, Feldprotokolle, übrige Projektangaben – Zähler, Ansicht, Blind-Modus nicht
   const b9 = stand({ proben: [pak(1, 'A')], brandgeruchProben: [], brandgeruchDatum: '', pn98Proben: [], feldprotokolle: [], nextId: 2, ui: { a: 1 }, bgBlind: true, probenStartNr: 1 });
   const d9 = stand({ proben: [pak(1, 'A')], brandgeruchProben: [{ id: 1, z1: 'Sofa', p1: '+' }], brandgeruchDatum: '04.12.2026', pn98Proben: [{ id: 1, probennr: 'MP1' }], feldprotokolle: [{ id: 'x' }], nextId: 5, ui: { a: 2 }, bgBlind: false, probenStartNr: 3 });
@@ -90,7 +100,7 @@ const ETIKETT = { am: '2026-12-03T08:00:00.000Z', anlass: 'Etiketten' };
   const ab9 = JSON.parse(JSON.stringify(ctx.verlustAbschnitte(bereiche, true)));
   assert.deepEqual(ab9.map(t => t.titel), ['Im anderen Fenster geändert:']);
   assert.equal(ctx.verlustAbschnitte([...v(dort, hier, basis), bereiche[0]], true)[1].titel, 'Außerdem im anderen Fenster geändert:');
-  console.log('OK Vergleich: fehlt/anders, eigene Änderung nicht, verschobene Nummern ohne feste Nummer nicht, Druckzeit egal, gleiche Nummer in zwei Listen, Bereiche (Brandgeruch, PN 98, Feldprotokolle, Projektangaben), ohne Basis alles, Status je Anlass, Bohrkern, unlesbar = nichts, höchstens 8');
+  console.log('OK Vergleich: fehlt/anders, eigene Änderung nicht, verschobene Nummern ohne feste Nummer nicht, duplizierte Probe eins zu eins, Druckzeit egal, gleiche Nummer in zwei Listen, Bereiche (Brandgeruch, PN 98, Feldprotokolle, Projektangaben), ohne Basis alles, Status je Anlass, Bohrkern, unlesbar = nichts, höchstens 8');
 
   // 7. projektdateiSpeichern ohne Dialog-Element: confirm mit Liste und Rat; Abbrechen lässt die Datei liegen
   {

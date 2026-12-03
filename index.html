@@ -3965,8 +3965,6 @@ function nummernFestlegen(listen,anlass,optionen){
   renummerieren();
   const am=new Date().toISOString();let neu=0;
   (listen||[]).forEach(l=>(l||[]).forEach(p=>{if(p&&!nrIstFest(p)&&Number.isFinite(Number(p._nr))){p.nrFest={am,anlass:anlass||''};neu++;}}));
-  // 5.7.3 (F4): Übergabe ist hinausgegangen – Asbestproben ohne Matrix, für die „Trotzdem“ gewählt wurde, gelten jetzt als bestätigt
-  if(typeof asbestOhneMatrixOffen!=='undefined'&&UEBERGABE_ANLAESSE.has(anlass||''))(listen||[]).forEach(l=>(l||[]).forEach(p=>{if(p&&asbestOhneMatrixOffen.has(p)){asbestOhneMatrixOffen.delete(p);asbestOhneMatrixBestaetigt.add(p);}}));
   if(!neu)return 0;
   if(typeof undoStack!=='undefined')undoStack=[];
   if(typeof markUnsaved==='function')markUnsaved();
@@ -4383,21 +4381,27 @@ function nachauftragVorAusgabe(listen){
 }
 /* 5.7.3 (F4, Entscheidung 4 vom 03.12.2026: Rückfrage, keine Sperre). Bei Asbest füllt erst die Matrix den Untersuchungsparameter
    (z. B. „Asbest VDI 3866-5 · NWG 0,1 %“). Fehlen beide, bekommt Eurofins eine Zeile ohne Parameter. Vor „Kopieren (für Eurofins)“,
-   „Excel“, „Drucken“ und „Laborauftrag speichern“ (alle über nachauftragVorAusgabe) fragen. Nach „OK“ und wirklich erfolgter Übergabe
-   (nummernFestlegen mit einem Übergabe-Anlass) fragt LabelKit für diese Probe in der Sitzung nicht noch einmal; scheitert die Übergabe
-   danach (Speichern abgebrochen, Zwischenablage abgelehnt), kommt die Frage beim nächsten Mal wieder.
+   „Excel“, „Drucken“ und „Laborauftrag speichern“ (alle über nachauftragVorAusgabe) fragen. Nach „OK“ und wirklich erfolgter Ausgabe
+   (asbestOhneMatrixHinaus: kopiert, Excel heruntergeladen, Druck gestartet, alle Dateien von „Laborauftrag speichern“ geschrieben)
+   fragt LabelKit für diese Probe in der Sitzung nicht noch einmal. Scheitert die Ausgabe (Zwischenablage abgelehnt, Speichern
+   abgebrochen oder fehlgeschlagen – dort werden die Nummern schon vor dem Schreiben fest), kommt die Frage beim nächsten Mal wieder.
    Abbrechen = nichts passiert (nichts kopiert, keine Nummer fest). Gelb bleibt sonst überall gelb. */
 const asbestOhneMatrixBestaetigt=new WeakSet(),asbestOhneMatrixOffen=new WeakSet();
 function asbestOhneParameter(p){return !!p&&!istStorniert(p)&&!String(p.matrix||'').trim()&&!String(p.notiz||'').trim();}
 function asbestOhneMatrixFragen(liste){
+  (liste||[]).forEach(p=>asbestOhneMatrixOffen.delete(p));   // „OK“ eines früheren, gescheiterten Versuchs gilt nicht weiter
   const ohne=(liste||[]).filter(p=>asbestOhneParameter(p)&&!asbestOhneMatrixBestaetigt.has(p));
   if(!ohne.length)return true;
   const nrs=ohne.map(p=>String(probeNr(p))),eins=nrs.length===1;
   const wer=eins?'Probe '+nrs[0]+' hat':'Proben '+nrs.slice(0,-1).join(', ')+' und '+nrs[nrs.length-1]+' haben';
   if(!confirm(wer+' keine Matrix – Eurofins bekommt keinen Untersuchungsparameter. Trotzdem?\n\n'
     +'OK = trotzdem weitergeben · Abbrechen = nichts passiert (erst bei der Probe die Matrix wählen)'))return false;
-  ohne.forEach(p=>asbestOhneMatrixOffen.add(p));   // bestätigt erst, wenn die Übergabe wirklich hinausging (nummernFestlegen)
+  ohne.forEach(p=>asbestOhneMatrixOffen.add(p));   // bestätigt erst, wenn die Ausgabe wirklich hinausging (asbestOhneMatrixHinaus)
   return true;
+}
+/** Die Ausgabe ist hinausgegangen: Asbestproben ohne Matrix, für die gerade „Trotzdem“ gewählt wurde, gelten für die Sitzung als bestätigt. */
+function asbestOhneMatrixHinaus(listen){
+  (listen||[]).forEach(l=>(l||[]).forEach(p=>{if(p&&asbestOhneMatrixOffen.has(p)){asbestOhneMatrixOffen.delete(p);asbestOhneMatrixBestaetigt.add(p);}}));
 }
 /** Neue Probe, deren Nummer schon bei einer Übergabe fest wurde – spätestens am Tag des letzten festgehaltenen Auftrags. */
 function vermutlichBeimLabor(p){
@@ -5081,6 +5085,7 @@ async function kopierenFuerEurofins(rows,listen,okText){
   if(!nachauftragVorAusgabe(listen))return false;   // 5.5.0: Versionssperre, „alle Proben“ trotz früherem Auftrag (N4, N8)
   try{await inZwischenablage(rows.map(r=>r.join('\t')).join('\n'));}
   catch(e){alert('Nicht kopiert – die Zwischenablage hat das Kopieren abgelehnt'+(e&&e.message?' ('+e.message+')':'')+'.\n\nBitte noch einmal auf „Kopieren (für Eurofins)“ klicken. In der Zwischenablage steht sonst noch der vorige Inhalt – nicht bei Eurofins einfügen.');flash('Nicht kopiert – bitte erneut versuchen');return false;}
+  if(typeof asbestOhneMatrixHinaus==='function')asbestOhneMatrixHinaus(listen);   // 5.7.3 (F4): kopiert – „Trotzdem“ gilt jetzt
   const festNeu=nummernFestlegen(listen,'Kopieren'),na=nachauftragFestmachen('Kopieren');flash(okText+festHinweisText(festNeu)+festmachenText(na));return true;   // 5.5.0 (N2)
 }
 /** Text in die Zwischenablage (mit Rückfall für ältere Browser). */
@@ -7906,9 +7911,9 @@ function exportAsbestExcel(){
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob(['\uFEFF'+html],{type:'application/vnd.ms-excel;charset=utf-8'}));
   const na=nachauftragFestmachen('Laborübergabe');   // 5.5.0 (N2): vor dem Namen – ab Auftrag 2 „…_Auftrag-2_Laborübergabe.xls“
-  a.download=uebergabeDateiname('asbest');a.click();const festNeu=nummernFestlegen([asAktiv],'Laborübergabe');flash('Asbest Excel heruntergeladen ✓'+festHinweisText(festNeu)+festmachenText(na));
+  a.download=uebergabeDateiname('asbest');a.click();if(typeof asbestOhneMatrixHinaus==='function')asbestOhneMatrixHinaus([asAktiv]);const festNeu=nummernFestlegen([asAktiv],'Laborübergabe');flash('Asbest Excel heruntergeladen ✓'+festHinweisText(festNeu)+festmachenText(na));
 }
-function printAsbestUebergabe(){if(!nachauftragVorAusgabe([auswahl(asbestProben)]))return false;renderAsbestUebergabe();nummernFestlegen([auswahl(asbestProben)],'Laborübergabe (Drucken)');const na=nachauftragFestmachen('Laborübergabe (Drucken)');if(na)flash('Übergabe wird gedruckt'+festmachenText(na));setTimeout(()=>window.print(),200);}
+function printAsbestUebergabe(){if(!nachauftragVorAusgabe([auswahl(asbestProben)]))return false;if(typeof asbestOhneMatrixHinaus==='function')asbestOhneMatrixHinaus([auswahl(asbestProben)]);renderAsbestUebergabe();nummernFestlegen([auswahl(asbestProben)],'Laborübergabe (Drucken)');const na=nachauftragFestmachen('Laborübergabe (Drucken)');if(na)flash('Übergabe wird gedruckt'+festmachenText(na));setTimeout(()=>window.print(),200);}
 function importAsbestJSON(){document.getElementById('import-asbest-file').click();}
 function doImportAsbest(e){importProjektJSON(e)}
 
@@ -8737,20 +8742,28 @@ function verlustEintraege(d){
     r.push({p,art,nr:Number(p._nr),fest:!!(p.nrFest||p.storniert),inhalt:verlustSchluessel(p)});
   return r;
 }
-/** Liste dessen, was beim Überschreiben verloren ginge: Proben {nr, art, ort, status, fest, fehlt} und Bereiche {bereich} – leer = nichts. */
+/** Liste dessen, was beim Überschreiben verloren ginge: Proben {nr, art, ort, status, fest, fehlt} und Bereiche {bereich} – leer = nichts.
+    Gezählt wird eins zu eins je Schlüssel (Art + Inhalt, bei fester Nummer auch die Nummer) – Codex-Review: Dupliziert das andere
+    Fenster eine Probe, hat die Kopie denselben Inhalt wie ihr Original und ist trotzdem eine eigene Probe, die verloren ginge.
+    Je Schlüssel verloren = so viele, wie in der Datei seit dem Lesen dazugekommen sind (dort − vorher), höchstens so viele, wie hier
+    fehlen (dort − hier). Genannt werden die mit der höchsten Nummer (die zuletzt dazugekommenen). */
 function verloreneProben(platte,content,basis){
   const D=verlustJson(platte),H=verlustJson(content),B=basis?verlustJson(basis):null;
-  const dort=verlustEintraege(D),hier=verlustEintraege(H),vorher=B?verlustEintraege(B):null;
-  const gleicheDa=(x,liste)=>liste.some(y=>y.art===x.art&&y.inhalt===x.inhalt&&(!x.fest||y.nr===x.nr));
+  const dort=verlustEintraege(D),hier=verlustEintraege(H),vorher=B?verlustEintraege(B):[];   // ohne basis zählt jeder Unterschied
+  const key=x=>x.art+'\u0001'+x.inhalt+(x.fest?'\u0001'+x.nr:''),ord=x=>Number.isFinite(x.nr)?x.nr:1e9;
+  const zaehle=l=>{const m=new Map();for(const x of l){const k=key(x);m.set(k,(m.get(k)||0)+1);}return m;};
+  const nh=zaehle(hier),nb=zaehle(vorher),offen=new Map();
+  for(const [k,d] of zaehle(dort)){const n=Math.min(d-(nb.get(k)||0),d-(nh.get(k)||0));if(n>0)offen.set(k,n);}
   const r=[];
-  for(const x of dort.sort((a,b)=>a.nr-b.nr)){
-    if(vorher&&gleicheDa(x,vorher))continue;   // in der Datei unverändert – was hier anders ist, ist die eigene Änderung
-    if(gleicheDa(x,hier))continue;              // steht hier genauso (auch unter einer verschobenen Nummer)
+  for(const x of [...dort].sort((a,b)=>ord(b)-ord(a))){
+    const k=key(x),n=offen.get(k)||0;if(!n)continue;   // in der Datei unverändert (eigene Änderung) oder hier genauso vorhanden
+    offen.set(k,n-1);
     const p=x.p,a=String(p.nrFest&&p.nrFest.anlass||'');
     const status=p.storniert?'storniert':!p.nrFest?'':/^Etiketten/.test(a)?'Etiketten gedruckt':VERLUST_LABOR.has(a)?'ans Labor übergeben':'Nummer fest';
     const ort=p.matrix==='Bohrkern'?String(p.bkId||p.bkBez||''):[p.z2,p.z3,p.z4].map(v=>String(v??'').trim()).filter(Boolean).join(', ');
     r.push({nr:Number.isFinite(x.nr)?x.nr:'?',art:x.art,ort,status,fest:x.fest,fehlt:!hier.some(h=>h.art===x.art&&h.nr===x.nr)});   // andere Probenart unter derselben Nummer = andere Probe
   }
+  r.sort((a,b)=>(a.nr==='?'?1e9:a.nr)-(b.nr==='?'?1e9:b.nr));
   if(D&&VERLUST_LISTEN.some(([k])=>Array.isArray(D[k]))){   // Bereiche: dort seit dem Lesen geändert und hier nicht genauso (nur bei einer echten Projektdatei)
     const enc=(d,keys)=>d?JSON.stringify(verlustOrdne(keys.map(k=>d[k]))):'';
     const geaendert=keys=>{const e=enc(D,keys);return (!B||e!==enc(B,keys))&&e!==enc(H,keys);};
@@ -10606,6 +10619,7 @@ async function alleUebergabenSpeichernMitWord(options){
         const als=await sicherSpeichern(z.dir,z.name,z.f.content,{ersetzen:/_Daten\.json$/i.test(z.name)?false:await fragen()});if(als!==z.name)daneben.push(als);
         gespeichert++;
       }
+      if(nimm('asbest')&&typeof asbestOhneMatrixHinaus==='function')asbestOhneMatrixHinaus([asAktiv]);   // 5.7.3 (F4, Codex): erst jetzt – alle Dateien sind geschrieben
       if(projektSpeicherStandAktuell(projDaten,kontext)){
         // Audit 2026-11 A8: die Projektdatei liegt oft nicht in „Laboraufträge“, sondern in „_Spektron/LabelKit“ – beide Orte nennen
         const pdZiel=ziele.find(z=>/_Daten\.json$/i.test(z.name)),pdOrt=pdZiel?speicherOrtName(pdZiel.dir,dir):dir.name,andere=files.length-1;
@@ -10632,6 +10646,7 @@ async function alleUebergabenSpeichernMitWord(options){
     },i*400));
     projektStatus.filename=projDaten.downloadName;
     updateProjektStatus();
+    if(nimm('asbest')&&typeof asbestOhneMatrixHinaus==='function')asbestOhneMatrixHinaus([asAktiv]);   // 5.7.3 (F4): Downloads gestartet
     if(!nur&&typeof nachauftragNachAbschluss==='function')nachauftragNachAbschluss();
     flash('Downloads gestartet – bitte Dateien prüfen. Die Projektdatei kommt am PC ins Projekt: LabelKit mit dem Projekt öffnen, „Mehr …“ › „Projektdatei laden …“, dann „Speichern“.');   // Audit 2026-11 A13
   }

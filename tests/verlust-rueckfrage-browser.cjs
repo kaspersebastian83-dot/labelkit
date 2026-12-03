@@ -5,6 +5,7 @@
 //      Abbrechen lässt die Datei, wie sie ist; „Trotzdem überschreiben“ schreibt wie bisher, der dortige Stand liegt in der Sicherung
 //   2. ohne feste Nummer: neue Probe dort + dort geänderte Probe genannt, die eigene Änderung nicht; „Trotzdem überschreiben“ vorgewählt
 //   3. dort nur Brandgeruch geändert → als Bereich genannt (ohne Rat); Strg+Z hinter dem Dialog wirkt nicht
+//   3b. anderes Fenster dupliziert eine Probe ohne feste Nummer → die Kopie wird genannt (eins zu eins gezählt)
 //   4. nichts ginge verloren (dort dieselbe Änderung wie hier) → die Rückfrage von bisher (confirm), kein neuer Dialog
 // node tests/verlust-rueckfrage-browser.cjs [chromium] – Projektordner im privaten Dateisystem des Browsers, nur erfundene Daten.
 'use strict';
@@ -154,6 +155,21 @@ const P = '26.9999 Musterstadt Ka', DATEI = '26.9999_Daten.json';
   await H.locator('#verlust-abbrechen').click(); await fertig(H);
   await G.close(); await H.close();
 
+  // ── 3b · (Codex-Review) anderes Fenster dupliziert eine Probe ohne feste Nummer: die Kopie (gleicher Inhalt) wird genannt ──
+  const I = await fenster(), J = await fenster();
+  await I.evaluate(async () => { dupChlorid(0); await schnellSpeichern(); });
+  const vonI = await datei(I);
+  assert.deepEqual(JSON.parse(vonI).chloridProben.map(p => [p._nr, p.z2]), [[8, 'OG Bad'], [9, 'OG Bad']]);
+  await J.evaluate(() => { proben[0].notiz = 'hier'; markUnsaved(); });
+  await speichern(J); await dialogOffen(J);
+  t = await dialogText(J);
+  assert.match(t, /Im anderen Fenster gespeichert und hier nicht vorhanden:\s*P9 \(OG Bad, Fliese, Ansicht · Chlorid\)/);
+  assert.doesNotMatch(t, /P8 \(/, 'das Original ist hier vorhanden');
+  assert.doesNotMatch(t, /Lieber abbrechen/);
+  await J.locator('#verlust-abbrechen').click(); await fertig(J);
+  assert.equal(await datei(J), vonI);
+  await I.close(); await J.close();
+
   // ── 4 · nichts ginge verloren (dort dasselbe wie hier) → Rückfrage wie bisher (confirm), kein neuer Dialog ──────────
   const E = await fenster(), F = await fenster();
   await E.evaluate(async () => { brandgeruchOrt = 'Büro'; markUnsaved(); await schnellSpeichern(); });
@@ -168,6 +184,6 @@ const P = '26.9999 Musterstadt Ka', DATEI = '26.9999_Daten.json';
   assert.equal(await datei(F), vonE, 'Abbrechen: Datei unverändert');
 
   assert.deepEqual(errors, [], 'keine Fehler in der Konsole');
-  console.log(`OK Verlust-Rückfrage (${name}): verlorene Probe genannt, feste Nummer → Rat und Abbrechen vorgewählt, eigene Änderung nicht genannt, Überschreiben wie bisher mit Sicherung, nichts verloren → Rückfrage wie bisher`);
+  console.log(`OK Verlust-Rückfrage (${name}): verlorene Probe genannt, feste Nummer → Rat und Abbrechen vorgewählt, eigene Änderung nicht genannt, Überschreiben wie bisher mit Sicherung, Bereich Brandgeruch, Strg+Z gesperrt, duplizierte Probe genannt, nichts verloren → Rückfrage wie bisher`);
   await browser.close(); server.close();
 })().catch(async e => { console.error(e); process.exitCode = 1; process.exit(1); });
