@@ -1,5 +1,16 @@
 # Änderungen
 
+## 5.7.2 – 3. Dezember 2026 · Druckhinweise für die Rolle (Phomemo M110)
+
+Druckversuch am echten M110 am 03.12.2026 (Stand `labelkit-rolle-druckversuch-stand.md`, Projekt „Spektron“): Der erste Versuch kam 1,4-fach vergrößert und über zwei Etiketten verteilt heraus – falsches Papierformat im Druckdialog, nicht das Layout. Erprobt und richtig: am Laptop, PDF-Druckdialog in Edge, Papierformat „50 x 30mm“ · Querformat · Skalierung „An Druckbereich anpassen“ · Seiten pro Blatt 1. Nur Hinweistexte, `index.html`, `docs/rolle-testetiketten/` und Test.
+
+- **Dialog „Druckeinstellungen“, Block „Etiketten auf der Rolle“:** Papierformat „50 x 30mm“ (wörtlich wie im Druckdialog), Layout Querformat, Skalierung (PDF) „An Druckbereich anpassen“, Seiten pro Blatt 1; Satz zur Vorschau („eine breite Seite je Etikett – hoch oder abgeschnitten: nicht drucken“); erprobt ist der Weg über die PDF, Direktdruck aus LabelKit noch nicht. „Ränder keine · 100 % · Kopf-/Fußzeilen aus“ entfällt, bis der Direktdruck am Drucker erprobt ist. Link zum Prüf-Etikett.
+- **Streifen** der Etiketten-Datei und der „Als PDF“-Seite: ein Text `ROLLE_HINWEIS` (PDF speichern, PDF mit den Einstellungen oben drucken, Vorschau, Direktdruck nicht erprobt); wörtlich gleich in `docs/rolle-testetiketten/Testetiketten_Rolle_50x30.html`. Meldung nach „Als PDF“ entsprechend.
+- **Schritt ②:** der Hinweis neben „PAK-Wischproben“ usw. zeigt bei „Rolle“ `ROLLE_HINWEIS_KURZ` statt „Drucken mit Skalierung 100 % · Ränder: keine“ (bei „Bogen“ unverändert).
+- **Neu `docs/rolle-testetiketten/Pruefetikett_Rolle_50x30.html`:** ein Etikett 50 × 30 mm – Rahmen 1,5 mm vom Rand, vier Ecken beschriftet, „Probe 7“ in 23 pt, Strich 40 mm mit „Strich = 40 mm · Etikett 50 × 30“, Schrift eingebettet, derselbe Streifen. Für einen neuen PC oder Drucker: ein Etikett statt sechs.
+- Unverändert: Rollen-Etikett, `@page`, Druckwege, Nummern, Projektdatei, Bogen A4 (byte-gleich, `rolle-bogen-gleich-browser.cjs` grün).
+- Test `rolle-browser.cjs`: neuer Dialogtext (ohne „100 %“/„Ränder“), Hinweis in Schritt ② je Wahl, Streifen der Datei = `ROLLE_HINWEIS`, beide Dateien unter `docs/rolle-testetiketten/` mit demselben Hinweis; Prüf-Etikett 50 × 30 mm, Rahmen 1,5 mm, Strich 40,0 mm, 23 pt, PDF eine Seite 50 × 30 mm.
+
 ## 5.7.1 – 2. Dezember 2026 · Probenahmedatum und mehrere Ortstermine (Fehler 4b)
 
 Spektron-Tour „Zweiter Ortstermin“, Plan `spektron-tour-ortstermin2-plan.md` Abschnitt 4b (Projekt „Spektron“). Nur `index.html`, Tests und CI.

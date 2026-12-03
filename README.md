@@ -2,7 +2,11 @@
 
 Deutschsprachige Browser-App für Probenerfassung, Etiketten und Laborübergaben – Schritt ① der Büro-App-Suite **Spektron** (Projektzentrale, LabelKit, FotoKit, PlanKit, BelegKit, SpesenKit; Übersicht im [README der Projektzentrale](https://github.com/kaspersebastian83-dot/Projektzentrale#readme)).
 
-**App öffnen:** https://kaspersebastian83-dot.github.io/labelkit/ · aktuelle Version **5.7.1** (Änderungen in `CHANGELOG.md`)
+**App öffnen:** https://kaspersebastian83-dot.github.io/labelkit/ · aktuelle Version **5.7.2** (Änderungen in `CHANGELOG.md`)
+
+## Geändert in 5.7.2 · 03.12.2026 – Druckhinweise für die Rolle
+
+Die Hinweise für die Rolle (Dialog „Druckeinstellungen“, Streifen der Etiketten-Datei und der „Als PDF“-Seite, Hinweis neben der Überschrift in Schritt ②, Testetiketten) nennen jetzt nur, was am echten Phomemo M110 funktioniert hat: die Seite als PDF speichern, die PDF drucken mit Papierformat **„50 x 30mm“** · Layout **Querformat** · Skalierung **„An Druckbereich anpassen“** · Seiten pro Blatt **1** – und vorher auf die Vorschau schauen (eine breite Seite je Etikett). Direkt aus LabelKit drucken ist noch nicht erprobt. Neu: ein einzelnes **Prüf-Etikett** unter `docs/rolle-testetiketten/Pruefetikett_Rolle_50x30.html` für einen neuen PC oder Drucker. Das Etikett selbst, die Druckwege und der Bogen A4 sind unverändert.
 
 ## Behoben in 5.7.1 · 02.12.2026 – Probenahmedatum und mehrere Ortstermine
 
