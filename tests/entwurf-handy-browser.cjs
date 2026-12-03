@@ -31,7 +31,10 @@ const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'));
     await page.goto(url);
     await page.evaluate(() => { document.querySelectorAll('.modal-overlay.open').forEach(m => m.classList.remove('open')); document.querySelectorAll('dialog[open]').forEach(d => d.close()); });
     // Angebot wie nach einem geschlossenen Fenster mit ungespeicherten Eingaben (10 Proben, Projekt 26.9999)
-    await page.evaluate(passt => { entwurfAngebot = {k: 'lk-entwurf:test', o: {zeit: '2026-12-03T09:00:00.000Z', anzahl: 10, nr: '26.9999'}, passt}; entwurfZeile(); }, passt);
+    // Seite fertig aufgebaut abwarten (die Leiste mit den gelben Zeilen entsteht beim Start), dann die Zeile zeichnen – bis sie da ist
+    await page.waitForSelector('#lk-warnungen', {state: 'attached'});
+    await page.waitForFunction(passt => { entwurfAngebot = {k: 'lk-entwurf:test', o: {zeit: '2026-12-03T09:00:00.000Z', anzahl: 10, nr: '26.9999'}, passt}; entwurfZeile();
+      const z = document.getElementById('lk-entwurf'); return !!z && !z.hidden && z.querySelectorAll('button').length === 2; }, passt);
     await page.waitForTimeout(100);
     const m = await page.evaluate(() => {
       const z = document.getElementById('lk-entwurf'), t = z.querySelector('span').getBoundingClientRect(), k = [...z.querySelectorAll('button')].map(b => b.getBoundingClientRect());
