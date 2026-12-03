@@ -1,7 +1,8 @@
 // LabelKit 5.7.3 – F4 (Fehlersuche Dezember 2026, Lauf 1; Entscheidung 4: Rückfrage, keine Sperre): Asbestprobe ohne Matrix geht sonst
 // ohne Untersuchungsparameter an Eurofins. Vor „Kopieren (für Eurofins)“, „Excel“, „Drucken“ und „Laborauftrag speichern“ fragt LabelKit
 // einmal „Probe 2 hat keine Matrix – Eurofins bekommt keinen Untersuchungsparameter. Trotzdem?“. Abbrechen: nichts kopiert, gedruckt oder
-// gespeichert, keine Nummer fest. OK: weiter wie bisher, danach für diese Probe keine zweite Rückfrage. PAK, Asbest mit Matrix, ein
+// gespeichert, keine Nummer fest. OK: weiter wie bisher; ist die Übergabe hinausgegangen, für diese Probe keine zweite Rückfrage
+// (scheitert sie, z. B. Zwischenablage abgelehnt, kommt die Frage wieder). PAK, Asbest mit Matrix, ein
 // eingetragener Untersuchungsparameter und stornierte Proben: keine Rückfrage. Gelb bleibt gelb (Projektprüfung „Es fehlt: Matrix“).
 // node tests/asbest-ohne-matrix-browser.cjs [chromium] – Projektordner im privaten Dateisystem des Browsers, nur erfundene Daten.
 'use strict';
@@ -66,7 +67,8 @@ const FRAGE = 'Probe 2 hat keine Matrix – Eurofins bekommt keinen Untersuchung
   const wege = {
     'Kopieren (für Eurofins)': () => copyAsbestUebergabe(),
     'Excel': () => excelSpeichern('asbest'),
-    'Drucken': () => printAsbestUebergabe(),
+    'Drucken': () => druckMitProfil(() => lkDruckTeil('tab-asbest-uebergabe', printAsbestUebergabe)),   // wie der Knopf „Drucken“
+    'Excel ohne Projektordner': () => exportAsbestExcel(),
     'Laborauftrag speichern': () => abschlussSpeichernGeprueft(true)
   };
   for (const [weg, fn] of Object.entries(wege)) {
@@ -77,7 +79,14 @@ const FRAGE = 'Probe 2 hat keine Matrix – Eurofins bekommt keinen Untersuchung
     assert.deepEqual(await festeNr(), [], weg + ' abgebrochen: keine Nummer fest');
     assert.deepEqual(await page.evaluate(() => [window.kopiert.length, window.gedruckt.length]), [0, 0], weg + ' abgebrochen: nichts kopiert, nichts gedruckt');
     assert.deepEqual(await laborDateien(), [], weg + ' abgebrochen: keine Datei in „Laboraufträge“');
+    assert.equal(await page.evaluate(() => document.body.classList.contains('lk-druck-teil')), false, weg + ' abgebrochen: Strg+P druckt wieder die ganze Seite');
   }
+  // ── OK, aber das Kopieren scheitert (Zwischenablage abgelehnt): beim nächsten Mal wieder fragen ──
+  dialoge.length = 0; antworten.push(true);
+  await page.evaluate(() => { const ok = navigator.clipboard; Object.defineProperty(navigator, 'clipboard', {configurable: true, value: {writeText: async () => { Object.defineProperty(navigator, 'clipboard', {configurable: true, value: ok}); throw new Error('abgelehnt (Test)'); }}}); return copyAsbestUebergabe(); });
+  await page.waitForTimeout(300);
+  assert.equal(dialoge.length, 2, 'Rückfrage + Meldung „Nicht kopiert“');
+  assert.deepEqual(await festeNr(), [], 'nichts fest');
   // ── PAK kopieren: keine Rückfrage ──
   dialoge.length = 0;
   await page.evaluate(() => copyUebergabe());
@@ -87,7 +96,7 @@ const FRAGE = 'Probe 2 hat keine Matrix – Eurofins bekommt keinen Untersuchung
   dialoge.length = 0; antworten.push(true);
   await page.evaluate(() => copyAsbestUebergabe());
   await page.waitForFunction(() => window.kopiert.length === 2);
-  assert.equal(dialoge.length, 1);
+  assert.equal(dialoge.length, 1, 'nach gescheitertem Kopieren fragt LabelKit wieder');
   assert.equal(await page.evaluate(() => window.kopiert[1]), 'Probenreferenz\tProbenbeschreibung\tMatrix\tProbenahmedatum\tUntersuchungsparameter\nProbe 2\tEG Küche, Wand, Putz, fest gebunden\t\t18.11.2026\t\nProbe 3\tEG Flur, Boden\tPutze / Spachtelmassen\t18.11.2026\t' + await page.evaluate(() => asbestProben[1].notiz), 'Spalten und Inhalt wie bisher');
   assert.deepEqual(await festeNr(), [1, 2, 3]);
   dialoge.length = 0;

@@ -64,7 +64,33 @@ const ETIKETT = { am: '2026-12-03T08:00:00.000Z', anlass: 'Etiketten' };
   assert.equal(ab[0].zeilen.length, 9); assert.equal(ab[0].zeilen[8], '… und 3 weitere');
   assert.equal(ctx.verlustAbschnitte(ctx.verloreneProben(viele, stand({}), null), false)[0].titel, 'Steht in der Datei im Ordner und fehlt hier:');
   assert.equal(ctx.verlustAbschnitte(ctx.verloreneProben(d2, h2, null), false)[0].titel, 'Steht in der Datei im Ordner unter derselben Nummer anders als hier:');
-  console.log('OK Vergleich: fehlt/anders, eigene Änderung nicht, ohne Basis alles, Status je Anlass, Bohrkern, unlesbar = nichts, höchstens 8');
+  // 6b. (Review) Nummern ohne feste Nummer verschieben sich: dort eine PAK-Probe eingefügt (Chlorid rutscht von P3/P4 auf P4/P5),
+  //     hier nur P2 geändert → genannt wird nur die neue PAK-Probe, nicht die verschobenen Chlorid-Proben
+  const cl = (nr, z2) => ({ id: nr, _nr: nr, chloridNr: nr, z2, matrix: 'Wischprobe' });
+  const b6 = stand({ proben: [pak(1, 'A'), pak(2, 'B')], chloridProben: [cl(3, 'Bad'), cl(4, 'WC')] });
+  const d6 = stand({ proben: [pak(1, 'A'), pak(2, 'B'), pak(3, 'neu dort')], chloridProben: [cl(4, 'Bad'), cl(5, 'WC')] });
+  const h6 = stand({ proben: [pak(1, 'A'), pak(2, 'B hier')], chloridProben: [cl(3, 'Bad'), cl(4, 'WC')] });
+  assert.deepEqual(v(d6, h6, b6).map(x => [x.nr, x.art, x.ort.split(',')[0], x.fehlt]), [[3, 'PAK', 'neu dort', true]]);
+  //     dort eine leere Zeile gelöscht (alles rückt auf): nichts verloren
+  const b7 = stand({ proben: [pak(1, 'A'), { id: 2, _nr: 2 }, pak(3, 'C'), pak(4, 'D')] });
+  assert.deepEqual(v(stand({ proben: [pak(1, 'A'), pak(2, 'C'), pak(3, 'D')] }), b7, b7), []);
+  //     dieselbe Probe in beiden Fenstern zu verschiedenen Zeiten gedruckt: nichts verloren; mit fester Nummer zählt die Nummer
+  const b8 = stand({ proben: [pak(1, 'A')] });
+  assert.deepEqual(v(stand({ proben: [pak(1, 'A', { nrFest: { am: '2026-12-03T08:00:00Z', anlass: 'Etiketten' } })] }), stand({ proben: [pak(1, 'A', { nrFest: { am: '2026-12-03T09:30:00Z', anlass: 'Etiketten' } })] }), b8), []);
+  assert.deepEqual(v(stand({ proben: [pak(1, 'X'), pak(2, 'A', { nrFest: ETIKETT })] }), stand({ proben: [pak(1, 'A', { nrFest: ETIKETT })] }), null).map(x => x.nr), [1, 2], 'feste P2 unter anderer Nummer hier = verloren');
+  //     dieselbe Nummer in zwei Listen (F14): beide Proben werden betrachtet
+  assert.deepEqual(v(stand({ proben: [pak(8, 'EG Flur')], chloridProben: [cl(8, 'OG Bad')] }), stand({ proben: [pak(8, 'EG Flur')] }), null).map(x => [x.nr, x.art]), [[8, 'Chlorid']]);
+  // 6c. (Review) Bereiche: Brandgeruch, PN 98, Feldprotokolle, übrige Projektangaben – Zähler, Ansicht, Blind-Modus nicht
+  const b9 = stand({ proben: [pak(1, 'A')], brandgeruchProben: [], brandgeruchDatum: '', pn98Proben: [], feldprotokolle: [], nextId: 2, ui: { a: 1 }, bgBlind: true, probenStartNr: 1 });
+  const d9 = stand({ proben: [pak(1, 'A')], brandgeruchProben: [{ id: 1, z1: 'Sofa', p1: '+' }], brandgeruchDatum: '04.12.2026', pn98Proben: [{ id: 1, probennr: 'MP1' }], feldprotokolle: [{ id: 'x' }], nextId: 5, ui: { a: 2 }, bgBlind: false, probenStartNr: 3 });
+  const bereiche = v(d9, b9, b9);
+  assert.deepEqual(bereiche, [{ bereich: 'Brandgeruch (Proben, Bewertungen, Prüfdatum oder Ort)' }, { bereich: 'PN 98 (Protokolle und Angaben)' }, { bereich: 'Feldprotokolle (am Schreibtisch erfasste Feldbögen)' }, { bereich: 'Weitere Projektangaben (z. B. Projektnummer, Startnummer oder Laboraufträge)' }]);
+  assert.deepEqual(v(stand({ ...JSON.parse(b9), nextId: 9, ui: { a: 3 }, bgBlind: false }), b9, b9), [], 'nur Zähler, Ansicht, Blind-Modus: nichts verloren');
+  assert.deepEqual(v(d9, stand({ ...JSON.parse(d9), proben: [pak(1, 'A hier')] }), b9), [], 'hier schon genauso: nichts verloren');
+  const ab9 = JSON.parse(JSON.stringify(ctx.verlustAbschnitte(bereiche, true)));
+  assert.deepEqual(ab9.map(t => t.titel), ['Im anderen Fenster geändert:']);
+  assert.equal(ctx.verlustAbschnitte([...v(dort, hier, basis), bereiche[0]], true)[1].titel, 'Außerdem im anderen Fenster geändert:');
+  console.log('OK Vergleich: fehlt/anders, eigene Änderung nicht, verschobene Nummern ohne feste Nummer nicht, Druckzeit egal, gleiche Nummer in zwei Listen, Bereiche (Brandgeruch, PN 98, Feldprotokolle, Projektangaben), ohne Basis alles, Status je Anlass, Bohrkern, unlesbar = nichts, höchstens 8');
 
   // 7. projektdateiSpeichern ohne Dialog-Element: confirm mit Liste und Rat; Abbrechen lässt die Datei liegen
   {

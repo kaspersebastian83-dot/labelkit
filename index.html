@@ -3965,6 +3965,8 @@ function nummernFestlegen(listen,anlass,optionen){
   renummerieren();
   const am=new Date().toISOString();let neu=0;
   (listen||[]).forEach(l=>(l||[]).forEach(p=>{if(p&&!nrIstFest(p)&&Number.isFinite(Number(p._nr))){p.nrFest={am,anlass:anlass||''};neu++;}}));
+  // 5.7.3 (F4): Übergabe ist hinausgegangen – Asbestproben ohne Matrix, für die „Trotzdem“ gewählt wurde, gelten jetzt als bestätigt
+  if(typeof asbestOhneMatrixOffen!=='undefined'&&UEBERGABE_ANLAESSE.has(anlass||''))(listen||[]).forEach(l=>(l||[]).forEach(p=>{if(p&&asbestOhneMatrixOffen.has(p)){asbestOhneMatrixOffen.delete(p);asbestOhneMatrixBestaetigt.add(p);}}));
   if(!neu)return 0;
   if(typeof undoStack!=='undefined')undoStack=[];
   if(typeof markUnsaved==='function')markUnsaved();
@@ -4352,6 +4354,10 @@ function schonBeimLaborText(nur){
 function nachauftragVorAusgabe(listen){
   if(lkVersionSperre){flash(lkVersionSperre);return false;}
   const s=sicht(),raus=listen?listen.flat():null;
+  // 5.7.3 (F4): Asbest ohne Matrix geht sonst ohne Untersuchungsparameter an Eurofins – fragen (keine Sperre). Als Erstes:
+  // die Rückfragen darunter merken sich ihre Antwort; ein Abbrechen hier soll sie nicht still erledigen.
+  const asb=new Set(asbestProben);
+  if(!asbestOhneMatrixFragen((raus||aktiv(asbestProben)).filter(p=>asb.has(p))))return false;
   if(s==='alle'&&!alleBestaetigt){
     const t=schonBeimLaborText(raus?new Set(raus):null);   // nur fragen, wenn davon etwas hinausgeht
     if(t){if(!confirm(t+'\n\nTrotzdem alle Proben noch einmal ans Labor übergeben?\n\nOK = alle übergeben · Abbrechen = nichts übergeben (oben bei „Welche Proben?“ wählen)'))return false;alleBestaetigt=true;}
@@ -4373,16 +4379,15 @@ function nachauftragVorAusgabe(listen){
       v.forEach(p=>vermutlichBestaetigt.add(p));
     }
   }
-  // 5.7.3 (F4): Asbest ohne Matrix geht sonst ohne Untersuchungsparameter an Eurofins – einmal fragen (keine Sperre)
-  const asb=new Set(asbestProben);
-  if(!asbestOhneMatrixFragen((raus||aktiv(asbestProben)).filter(p=>asb.has(p))))return false;
   return true;
 }
 /* 5.7.3 (F4, Entscheidung 4 vom 03.12.2026: Rückfrage, keine Sperre). Bei Asbest füllt erst die Matrix den Untersuchungsparameter
    (z. B. „Asbest VDI 3866-5 · NWG 0,1 %“). Fehlen beide, bekommt Eurofins eine Zeile ohne Parameter. Vor „Kopieren (für Eurofins)“,
-   „Excel“, „Drucken“ und „Laborauftrag speichern“ (alle über nachauftragVorAusgabe) einmal fragen – je Probe nur einmal je Sitzung.
+   „Excel“, „Drucken“ und „Laborauftrag speichern“ (alle über nachauftragVorAusgabe) fragen. Nach „OK“ und wirklich erfolgter Übergabe
+   (nummernFestlegen mit einem Übergabe-Anlass) fragt LabelKit für diese Probe in der Sitzung nicht noch einmal; scheitert die Übergabe
+   danach (Speichern abgebrochen, Zwischenablage abgelehnt), kommt die Frage beim nächsten Mal wieder.
    Abbrechen = nichts passiert (nichts kopiert, keine Nummer fest). Gelb bleibt sonst überall gelb. */
-const asbestOhneMatrixBestaetigt=new WeakSet();
+const asbestOhneMatrixBestaetigt=new WeakSet(),asbestOhneMatrixOffen=new WeakSet();
 function asbestOhneParameter(p){return !!p&&!istStorniert(p)&&!String(p.matrix||'').trim()&&!String(p.notiz||'').trim();}
 function asbestOhneMatrixFragen(liste){
   const ohne=(liste||[]).filter(p=>asbestOhneParameter(p)&&!asbestOhneMatrixBestaetigt.has(p));
@@ -4391,7 +4396,7 @@ function asbestOhneMatrixFragen(liste){
   const wer=eins?'Probe '+nrs[0]+' hat':'Proben '+nrs.slice(0,-1).join(', ')+' und '+nrs[nrs.length-1]+' haben';
   if(!confirm(wer+' keine Matrix – Eurofins bekommt keinen Untersuchungsparameter. Trotzdem?\n\n'
     +'OK = trotzdem weitergeben · Abbrechen = nichts passiert (erst bei der Probe die Matrix wählen)'))return false;
-  ohne.forEach(p=>asbestOhneMatrixBestaetigt.add(p));
+  ohne.forEach(p=>asbestOhneMatrixOffen.add(p));   // bestätigt erst, wenn die Übergabe wirklich hinausging (nummernFestlegen)
   return true;
 }
 /** Neue Probe, deren Nummer schon bei einer Übergabe fest wurde – spätestens am Tag des letzten festgehaltenen Auftrags. */
@@ -5610,7 +5615,7 @@ function exportExcel(){
   const na=nachauftragFestmachen('Laborübergabe');   // 5.5.0 (N2): vor dem Namen – ab Auftrag 2 „…_Auftrag-2_Laborübergabe.xls“
   a.download=uebergabeDateiname('pak');a.click();const festNeu=nummernFestlegen([pakAktiv],'Laborübergabe');flash('Excel wird heruntergeladen ✓'+festHinweisText(festNeu)+festmachenText(na));
 }
-function printUebergabe(){if(!nachauftragVorAusgabe([auswahl(proben)]))return;renderUebergabe();nummernFestlegen([auswahl(proben)],'Laborübergabe (Drucken)');const na=nachauftragFestmachen('Laborübergabe (Drucken)');if(na)flash('Übergabe wird gedruckt'+festmachenText(na));setTimeout(()=>window.print(),200)}
+function printUebergabe(){if(!nachauftragVorAusgabe([auswahl(proben)]))return false;renderUebergabe();nummernFestlegen([auswahl(proben)],'Laborübergabe (Drucken)');const na=nachauftragFestmachen('Laborübergabe (Drucken)');if(na)flash('Übergabe wird gedruckt'+festmachenText(na));setTimeout(()=>window.print(),200)}
 
 function exportJSON(){
   const projDaten=buildProjektSaveData();
@@ -6037,7 +6042,7 @@ function exportChloridExcel(){
   const na=nachauftragFestmachen('Laborübergabe');   // 5.5.0 (N2): vor dem Namen – ab Auftrag 2 „…_Auftrag-2_Laborübergabe.xls“
   a.download=uebergabeDateiname('chlorid');a.click();const festNeu=nummernFestlegen([clAktiv],'Laborübergabe');flash('Chlorid Excel heruntergeladen ✓'+festHinweisText(festNeu)+festmachenText(na));
 }
-function printChloridUebergabe(){if(!nachauftragVorAusgabe([auswahl(chloridProben)]))return;renderChloridUebergabe();nummernFestlegen([auswahl(chloridProben)],'Laborübergabe (Drucken)');const na=nachauftragFestmachen('Laborübergabe (Drucken)');if(na)flash('Übergabe wird gedruckt'+festmachenText(na));setTimeout(()=>window.print(),200)}
+function printChloridUebergabe(){if(!nachauftragVorAusgabe([auswahl(chloridProben)]))return false;renderChloridUebergabe();nummernFestlegen([auswahl(chloridProben)],'Laborübergabe (Drucken)');const na=nachauftragFestmachen('Laborübergabe (Drucken)');if(na)flash('Übergabe wird gedruckt'+festmachenText(na));setTimeout(()=>window.print(),200)}
 function exportChloridJSON(){
   exportJSON();
 }
@@ -6431,7 +6436,7 @@ function exportSonstigeExcel(){
   const na=nachauftragFestmachen('Laborübergabe');   // 5.5.0 (N2): vor dem Namen – ab Auftrag 2 „…_Auftrag-2_Laborübergabe.xls“
   a.download=uebergabeDateiname('sonstige');a.click();const festNeu=nummernFestlegen([soAktiv],'Laborübergabe');flash('Sonstige Excel heruntergeladen ✓'+festHinweisText(festNeu)+festmachenText(na));
 }
-function printSonstigeUebergabe(){if(!nachauftragVorAusgabe([auswahl(sonstigeProben)]))return;renderSonstigeUebergabe();nummernFestlegen([auswahl(sonstigeProben)],'Laborübergabe (Drucken)');const na=nachauftragFestmachen('Laborübergabe (Drucken)');if(na)flash('Übergabe wird gedruckt'+festmachenText(na));setTimeout(()=>window.print(),200);}
+function printSonstigeUebergabe(){if(!nachauftragVorAusgabe([auswahl(sonstigeProben)]))return false;renderSonstigeUebergabe();nummernFestlegen([auswahl(sonstigeProben)],'Laborübergabe (Drucken)');const na=nachauftragFestmachen('Laborübergabe (Drucken)');if(na)flash('Übergabe wird gedruckt'+festmachenText(na));setTimeout(()=>window.print(),200);}
 
 // ── BOHRKERN WIZARD ──────────────────────────────────
 function bohrkernAnlegenOeffnen(){
@@ -7903,7 +7908,7 @@ function exportAsbestExcel(){
   const na=nachauftragFestmachen('Laborübergabe');   // 5.5.0 (N2): vor dem Namen – ab Auftrag 2 „…_Auftrag-2_Laborübergabe.xls“
   a.download=uebergabeDateiname('asbest');a.click();const festNeu=nummernFestlegen([asAktiv],'Laborübergabe');flash('Asbest Excel heruntergeladen ✓'+festHinweisText(festNeu)+festmachenText(na));
 }
-function printAsbestUebergabe(){if(!nachauftragVorAusgabe([auswahl(asbestProben)]))return;renderAsbestUebergabe();nummernFestlegen([auswahl(asbestProben)],'Laborübergabe (Drucken)');const na=nachauftragFestmachen('Laborübergabe (Drucken)');if(na)flash('Übergabe wird gedruckt'+festmachenText(na));setTimeout(()=>window.print(),200);}
+function printAsbestUebergabe(){if(!nachauftragVorAusgabe([auswahl(asbestProben)]))return false;renderAsbestUebergabe();nummernFestlegen([auswahl(asbestProben)],'Laborübergabe (Drucken)');const na=nachauftragFestmachen('Laborübergabe (Drucken)');if(na)flash('Übergabe wird gedruckt'+festmachenText(na));setTimeout(()=>window.print(),200);}
 function importAsbestJSON(){document.getElementById('import-asbest-file').click();}
 function doImportAsbest(e){importProjektJSON(e)}
 
@@ -7927,7 +7932,7 @@ function istTabAktiv(id){
 }
 document.addEventListener('keydown',e=>{
   // In den PAK-Bestätigungen gelten nur native Tasten (Tab, Enter, Escape), keine App-Aktionen.
-  if(document.getElementById('modal-pak-reset').open||document.getElementById('modal-pak-vorbelegung').open||document.getElementById('modal-storno')?.open){
+  if(document.getElementById('modal-pak-reset').open||document.getElementById('modal-pak-vorbelegung').open||document.getElementById('modal-storno')?.open||document.getElementById('lk-dlg-verlust')?.open){   // 5.7.3: auch hinter der Rückfrage „Projektdatei überschreiben?“ keine App-Aktionen (Strg+Z würde den Stand ändern, der gerade gespeichert wird)
     if(e.ctrlKey||e.metaKey)e.preventDefault();
     return;
   }
@@ -8705,36 +8710,54 @@ async function sicherungenAufraeumen(sdir,stamm){
   }
 }
 /* 5.7.3 (F3, Entscheidung 3 vom 03.12.2026): Was ginge beim Überschreiben verloren? Vor der Rückfrage „… wurde inzwischen geändert“
-   die Datei im Ordner mit diesem Fenster vergleichen – je Probennummer (PAK, Chlorid, Asbest, Sonstige). Genannt wird, was in der
-   Datei steht und hier fehlt oder unter derselben Nummer anders ist. Was in der Datei seit dem letzten Lesen/Speichern dieses Fensters
-   (basis) gleich geblieben ist, zählt nicht: Dort hat nur dieses Fenster geändert. Ohne basis (nie von dort gelesen) zählt alles.
-   Nichts wird gesperrt oder zusammengeführt; Format der Projektdatei und Sicherung bleiben, wie sie sind. */
+   die Datei im Ordner mit diesem Fenster vergleichen. Proben (PAK, Chlorid, Asbest, Sonstige) einzeln: genannt wird eine Probe der
+   Datei, die hier fehlt oder anders ist. Ohne feste Nummer zählt nur der Inhalt (die Nummer kann sich durch Einfügen/Löschen davor
+   verschieben), mit fester Nummer Inhalt und Nummer. Was in der Datei seit dem letzten Lesen/Speichern dieses Fensters (basis) gleich
+   geblieben ist, zählt nicht – dort hat nur dieses Fenster geändert. Ohne basis (nie von dort gelesen) zählt jeder Unterschied.
+   Dazu als Bereich ohne Einzelheiten: Brandgeruch, PN 98, Feldprotokolle und die übrigen Projektangaben (ohne Zähler, Ansicht,
+   Fassung und Speicherzeit). Nichts wird gesperrt oder zusammengeführt; Format der Projektdatei und Sicherung bleiben, wie sie sind. */
 const VERLUST_LISTEN=[['proben','PAK'],['chloridProben','Chlorid'],['asbestProben','Asbest'],['sonstigeProben','Sonstige']],VERLUST_ZEIGEN=8;
 const VERLUST_LABOR=new Set(['Kopieren','Laborübergabe','Laborübergabe (Drucken)','Abschluss','Nachauftrag']);
+const VERLUST_BEREICHE=[[['brandgeruchProben','brandgeruchDatum','brandgeruchOrt'],'Brandgeruch (Proben, Bewertungen, Prüfdatum oder Ort)'],
+  [['pn98Proben','pn98Projekt'],'PN 98 (Protokolle und Angaben)'],[['feldprotokolle'],'Feldprotokolle (am Schreibtisch erfasste Feldbögen)']];
+const VERLUST_EGAL=new Set(['version','gespeichertAm','ui','nrSchutz','nextId','sonstigeNextId','asbestNextId','brandgeruchNextId','pn98NextId','bgBlind']);
 function verlustJson(t){try{const d=JSON.parse(t||'');return d&&typeof d==='object'&&!Array.isArray(d)?d:null;}catch(e){return null;}}
-/** Probe ohne interne Zähler als Text mit sortierten Schlüsseln – gleich = derselbe Inhalt. */
+const verlustOrdne=v=>Array.isArray(v)?v.map(verlustOrdne):v&&typeof v==='object'?Object.keys(v).sort().reduce((o,k)=>{o[k]=verlustOrdne(v[k]);return o;},{}):v;
+/** Inhalt einer Probe als Text mit sortierten Schlüsseln – ohne Nummer und interne Zähler; „fest“/„storniert“ ohne Zeitpunkt
+    (zwei Fenster, die dieselbe Probe zu verschiedenen Zeiten drucken, verlieren nichts). */
 function verlustSchluessel(p){
-  const ordne=v=>Array.isArray(v)?v.map(ordne):v&&typeof v==='object'?Object.keys(v).sort().reduce((o,k)=>{o[k]=ordne(v[k]);return o;},{}):v;
-  const q={...(p||{})};delete q.id;delete q.chloridNr;
-  return JSON.stringify(ordne(q));
+  const q={...(p||{})};delete q.id;delete q._nr;delete q.chloridNr;
+  if(q.nrFest)q.nrFest={anlass:String(q.nrFest.anlass||'')};
+  if(q.storniert)q.storniert={grund:String(q.storniert.grund||''),kuerzel:String(q.storniert.kuerzel||'')};
+  return JSON.stringify(verlustOrdne(q));
 }
-function verlustNachNr(d){
-  const m=new Map();if(!d)return m;
-  for(const [k,art] of VERLUST_LISTEN)for(const p of(Array.isArray(d[k])?d[k]:[])){const nr=Number(p&&p._nr);if(Number.isFinite(nr)&&!m.has(nr))m.set(nr,{p,art});}
-  return m;
+function verlustEintraege(d){
+  const r=[];if(!d)return r;
+  for(const [k,art] of VERLUST_LISTEN)for(const p of(Array.isArray(d[k])?d[k]:[]))if(p&&typeof p==='object')
+    r.push({p,art,nr:Number(p._nr),fest:!!(p.nrFest||p.storniert),inhalt:verlustSchluessel(p)});
+  return r;
 }
-/** Liste der Proben, die beim Überschreiben verloren gingen: [{nr, art, ort, status, fest, fehlt}] – leer = nichts verloren. */
+/** Liste dessen, was beim Überschreiben verloren ginge: Proben {nr, art, ort, status, fest, fehlt} und Bereiche {bereich} – leer = nichts. */
 function verloreneProben(platte,content,basis){
-  const dort=verlustNachNr(verlustJson(platte)),hier=verlustNachNr(verlustJson(content)),vorher=basis?verlustNachNr(verlustJson(basis)):null;
-  const gleich=(x,y)=>!!x&&!!y&&x.art===y.art&&verlustSchluessel(x.p)===verlustSchluessel(y.p);
+  const D=verlustJson(platte),H=verlustJson(content),B=basis?verlustJson(basis):null;
+  const dort=verlustEintraege(D),hier=verlustEintraege(H),vorher=B?verlustEintraege(B):null;
+  const gleicheDa=(x,liste)=>liste.some(y=>y.art===x.art&&y.inhalt===x.inhalt&&(!x.fest||y.nr===x.nr));
   const r=[];
-  for(const [nr,x] of[...dort].sort((a,b)=>a[0]-b[0])){
-    if(vorher&&gleich(x,vorher.get(nr)))continue;   // in der Datei unverändert – was hier anders ist, ist die eigene Änderung
-    const h=hier.get(nr);if(gleich(x,h))continue;
+  for(const x of dort.sort((a,b)=>a.nr-b.nr)){
+    if(vorher&&gleicheDa(x,vorher))continue;   // in der Datei unverändert – was hier anders ist, ist die eigene Änderung
+    if(gleicheDa(x,hier))continue;              // steht hier genauso (auch unter einer verschobenen Nummer)
     const p=x.p,a=String(p.nrFest&&p.nrFest.anlass||'');
     const status=p.storniert?'storniert':!p.nrFest?'':/^Etiketten/.test(a)?'Etiketten gedruckt':VERLUST_LABOR.has(a)?'ans Labor übergeben':'Nummer fest';
     const ort=p.matrix==='Bohrkern'?String(p.bkId||p.bkBez||''):[p.z2,p.z3,p.z4].map(v=>String(v??'').trim()).filter(Boolean).join(', ');
-    r.push({nr,art:x.art,ort,status,fest:!!(p.nrFest||p.storniert),fehlt:!h||h.art!==x.art});   // andere Probenart unter derselben Nummer = andere Probe
+    r.push({nr:Number.isFinite(x.nr)?x.nr:'?',art:x.art,ort,status,fest:x.fest,fehlt:!hier.some(h=>h.art===x.art&&h.nr===x.nr)});   // andere Probenart unter derselben Nummer = andere Probe
+  }
+  if(D&&VERLUST_LISTEN.some(([k])=>Array.isArray(D[k]))){   // Bereiche: dort seit dem Lesen geändert und hier nicht genauso (nur bei einer echten Projektdatei)
+    const enc=(d,keys)=>d?JSON.stringify(verlustOrdne(keys.map(k=>d[k]))):'';
+    const geaendert=keys=>{const e=enc(D,keys);return (!B||e!==enc(B,keys))&&e!==enc(H,keys);};
+    for(const [keys,text] of VERLUST_BEREICHE)if(geaendert(keys))r.push({bereich:text});
+    const bekannt=new Set([...VERLUST_LISTEN.map(l=>l[0]),...VERLUST_BEREICHE.flatMap(b=>b[0]),...VERLUST_EGAL]);
+    const rest=[...new Set([...Object.keys(D),...Object.keys(H||{}),...Object.keys(B||{})])].filter(k=>!bekannt.has(k)).sort();
+    if(rest.length&&geaendert(rest))r.push({bereich:'Weitere Projektangaben (z. B. Projektnummer, Startnummer oder Laboraufträge)'});
   }
   return r;
 }
@@ -8742,12 +8765,14 @@ function verlustZeile(v){return 'P'+v.nr+' ('+[v.ort,v.art,v.status].filter(Bool
 /** Text der Rückfrage (auch für confirm ohne Dialog): Abschnitte {titel, zeilen}, dazu der Rat bei festen Nummern. */
 function verlustAbschnitte(verlust,ausFenster){
   const teil=(liste,titel)=>{if(!liste.length)return null;const z=liste.slice(0,VERLUST_ZEIGEN).map(verlustZeile);if(liste.length>VERLUST_ZEIGEN)z.push('… und '+(liste.length-VERLUST_ZEIGEN)+' weitere');return {titel,zeilen:z};};
-  return [teil(verlust.filter(v=>v.fehlt),ausFenster?'Im anderen Fenster gespeichert und hier nicht vorhanden:':'Steht in der Datei im Ordner und fehlt hier:'),
-    teil(verlust.filter(v=>!v.fehlt),ausFenster?'Im anderen Fenster geändert – hier steht unter derselben Nummer etwas anderes:':'Steht in der Datei im Ordner unter derselben Nummer anders als hier:')].filter(Boolean);
+  const proben=verlust.filter(v=>!v.bereich),bereiche=verlust.filter(v=>v.bereich).map(v=>v.bereich);
+  return [teil(proben.filter(v=>v.fehlt),ausFenster?'Im anderen Fenster gespeichert und hier nicht vorhanden:':'Steht in der Datei im Ordner und fehlt hier:'),
+    teil(proben.filter(v=>!v.fehlt),ausFenster?'Im anderen Fenster geändert – hier steht unter derselben Nummer etwas anderes:':'Steht in der Datei im Ordner unter derselben Nummer anders als hier:'),
+    bereiche.length?{titel:ausFenster?(proben.length?'Außerdem im anderen Fenster geändert:':'Im anderen Fenster geändert:'):(proben.length?'Außerdem in der Datei im Ordner anders als hier:':'In der Datei im Ordner anders als hier:'),zeilen:bereiche}:null].filter(Boolean);
 }
 /** Rückfrage mit Verlustliste. true = überschreiben. Bei einer festen Nummer ist „Abbrechen“ vorgewählt (Enter, Esc). */
 function verlustFragen(frage,verlust,ausFenster){
-  const teile=verlustAbschnitte(verlust,ausFenster),fest=verlust.some(v=>v.fest);
+  const teile=verlustAbschnitte(verlust,ausFenster),fest=verlust.some(v=>v.fest);   // Bereiche haben keine feste Nummer
   const schluss='Beim Überschreiben geht das verloren.',rat='Lieber abbrechen und das Projekt neu öffnen.';
   const d=typeof document!=='undefined'&&document.getElementById?document.getElementById('lk-dlg-verlust'):null;
   if(!d||typeof d.showModal!=='function')   // ohne Dialog (älterer Browser, Test ohne Seite): wie bisher als confirm
@@ -13459,7 +13484,7 @@ MosaikLeiste.start('label', { version: APP_VERSION, kopfband: true, kompakt: tru
     document.body.classList.add('lk-druck-teil');if(ziel)ziel.classList.add('lk-druck-ziel');
     const weg=()=>{document.body.classList.remove('lk-druck-teil');if(ziel)ziel.classList.remove('lk-druck-ziel');};
     window.addEventListener('afterprint',weg,{once:true});setTimeout(weg,60000);
-    fn();
+    if(fn()===false)weg();   // 5.7.3: abgebrochen (z. B. Rückfrage Asbest ohne Matrix) – Strg+P druckt wieder die ganze Seite
   };
 
   /* ---------- Zeichnen ---------- */

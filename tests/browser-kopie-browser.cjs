@@ -84,10 +84,10 @@ const P = '26.0613 Kopieweg Teststadt Dr.Ka';
   assert.equal(await zeile(), '');
   await neuLaden();
   assert.equal(await zeile(), '', 'verworfen bleibt verworfen');
-  // 5.7.3 (Fehlersuche 12/2026 F9): Nur die Browser-Kopie („lk-entwurf:…“) wird verworfen. Die Vorschlagsliste „Raum / Ort“
+  // 5.7.3 (Fehlersuche 12/2026 F9): Alles außer der Vorschlagsliste wird geprüft. Die Vorschlagsliste „Raum / Ort“
   // („raumorte-history“, seit 4.34.0 über alle Projekte, gemerkt beim Verlassen des Feldes) bleibt absichtlich – neuere Chrome-Fassungen
   // verlassen das Feld beim Neuladen und merken „KG Keller“ dort; das ist keine übrig gebliebene Kopie der Eingaben.
-  assert.equal(await page.evaluate(() => Object.keys(localStorage).some(k => k.startsWith('lk-entwurf:') && /KG Keller/.test(localStorage.getItem(k)))), false, 'Kopie entfernt');
+  assert.equal(await page.evaluate(() => Object.keys(localStorage).some(k => k !== 'raumorte-history' && /KG Keller/.test(localStorage.getItem(k)))), false, 'Kopie entfernt');
   // Codex: Kopie von 26.0612 angeboten, inzwischen 26.0700 eingetragen → Wiederherstellen blockiert, nichts übernommen
   await ui.projNr(page, '26.0612');
   await plusProbe(); await page.keyboard.type('KG Heizraum');

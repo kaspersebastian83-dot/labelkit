@@ -4,7 +4,8 @@
 //      nicht vorhanden: P8 (…, Etiketten gedruckt)“, „Lieber abbrechen und das Projekt neu öffnen.“, Abbrechen vorgewählt (Enter, Esc);
 //      Abbrechen lässt die Datei, wie sie ist; „Trotzdem überschreiben“ schreibt wie bisher, der dortige Stand liegt in der Sicherung
 //   2. ohne feste Nummer: neue Probe dort + dort geänderte Probe genannt, die eigene Änderung nicht; „Trotzdem überschreiben“ vorgewählt
-//   3. nichts ginge verloren (dort nur Projektangaben geändert) → die Rückfrage von bisher (confirm), kein neuer Dialog
+//   3. dort nur Brandgeruch geändert → als Bereich genannt (ohne Rat); Strg+Z hinter dem Dialog wirkt nicht
+//   4. nichts ginge verloren (dort dieselbe Änderung wie hier) → die Rückfrage von bisher (confirm), kein neuer Dialog
 // node tests/verlust-rueckfrage-browser.cjs [chromium] – Projektordner im privaten Dateisystem des Browsers, nur erfundene Daten.
 'use strict';
 const assert = require('node:assert/strict');
@@ -132,11 +133,32 @@ const P = '26.9999 Musterstadt Ka', DATEI = '26.9999_Daten.json';
   assert.equal(JSON.parse(await datei(D)).sonstigeProben.length, 0, 'überschrieben');
   await C.close(); await D.close();
 
-  // ── 3 · nichts ginge verloren → Rückfrage wie bisher (confirm), kein neuer Dialog ──────────────────
+  // ── 3 · nur Brandgeruch dort geändert → als Bereich genannt, kein Rat, „Trotzdem überschreiben“ vorgewählt ──────
+  const G = await fenster(), H = await fenster();
+  await G.evaluate(async () => { document.getElementById('bg-proj-nr').value = '26.9999'; addBrandgeruchProbe({z1: 'EG Wohnzimmer', z2: 'Sofa', p1: '+'}); brandgeruchDatum = '04.12.2026'; await schnellSpeichern(); });
+  const vonG = await datei(G);
+  await H.evaluate(() => { addProbe({z2: 'OG Neu', z3: 'Decke', z4: 'Untersicht', datum: '2026-11-18'}); renummerieren(); markUnsaved(); });   // mit Rückgängig-Schritt
+  await speichern(H); await dialogOffen(H);
+  t = await dialogText(H);
+  assert.match(t, /Im anderen Fenster geändert:\s*Brandgeruch \(Proben, Bewertungen, Prüfdatum oder Ort\)/);
+  assert.doesNotMatch(t, /P\d+ \(/, 'keine Probe genannt');
+  assert.doesNotMatch(t, /Lieber abbrechen/);
+  assert.equal(await H.evaluate(() => document.activeElement.id), 'verlust-ok');
+  await H.keyboard.press('Escape'); await fertig(H);
+  assert.equal(await datei(H), vonG, 'Abbrechen: Brandgeruch aus dem anderen Fenster bleibt');
+  // Strg+Z hinter dem Dialog ändert nichts (Review): der Stand, der gespeichert wird, bleibt der angezeigte
+  await speichern(H); await dialogOffen(H);
+  const vorZ = await H.evaluate(() => proben.length);
+  await H.keyboard.press('Control+z');
+  assert.equal(await H.evaluate(() => proben.length), vorZ, 'Strg+Z hinter der Rückfrage wirkt nicht');
+  await H.locator('#verlust-abbrechen').click(); await fertig(H);
+  await G.close(); await H.close();
+
+  // ── 4 · nichts ginge verloren (dort dasselbe wie hier) → Rückfrage wie bisher (confirm), kein neuer Dialog ──────────
   const E = await fenster(), F = await fenster();
   await E.evaluate(async () => { brandgeruchOrt = 'Büro'; markUnsaved(); await schnellSpeichern(); });
   const vonE = await datei(E);
-  await F.evaluate(() => { addProbe({z2: 'OG Flur', z3: 'Decke', z4: 'Untersicht', datum: '2026-11-18'}, true); renummerieren(); markUnsaved(); });
+  await F.evaluate(() => { brandgeruchOrt = 'Büro'; addProbe({z2: 'OG Flur', z3: 'Decke', z4: 'Untersicht', datum: '2026-11-18'}, true); renummerieren(); markUnsaved(); });
   dialoge.length = 0;
   await speichern(F); await fertig(F);
   assert.equal(dialoge.length, 1, 'eine Rückfrage');
