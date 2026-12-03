@@ -137,6 +137,10 @@ const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'));
     // Ablage prüfen: unverändert ✓, nach Manipulation ✗
     await page.locator('#tab-feldboegen-erfassen button', {hasText: 'Ablage prüfen'}).click();
     await page.waitForFunction(() => document.querySelectorAll('.fbe-scanzeile').length === 2 && [...document.querySelectorAll('.fbe-scanzeile')].every(z => z.textContent.includes('✓')));
+    // 5.7.3 (Fehlersuche 12/2026 F11): „Ablage prüfen“ zeichnet die Vorschau neu und lädt den angezeigten Scan erneut. Erst wenn das Bild
+    // fertig geladen ist, den Scan „von außen“ ändern – sonst liest die Vorschau unter Last noch, während der Test schreibt
+    // (ERR_UPLOAD_FILE_CHANGED in der Konsole). In der App wird ein abgelegter Scan nie überschrieben; die Vorschau liest erst nach dem Schließen.
+    await page.waitForFunction(() => { const i = document.querySelector('#fbe-blick img'); return i && i.complete && i.naturalWidth === 400; });
     await page.evaluate(async () => {
       const o = await PROJEKTORDNER.state.proj.dir.getDirectoryHandle('Feldprotokolle');
       const w = await (await o.getFileHandle(feldprotokolle[0].scans[1].datei)).createWritable(); await w.write('manipuliert'); await w.close();

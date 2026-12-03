@@ -21,8 +21,12 @@ const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'));
 const P = '26.0613 Kopieweg Teststadt Dr.Ka';
 
 (async () => {
+  // 5.7.3 (Fehlersuche 12/2026 F10, wie leiste-browser): Manifest und Icons als echte Dateien – sonst meldet Google Chrome (nicht die
+  // Headless-Shell der CI) mit festem Profil „Manifest: Line: 1, column: 1, Syntax error.“, weil es hier die Seite bekam.
+  const ECHT = {'/spektron-ordner.js': 'application/javascript; charset=utf-8', '/manifest.webmanifest': 'application/manifest+json', '/icon-192.png': 'image/png', '/icon-512.png': 'image/png', '/icon.svg': 'image/svg+xml'};
   const server = http.createServer((req, res) => {
-    if (req.url.split('?')[0] === '/spektron-ordner.js') { res.writeHead(200, {'content-type': 'application/javascript; charset=utf-8'}); res.end(fs.readFileSync(path.join(__dirname, '..', 'spektron-ordner.js'))); return; }
+    const p = req.url.split('?')[0];
+    if (ECHT[p]) { res.writeHead(200, {'content-type': ECHT[p]}); res.end(fs.readFileSync(path.join(__dirname, '..', p.slice(1)))); return; }
     res.writeHead(200, {'content-type': 'text/html; charset=utf-8'}); res.end(html);
   });
   await new Promise(r => server.listen(0, '127.0.0.1', r));
@@ -80,7 +84,10 @@ const P = '26.0613 Kopieweg Teststadt Dr.Ka';
   assert.equal(await zeile(), '');
   await neuLaden();
   assert.equal(await zeile(), '', 'verworfen bleibt verworfen');
-  assert.equal(await page.evaluate(() => Object.values(localStorage).some(v => /KG Keller/.test(v))), false, 'Kopie entfernt');
+  // 5.7.3 (Fehlersuche 12/2026 F9): Nur die Browser-Kopie („lk-entwurf:…“) wird verworfen. Die Vorschlagsliste „Raum / Ort“
+  // („raumorte-history“, seit 4.34.0 über alle Projekte, gemerkt beim Verlassen des Feldes) bleibt absichtlich – neuere Chrome-Fassungen
+  // verlassen das Feld beim Neuladen und merken „KG Keller“ dort; das ist keine übrig gebliebene Kopie der Eingaben.
+  assert.equal(await page.evaluate(() => Object.keys(localStorage).some(k => k.startsWith('lk-entwurf:') && /KG Keller/.test(localStorage.getItem(k)))), false, 'Kopie entfernt');
   // Codex: Kopie von 26.0612 angeboten, inzwischen 26.0700 eingetragen → Wiederherstellen blockiert, nichts übernommen
   await ui.projNr(page, '26.0612');
   await plusProbe(); await page.keyboard.type('KG Heizraum');

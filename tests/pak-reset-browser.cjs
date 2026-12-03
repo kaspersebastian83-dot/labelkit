@@ -33,7 +33,7 @@ const name = process.argv[2] || 'chromium';
     await page.evaluate(() => {
       document.getElementById('proj-nr').value = '26.0999';
       probenStartNr = 7; bgBlind = false;
-      addChloridProbe(); addAsbest(); addSonstige(); addBrandgeruchProbe(); addPn98Probe();
+      addChloridProbe(); addAsbest({matrix: 'Putze / Spachtelmassen'}); addSonstige(); addBrandgeruchProbe(); addPn98Probe();   // 5.7.3 (F4): Asbest mit Matrix – sonst fragt „Laborauftrag speichern“ nach (hier abgelehnt)
       addProbe({z2: 'Synthetischer Raum', notiz: 'Erhalten bei Abbruch'}); addProbe({z2: 'Zweiter Testraum'});
       renummerieren(); renderTable();
     });

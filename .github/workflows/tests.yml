@@ -53,6 +53,7 @@ jobs:
       - run: node tests/pak-reset.cjs
       - run: node tests/nummern-fest.cjs
       - run: node tests/nachauftrag.cjs
+      - run: node tests/verlust-rueckfrage.cjs
       - run: node tests/lager-uebernahme.cjs
         env:
           LAGERKIT_PFLICHT: '1'
@@ -122,6 +123,18 @@ jobs:
         run: node tests/nachauftrag-browser.cjs ${{ matrix.browser }}
       - name: Probenahmedatum TT.MM.JJJJ passt zum Ortstermin (5.7.1, Fehler 4b) – keine falsche gelbe Zeile, Datei unverändert
         run: node tests/datum-termine-browser.cjs ${{ matrix.browser }}
+      - name: Zwei Fenster – Rückfrage nennt verlorene Proben, feste Nummer → lieber abbrechen (5.7.3, F3)
+        run: node tests/verlust-rueckfrage-browser.cjs ${{ matrix.browser }}
+      - name: Asbest ohne Matrix – Rückfrage auf allen vier Wegen, Abbrechen ändert nichts (5.7.3, F4)
+        run: node tests/asbest-ohne-matrix-browser.cjs ${{ matrix.browser }}
+      - name: Ungespeicherte Eingaben am Handy (390 px) ohne seitliches Scrollen (5.7.3, F7)
+        run: node tests/entwurf-handy-browser.cjs ${{ matrix.browser }}
+      - name: Brandgeruch – Prüfdatum, kein Ortstermin von selbst, RTF „Prüfung am“ (5.7.3, F16)
+        run: node tests/brandgeruch-pruefdatum-browser.cjs ${{ matrix.browser }}
+      - name: Gegenprobe – Projekt ohne die neuen Fälle speichert wie 5.7.2 (1baf139)
+        run: node tests/gleich-572-browser.cjs ${{ matrix.browser }}
+        env:
+          GLEICH_PFLICHT: '1'
       - name: Aus LagerKit übernehmen (5.6.0) – Vorlage vom echten LagerKit-Kern, &lager=, Datum, Eurofins-Kopie, nie zweimal, Zielprojekt, wie 5.5.0 ohne Übernahme
         run: node tests/lager-uebernahme-browser.cjs ${{ matrix.browser }}
         env:

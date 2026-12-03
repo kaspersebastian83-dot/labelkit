@@ -1,0 +1,93 @@
+// LabelKit 5.7.3 – F3: Vergleich „was ginge beim Überschreiben verloren“ (verloreneProben, verlustAbschnitte) mit den echten Funktionen
+// aus index.html, ohne Browser. Dazu projektdateiSpeichern ohne Dialog-Element (Rückfall auf confirm): Liste, Rat bei fester Nummer,
+// nichts verloren → Text wie bisher. Ordner im Speicher, nur erfundene Daten.
+'use strict';
+const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
+const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const stueck = (von, bis) => { const a = html.indexOf(von), b = html.indexOf(bis, a + von.length); assert.ok(a >= 0 && b > a, 'Abschnitt ' + von); return html.slice(a, b); };
+const zeile = von => stueck(von, '\n');
+
+function ordner(name, dateien = {}){
+  const d = { name, kind: 'directory', dateien, ordner: {},
+    async *values(){ for (const n of Object.keys(dateien)) yield d.handle(n); for (const n of Object.keys(d.ordner)) yield d.ordner[n]; },
+    handle(n){ return { name: n, kind: 'file', getFile: async () => ({ name: n, text: async () => dateien[n], lastModified: 1 }),
+      createWritable: async () => { let t = ''; return { write: async v => { t = v; }, close: async () => { dateien[n] = t; }, abort: async () => {} }; } }; },
+    async getFileHandle(n, o){ if (!(n in dateien)){ if (!(o && o.create)) throw Object.assign(Error('fehlt'), { name: 'NotFoundError' }); dateien[n] = ''; } return d.handle(n); },
+    async getDirectoryHandle(n, o){ if (!d.ordner[n]){ if (!(o && o.create)) throw Object.assign(Error('fehlt'), { name: 'NotFoundError' }); d.ordner[n] = ordner(n); } return d.ordner[n]; },
+    async removeEntry(n){ delete dateien[n]; } };
+  return d;
+}
+function laden(antworten = []){
+  const fragen = [];
+  const ctx = { console, navigator: {}, DOMException: class extends Error { constructor(m, n){ super(m); this.name = n; } },
+    confirm: m => { fragen.push(m); assert.ok(antworten.length, 'unerwartete Rückfrage: ' + m); return antworten.shift(); } };
+  vm.createContext(ctx);
+  vm.runInContext(zeile('function safeFilename(s){') + '\n' + zeile('function projektNummer(v){') + '\n'
+    + stueck('function projektdateiName(nr){', '\n\n') + '\n' + stueck('/* Sicher speichern', 'const meldungAnhang='), ctx);
+  return { ctx, fragen };
+}
+const pak = (nr, z2, extra) => ({ id: nr, _nr: nr, z2, z3: 'Wand', z4: 'Ansicht', matrix: 'Wischprobe', datum: '2026-11-18', ...extra });
+const stand = (listen, am = '2026-12-03T09:00:00.000Z') => JSON.stringify({ gespeichertAm: am, projekt: { nr: '26.9999' }, proben: [], chloridProben: [], asbestProben: [], sonstigeProben: [], ...listen }, null, 2);
+const ETIKETT = { am: '2026-12-03T08:00:00.000Z', anlass: 'Etiketten' };
+
+(async () => {
+  const { ctx } = laden();
+  const v = (a, b, c) => JSON.parse(JSON.stringify(ctx.verloreneProben(a, b, c)));
+  // 1. dort neu (fest), hier unter derselben Nummer eine andere Art → „fehlt“, Etiketten gedruckt
+  const basis = stand({ proben: [pak(1, 'EG Raum 1', { nrFest: ETIKETT })] });
+  const dort = stand({ proben: [pak(1, 'EG Raum 1', { nrFest: ETIKETT }), pak(2, 'EG Flur', { nrFest: ETIKETT })] });
+  const hier = stand({ proben: [pak(1, 'EG Raum 1', { nrFest: ETIKETT })], chloridProben: [{ id: 1, _nr: 2, chloridNr: 2, z2: 'OG Bad', matrix: 'Wischprobe' }] });
+  assert.deepEqual(v(dort, hier, basis), [{ nr: 2, art: 'PAK', ort: 'EG Flur, Wand, Ansicht', status: 'Etiketten gedruckt', fest: true, fehlt: true }]);
+  assert.equal(ctx.verlustZeile(v(dort, hier, basis)[0]), 'P2 (EG Flur, Wand, Ansicht · PAK · Etiketten gedruckt)');
+  // 2. eigene Änderung (Datei seit dem Lesen unverändert) zählt nicht; dort geänderte Probe zählt als „anders“
+  const b2 = stand({ proben: [pak(1, 'A'), pak(2, 'B')] });
+  const d2 = stand({ proben: [pak(1, 'A'), pak(2, 'B dort geändert')] });
+  const h2 = stand({ proben: [pak(1, 'A hier geändert'), pak(2, 'B')] });
+  assert.deepEqual(v(d2, h2, b2).map(x => [x.nr, x.fehlt, x.status]), [[2, false, '']]);
+  // dieselbe Änderung in beiden Fenstern: nichts verloren; „id“ und „chloridNr“ zählen nicht; Reihenfolge der Schlüssel egal
+  assert.deepEqual(v(d2, stand({ proben: [pak(1, 'A'), { ...pak(2, 'B dort geändert'), id: 99 }] }), b2), []);
+  assert.deepEqual(v(stand({ proben: [{ z4: 'Ansicht', _nr: 1, z2: 'A', z3: 'Wand', matrix: 'Wischprobe', datum: '2026-11-18', id: 1 }] }), stand({ proben: [pak(1, 'A')] }), null), []);
+  // 3. ohne Basis (nie von dort gelesen): alles, was dort anders ist oder fehlt
+  assert.deepEqual(v(d2, h2, null).map(x => x.nr), [1, 2]);
+  // 4. Status: storniert, ans Labor übergeben, Nummer fest; Bohrkern mit Kennung; feste Nummer nur dort
+  const d4 = stand({ proben: [pak(1, 'A', { nrFest: { am: 'x', anlass: 'Kopieren' } }), pak(2, 'B', { nrFest: { am: 'x', anlass: 'storniert' }, storniert: { am: 'x', kuerzel: 'Ka', grund: '' } })],
+    sonstigeProben: [{ id: 1, _nr: 3, matrix: 'Bohrkern', bkId: 'EG-WZ-B-7-T2', nrFest: { am: 'x', anlass: 'Schnittplan' } }] });
+  assert.deepEqual(v(d4, stand({}), null).map(x => [x.nr, x.status, x.ort, x.art]),
+    [[1, 'ans Labor übergeben', 'A, Wand, Ansicht', 'PAK'], [2, 'storniert', 'B, Wand, Ansicht', 'PAK'], [3, 'Nummer fest', 'EG-WZ-B-7-T2', 'Sonstige']]);
+  // 5. Datei ohne Probenlisten oder nicht lesbar: nichts verloren (dann die Rückfrage wie bisher)
+  assert.deepEqual(v('{"projekt":{"nr":"26.9999"},"von":"anderer Rechner"}', hier, basis), []);
+  assert.deepEqual(v('kein JSON', hier, basis), []);
+  // 6. viele Proben: höchstens 8 genannt, dann „… und n weitere“; Überschriften je nach Herkunft
+  const viele = stand({ proben: Array.from({ length: 11 }, (_, i) => pak(i + 1, 'R' + (i + 1))) });
+  const ab = JSON.parse(JSON.stringify(ctx.verlustAbschnitte(ctx.verloreneProben(viele, stand({}), null), true)));
+  assert.equal(ab.length, 1); assert.equal(ab[0].titel, 'Im anderen Fenster gespeichert und hier nicht vorhanden:');
+  assert.equal(ab[0].zeilen.length, 9); assert.equal(ab[0].zeilen[8], '… und 3 weitere');
+  assert.equal(ctx.verlustAbschnitte(ctx.verloreneProben(viele, stand({}), null), false)[0].titel, 'Steht in der Datei im Ordner und fehlt hier:');
+  assert.equal(ctx.verlustAbschnitte(ctx.verloreneProben(d2, h2, null), false)[0].titel, 'Steht in der Datei im Ordner unter derselben Nummer anders als hier:');
+  console.log('OK Vergleich: fehlt/anders, eigene Änderung nicht, ohne Basis alles, Status je Anlass, Bohrkern, unlesbar = nichts, höchstens 8');
+
+  // 7. projektdateiSpeichern ohne Dialog-Element: confirm mit Liste und Rat; Abbrechen lässt die Datei liegen
+  {
+    const { ctx, fragen } = laden([false, true]);
+    const d = ordner('LabelKit', { '26.9999_Daten.json': basis });
+    ctx.projektStandMerken(d, '26.9999_Daten.json', { fest: basis, gelesen: basis });
+    d.dateien['26.9999_Daten.json'] = dort;   // anderes Fenster hat P2 gespeichert
+    await assert.rejects(ctx.sicherSpeichern(d, '26.9999_Daten.json', hier), e => e.name === 'AbortError');
+    assert.equal(d.dateien['26.9999_Daten.json'], dort, 'Abbrechen: Datei unverändert');
+    assert.match(fragen[0], /^„26\.9999_Daten\.json“ in „LabelKit“ wurde inzwischen geändert/);
+    assert.match(fragen[0], /Im anderen Fenster gespeichert und hier nicht vorhanden:\n• P2 \(EG Flur, Wand, Ansicht · PAK · Etiketten gedruckt\)\n\nBeim Überschreiben geht das verloren\. Lieber abbrechen und das Projekt neu öffnen\./);
+    await ctx.sicherSpeichern(d, '26.9999_Daten.json', hier);
+    assert.equal(d.dateien['26.9999_Daten.json'], hier, 'OK: überschrieben');
+    assert.ok(Object.values(d.ordner._LabelKit_Sicherungen.dateien).includes(dort), 'der dortige Stand liegt in den Sicherungen');
+  }
+  // 8. nichts verloren → genau die Rückfrage von bisher
+  {
+    const { ctx, fragen } = laden([false]);
+    const d = ordner('LabelKit', { '26.9999_Daten.json': basis });
+    ctx.projektStandMerken(d, '26.9999_Daten.json', { fest: basis, gelesen: basis });
+    d.dateien['26.9999_Daten.json'] = stand({ proben: [pak(1, 'EG Raum 1', { nrFest: ETIKETT })] }, '2026-12-03T09:30:00.000Z');
+    await assert.rejects(ctx.sicherSpeichern(d, '26.9999_Daten.json', hier), e => e.name === 'AbortError');
+    assert.equal(fragen[0], '„26.9999_Daten.json“ in „LabelKit“ wurde inzwischen geändert (anderes LabelKit-Fenster, anderer Rechner oder älteres LabelKit).\n\nOK = mit deiner aktuellen Erfassung überschreiben (der dortige Stand kommt als Sicherung nach „_LabelKit_Sicherungen“)\nAbbrechen = nicht speichern – deine Erfassung bleibt offen. Zum Vergleichen das Projekt in einem neuen Fenster öffnen.');
+  }
+  console.log('OK projektdateiSpeichern ohne Dialog: Liste und Rat im confirm, Abbrechen lässt die Datei, OK mit Sicherung, nichts verloren = Text wie bisher');
+})().catch(e => { console.error(e); process.exitCode = 1; });
