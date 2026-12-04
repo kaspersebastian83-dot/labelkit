@@ -2,7 +2,15 @@
 
 Deutschsprachige Browser-App für Probenerfassung, Etiketten und Laborübergaben – Schritt ① der Büro-App-Suite **Spektron** (Projektzentrale, LabelKit, FotoKit, PlanKit, BelegKit, SpesenKit; Übersicht im [README der Projektzentrale](https://github.com/kaspersebastian83-dot/Projektzentrale#readme)).
 
-**App öffnen:** https://kaspersebastian83-dot.github.io/labelkit/ · aktuelle Version **5.7.2** (Änderungen in `CHANGELOG.md`)
+**App öffnen:** https://kaspersebastian83-dot.github.io/labelkit/ · aktuelle Version **5.7.3** (Änderungen in `CHANGELOG.md`)
+
+## Behoben in 5.7.3 · 03.12.2026 – Fehlersuche Dezember (Lauf 1)
+
+- **Brandgeruch-Datum = Prüfdatum:** Im Reiter Brandgeruch heißt das Feld **„Prüfdatum (Brandgeruch)“** mit dem Hinweis „Tag der Geruchsprüfung – steht so im Bericht“. LabelKit trägt dort nicht mehr von selbst den Ortstermin ein – weder bei der ersten Probe noch über „Ortstermin/heute in leere Datumsfelder“ (für die anderen Probenarten bleibt das, wie es ist); „Heute“ bleibt. Die Tabelle (RTF) schreibt „Prüfung am …“ statt „Probenahme …“. Fehlt das Datum, nennt die Projektprüfung in Schritt ③ gelb „Prüfdatum Brandgeruch fehlt“ (keine Sperre). Feldname `brandgeruchDatum`, Format und vorhandene Daten bleiben unverändert.
+- **Zwei Fenster am selben Projekt:** Fragt LabelKit beim Speichern „… wurde inzwischen geändert“, steht jetzt dabei, welche Proben beim Überschreiben verloren gingen („Im anderen Fenster gespeichert und hier nicht vorhanden: P8 (EG Flur, Wand · PAK · Etiketten gedruckt)“). Hat eine davon eine feste Nummer, rät LabelKit „Lieber abbrechen und das Projekt neu öffnen.“ und „Abbrechen“ ist vorgewählt. Geht nichts verloren, bleibt die Frage wie bisher. Nichts wird gesperrt oder zusammengeführt, die Sicherung des dortigen Stands bleibt.
+- **Asbest ohne Matrix:** Vor „Kopieren (für Eurofins)“, „Excel“, „Drucken“ und „Laborauftrag speichern“ fragt LabelKit einmal „Probe 5 hat keine Matrix – Eurofins bekommt keinen Untersuchungsparameter. Trotzdem?“. Abbrechen ändert nichts (nichts kopiert, keine Nummer fest). Gelb bleibt sonst gelb.
+- **Brandgeruch-Protokoll ohne Knopf „Anlage für den Bericht erstellen →“:** BerichtKit hängt diese Anlage seit 1.25.0 nicht mehr an; die Tabelle steht im Gutachten bei den Ergebnissen in Abschnitt 5 (z. B. 5.6) und kommt aus der gespeicherten Projektdatei. Die Zeile im Brandgeruch-Protokoll sagt genau das („Dafür nur speichern.“); „Nur Tabelle (RTF)“ bleibt.
+- **Handy (390 px):** Die gelbe Zeile „Ungespeicherte Eingaben vom …“ zeigt ihre Knöpfe unter dem Text; die Seite scrollt nicht mehr seitlich. Ab Tablet-Breite unverändert.
 
 ## Geändert in 5.7.2 · 03.12.2026 – Druckhinweise für die Rolle
 

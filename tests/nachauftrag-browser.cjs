@@ -292,15 +292,23 @@ const FELDER_540 = ['version', 'gespeichertAm', 'nrSchutz', 'projekt', 'ui', 'pr
   d.version = '5.5.0';
   await schreiben('_Spektron/LabelKit', '26.0999_Daten.json', JSON.stringify(d, null, 2));
 
-  // ── Zwei Fenster: das zweite speichert, das erste bekommt die vorhandene Rückfrage ──
+  // ── Zwei Fenster: das zweite speichert, das erste bekommt die Rückfrage ──
+  // 5.7.3 (F3): Fenster B hat P2 geändert – die Rückfrage nennt P2 (feste Nummer → „Lieber abbrechen …“, Abbrechen vorgewählt)
   await oeffnen('2026-08-24');
   const zweites = await neuePage('2026-08-24');
   await zweites.evaluate(() => { proben[1].notiz = 'Fenster B'; return schnellSpeichern(); });
   await zweites.waitForFunction(() => /gespeichert/.test(document.getElementById('flash').textContent));
-  dialoge.length = 0; antworten.push(false);
-  await page.evaluate(() => { proben[2].notiz = 'Fenster A'; return schnellSpeichern(); });
-  await page.waitForTimeout(300);
-  assert.match(dialoge.join('\n'), /wurde inzwischen geändert/);
+  dialoge.length = 0;
+  await page.evaluate(() => { proben[2].notiz = 'Fenster A'; window.__fertig = false; schnellSpeichern().finally(() => { window.__fertig = true; }); });
+  await page.waitForFunction(() => document.getElementById('lk-dlg-verlust')?.open);
+  const verlust = await page.evaluate(() => document.getElementById('lk-dlg-verlust').innerText);
+  assert.match(verlust, /wurde inzwischen geändert/);
+  assert.match(verlust, /Im anderen Fenster geändert – hier steht unter derselben Nummer etwas anderes:\s*P2 \(EG Raum 2 Decke, verrußt, Untersicht · PAK · ans Labor übergeben\)/);
+  assert.doesNotMatch(verlust, /P3 \(/, 'eigene Änderung (P3) wird nicht genannt');
+  assert.match(verlust, /Lieber abbrechen und das Projekt neu öffnen\./);
+  await page.locator('#verlust-abbrechen').click();
+  await page.waitForFunction(() => window.__fertig);
+  assert.deepEqual(dialoge, [], 'kein zusätzliches confirm');
   assert.equal((await projektdatei()).proben[1].notiz, 'Fenster B', 'Abbrechen: Stand von Fenster B bleibt');
   await zweites.close();
 

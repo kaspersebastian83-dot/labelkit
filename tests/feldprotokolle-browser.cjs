@@ -21,7 +21,8 @@ const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'));
   const page = await ctx.newPage();
   const errors = [], dialoge = [];
   page.on('pageerror', e => errors.push(e.message));
-  page.on('console', m => { if (m.type() === 'error' && !(url.startsWith('file:') && /Access-Control-Allow-Origin/.test(m.text()))) errors.push('console: ' + m.text()); });
+  let scanVonAussenGeaendert = false;   // 5.7.3 (F11), siehe unten
+  page.on('console', m => { if (m.type() === 'error' && !(url.startsWith('file:') && /Access-Control-Allow-Origin/.test(m.text())) && !(scanVonAussenGeaendert && /ERR_UPLOAD_FILE_CHANGED/.test(m.text()))) errors.push('console: ' + m.text()); });
   page.on('dialog', d => { dialoge.push(d.message()); d.accept(d.type() === 'prompt' ? 'falscher Bogen' : undefined); });
   await page.goto(url);
   await page.waitForSelector('#modal-browser-hinweis[open]', {timeout: 3000}).catch(() => {});
@@ -137,6 +138,13 @@ const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'));
     // Ablage prüfen: unverändert ✓, nach Manipulation ✗
     await page.locator('#tab-feldboegen-erfassen button', {hasText: 'Ablage prüfen'}).click();
     await page.waitForFunction(() => document.querySelectorAll('.fbe-scanzeile').length === 2 && [...document.querySelectorAll('.fbe-scanzeile')].every(z => z.textContent.includes('✓')));
+    // 5.7.3 (Fehlersuche 12/2026 F11): „Ablage prüfen“ zeichnet die Vorschau neu und lädt den angezeigten Scan erneut. Erst wenn das Bild
+    // fertig geladen ist, den Scan „von außen“ ändern. Liest unter Last trotzdem noch eine ältere Vorschau (eine Neuzeichnung, die vor dem
+    // Ändern begann), meldet Chrome ERR_UPLOAD_FILE_CHANGED – Folge genau dieser absichtlichen Änderung von außen, die der Test danach als
+    // „✗ verändert“ prüft. Ab hier wird nur diese eine Meldung nicht als Fehler gezählt. In der App wird ein abgelegter Scan nie
+    // überschrieben; die Vorschau liest erst nach dem Schließen (Befund F11: Testaufbau, kein App-Fehler).
+    await page.waitForFunction(() => { const i = document.querySelector('#fbe-blick img'); return i && i.complete && i.naturalWidth === 400; });
+    scanVonAussenGeaendert = true;
     await page.evaluate(async () => {
       const o = await PROJEKTORDNER.state.proj.dir.getDirectoryHandle('Feldprotokolle');
       const w = await (await o.getFileHandle(feldprotokolle[0].scans[1].datei)).createWritable(); await w.write('manipuliert'); await w.close();
