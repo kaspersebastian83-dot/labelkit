@@ -183,3 +183,23 @@ jobs:
         run: node tests/rolle-browser.cjs ${{ matrix.browser }}
       - name: Rolle 5.7.0 – Wahl „Bogen A4“ druckt byte-gleich wie 5.6.4 (8d9bc40)
         run: node tests/rolle-bogen-gleich-browser.cjs ${{ matrix.browser }}
+      - name: Rolle 5.8.0 – Etiketten-PDF 50 × 30 mm vom Handy (Dialog, Seiten, Bild, Teilen) und Laptop unverändert
+        run: node tests/rolle-pdf-browser.cjs ${{ matrix.browser }}
+
+  handy-pdf-webkit:
+    # 5.8.0: Die Etiketten-PDF wird im Browser gezeichnet – am iPhone ist das immer WebKit. Nur dieser Test, in der Safari-Engine.
+    name: Etiketten-PDF in WebKit (Safari-Engine)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Install Playwright (pinned, not part of the repository)
+        run: |
+          npm install --no-save --no-package-lock --prefix "$RUNNER_TEMP/pw" playwright@1.56.1
+          echo "NODE_PATH=$RUNNER_TEMP/pw/node_modules" >> "$GITHUB_ENV"
+          "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps webkit
+      - name: Rolle 5.8.0 – Etiketten-PDF 50 × 30 mm vom Handy (WebKit)
+        run: node tests/rolle-pdf-browser.cjs webkit

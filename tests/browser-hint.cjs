@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const code = html.slice(html.indexOf('let browserHinweisGezeigt=false;'), html.indexOf('function schließeWillkommen(){'));
 
-function scenario({supported = false, url = 'file:///C:/LabelKit.html', ua = 'Windows Firefox/143.0'} = {}) {
+function scenario({supported = false, url = 'file:///C:/LabelKit.html', ua = 'Windows Firefox/143.0', handy = false} = {}) {
   const elements = new Map();
   function element(id) {
     if (!elements.has(id)) elements.set(id, {
@@ -20,6 +20,7 @@ function scenario({supported = false, url = 'file:///C:/LabelKit.html', ua = 'Wi
     document: {getElementById: element}, localStorage: {getItem: () => '1'}
   };
   if (supported) context.window.showDirectoryPicker = () => {};
+  if (handy) context.window.matchMedia = q => ({matches: q === '(pointer:coarse) and (hover:none)'});
   vm.createContext(context);
   vm.runInContext(code, context);
   context.zeigWillkommen();
@@ -36,6 +37,10 @@ firefox.context.schliesseBrowserHinweis();
 assert.equal(firefox.element('modal-browser-hinweis').open, false);
 firefox.context.zeigWillkommen();
 assert.equal(firefox.element('modal-browser-hinweis').open, false);
+
+// 5.8.0: Handy (Touch ohne Maus) – kein Hinweis, obwohl keine Ordnerauswahl
+const handy = scenario({url: 'https://example.com/labelkit/', ua: 'iPhone Safari', handy: true});
+assert.notEqual(handy.element('modal-browser-hinweis').open, true);
 
 const hosted = scenario({url: 'https://example.com/labelkit/'});
 assert.equal(hosted.element('browser-hinweis-edge').href, 'microsoft-edge:https://example.com/labelkit/');
