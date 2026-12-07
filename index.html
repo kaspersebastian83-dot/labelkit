@@ -5591,6 +5591,7 @@ const ROLLE_PX_MM=16;                    // 16 Pixel je mm = 406 dpi
 const ROLLE_PDF_W=50*72/25.4, ROLLE_PDF_H=30*72/25.4;   // Seite in pt
 let rolleTeilenZaehler=0;                // zählt geöffnete PDF-Dialoge (alleDrucken: „ging etwas auf?“)
 let rollePdfDatei=null;                  // die zuletzt gebaute PDF (File) für „Teilen …“ / „PDF speichern“
+let rollePdfLauf=0;                      // Nummer des jüngsten Auftrags – ein älterer, langsamerer Lauf schreibt nichts mehr (Codex PR #84)
 function rolleHandy(){try{return !!(window.matchMedia&&matchMedia('(pointer:coarse) and (hover:none)').matches);}catch(e){return false;}}
 // Ein gesetztes Etikett (Element .rolle-etikett im Dokument) auf ein Canvas zeichnen: Linien aus den Rahmen, Text Zeichen für Zeichen
 // an der Stelle, an der der Browser es gesetzt hat. Was CSS abschneidet (overflow), bleibt weg; „…“ (text-overflow, line-clamp) wird ergänzt.
@@ -5733,10 +5734,11 @@ function rolleEtikettenPdf(arten){
   const festNeu=nummernFestlegen(rolleFestListen(liste),'Etiketten-PDF');
   liste=rolleAuswahl(arten);   // Stand nach dem Festlegen – genau das steht in der PDF
   if(festNeu)flash('Etiketten-PDF'+festHinweisText(festNeu));
-  const name=rollePdfName(liste),n=liste.length;
+  const name=rollePdfName(liste),n=liste.length,lauf=++rollePdfLauf;
   (async()=>{
     try{
       const blob=await rollePdfErzeugen(liste);
+      if(lauf!==rollePdfLauf)return;   // inzwischen neu angefordert: diese PDF ist veraltet
       rollePdfDatei=new File([blob],name,{type:'application/pdf'});
       $d('rpdf-stand').textContent=name+' · '+n+(n===1?' Etikett':' Etiketten')+' · je Etikett eine Seite 50 × 30 mm';
       let teilbar=false;try{teilbar=!!(navigator.canShare&&navigator.share&&navigator.canShare({files:[rollePdfDatei]}));}catch(e){}
@@ -5744,6 +5746,7 @@ function rolleEtikettenPdf(arten){
       (teilbar?$d('rpdf-teilen'):$d('rpdf-speichern')).focus();
     }catch(err){
       console.error(err);
+      if(lauf!==rollePdfLauf)return;
       $d('rpdf-stand').textContent='Die PDF konnte nicht erstellt werden ('+(err&&err.message||err)+'). Rückfall: „Bogen A4“ oder am Laptop „Als PDF“.';
     }
   })();

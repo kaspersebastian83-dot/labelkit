@@ -144,6 +144,20 @@ function schwarz(b, x0, y0, x1, y1) {
       assert.equal(geteilt[0][0][1], 'application/pdf');
       assert.equal(await page.evaluate(() => rollePdfDatei.size), geteilt[0][0][2]);
       assert.equal(fenster, 0);
+      // Zwei Aufträge nacheinander, der ältere wird zuletzt fertig: es bleibt die PDF des jüngeren (Codex PR #84)
+      const reihenfolge = await page.evaluate(async () => {
+        document.getElementById('lk-dlg-rolle-pdf').close();
+        const echt = rollePdfErzeugen;
+        rollePdfErzeugen = async liste => { const b = await echt(liste); await new Promise(r => setTimeout(r, liste.length > 1 ? 400 : 0)); return b; };
+        try {
+          rolleEtikettenPdf(ROLLE_ARTEN); document.getElementById('lk-dlg-rolle-pdf').close();
+          rolleEtikettenPdf(['chlorid']);
+          await new Promise(r => setTimeout(r, 1500));
+          return [rollePdfDatei.size, document.getElementById('rpdf-stand').textContent];
+        } finally { rollePdfErzeugen = echt; }
+      });
+      assert.match(reihenfolge[1], / · 1 Etikett · /, 'Dialog zeigt den jüngeren Auftrag');
+      assert.equal(reihenfolge[0], geteilt[0][0][2], 'es bleibt die PDF des jüngeren Auftrags (nur Chlorid)');
       await ctx.close();
     }
     // ── 4. Willkommensfenster am Handy: „Los geht's“ im Fenster
