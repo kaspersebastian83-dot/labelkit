@@ -2,7 +2,14 @@
 
 Deutschsprachige Browser-App für Probenerfassung, Etiketten und Laborübergaben – Schritt ① der Büro-App-Suite **Spektron** (Projektzentrale, LabelKit, FotoKit, PlanKit, BelegKit, SpesenKit; Übersicht im [README der Projektzentrale](https://github.com/kaspersebastian83-dot/Projektzentrale#readme)).
 
-**App öffnen:** https://kaspersebastian83-dot.github.io/labelkit/ · aktuelle Version **5.7.3** (Änderungen in `CHANGELOG.md`)
+**App öffnen:** https://kaspersebastian83-dot.github.io/labelkit/ · aktuelle Version **5.8.0** (Änderungen in `CHANGELOG.md`)
+
+## Neu in 5.8.0 · 07.12.2026 – Rolle vom Handy: Etiketten-PDF 50 × 30 mm
+
+- **Am Handy** (Touch ohne Maus) machen bei „Rolle 50×30“ die Knöpfe „Alle Etiketten drucken“, „Nur diese drucken“ und „Als PDF“ eine **PDF, die LabelKit selbst baut**: je Etikett eine Seite von genau 50 × 30 mm, das Etikett als Bild in 406 dpi (doppelt so fein wie der M110). Der Druckdialog des Handys kennt kein Papier 50 × 30 mm – darüber käme die PDF in A4 und das Etikett in der Phomemo-App winzig an. Im Dialog: **„Teilen …“** (an die Phomemo-App „Print Master“) und **„PDF speichern“**. Die Probennummern werden fest wie bei „Als PDF“ (Anlass „Etiketten-PDF“), Schritt ② gilt als gedruckt.
+- In Schritt ② steht am Handy **„Etiketten-PDF teilen …“** statt „Etiketten-Datei speichern (für den Laptop)“. **Am Laptop** gibt es zusätzlich „Etiketten-PDF 50×30 speichern“; „Drucken“ und „Als PDF“ sind dort unverändert.
+- Der Weg Handy → Print Master → M110 ist **noch nicht am echten Drucker erprobt**. Rückfall jederzeit: „Bogen A4“.
+- Willkommensfenster am Handy: „Los geht's“ ragt nicht mehr über den Rand.
 
 ## Behoben in 5.7.3 · 03.12.2026 – Fehlersuche Dezember (Lauf 1)
 
