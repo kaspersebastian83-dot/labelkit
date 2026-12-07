@@ -60,7 +60,8 @@ function schwarz(b, x0, y0, x1, y1) {
     await page.goto(url);
     await page.evaluate(() => document.fonts.ready);
     // Browser-Hinweis (ohne Ordnerauswahl) wie ein Nutzer mit „Weiter“ schließen, falls er kommt
-    if (opt.hasTouch) { const w = page.locator('#browser-hinweis-weiter'); await w.waitFor({ state: 'visible', timeout: 5000 }).then(() => w.tap(), () => {}); }
+    // (auch am Laptop in Browsern ohne Ordnerauswahl, z. B. WebKit/Safari)
+    { const w = page.locator('#browser-hinweis-weiter'); await w.waitFor({ state: 'visible', timeout: 5000 }).then(() => w.click(), () => {}); }
     return { ctx, page };
   }
   const daten = page => page.evaluate(() => {
