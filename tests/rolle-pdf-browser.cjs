@@ -48,7 +48,7 @@ function schwarz(b, x0, y0, x1, y1) {
   const browser = await playwright[name].launch();
   const errors = [];
   const handy = { viewport: { width: 393, height: 852 }, isMobile: name !== 'firefox', hasTouch: true, deviceScaleFactor: 2 };
-  // Handy-Browser (Safari, Chrome Android) haben keine Ordnerauswahl – wie dort: beim Start erscheint der Browser-Hinweis
+  // Handy-Browser (Safari, Chrome Android) haben keine Ordnerauswahl – wie dort (seit 5.8.0 ohne Browser-Hinweis am Handy)
   const ohneOrdnerwahl = () => { try { delete window.showDirectoryPicker; window.showDirectoryPicker = undefined; } catch (e) {} };
   async function seite(opt, ziel) {
     const ctx = await browser.newContext({ ...opt, acceptDownloads: true });
@@ -172,10 +172,9 @@ function schwarz(b, x0, y0, x1, y1) {
       await ctx.addInitScript(ohneOrdnerwahl);
       const page = await ctx.newPage();
       await page.goto(url);
-      const w = page.locator('#browser-hinweis-weiter');
-      await w.waitFor({ state: 'visible', timeout: 5000 }).then(() => w.tap(), () => {});
       const k = page.locator('#willkommen-fuss .btn');
       await k.waitFor();
+      assert.equal(await page.evaluate(() => document.getElementById('modal-browser-hinweis').open), false, 'Handy: kein Fenster „keine Ordnerauswahl“');
       const [fuss, knopf] = await Promise.all([page.locator('#willkommen-fuss').boundingBox(), k.boundingBox()]);
       assert.ok(knopf.x >= fuss.x - .5 && knopf.x + knopf.width <= fuss.x + fuss.width + .5, '„Los geht\'s“ ragt nicht über den Rand');
       await ctx.close();

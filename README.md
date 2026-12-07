@@ -10,6 +10,7 @@ Deutschsprachige Browser-App für Probenerfassung, Etiketten und Laborübergaben
 - In Schritt ② steht am Handy **„Etiketten-PDF teilen …“** statt „Etiketten-Datei speichern (für den Laptop)“. **Am Laptop** gibt es zusätzlich „Etiketten-PDF 50×30 speichern“; „Drucken“ und „Als PDF“ sind dort unverändert.
 - Der Weg Handy → Print Master → M110 ist **noch nicht am echten Drucker erprobt**. Rückfall jederzeit: „Bogen A4“.
 - Willkommensfenster am Handy: „Los geht's“ ragt nicht mehr über den Rand.
+- Am Handy kommt beim Start nicht mehr das Fenster „Dieser Browser unterstützt keine Ordnerauswahl … in Chrome oder Edge öffnen“ (Handys haben nie eine Ordnerauswahl; am PC unverändert).
 
 ## Behoben in 5.7.3 · 03.12.2026 – Fehlersuche Dezember (Lauf 1)
 

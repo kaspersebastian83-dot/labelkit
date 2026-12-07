@@ -2408,6 +2408,7 @@ td.col-del .btn-ghost:disabled{text-decoration:none}
           <li>Am Handy steht in Schritt ② „Etiketten-PDF teilen …“ statt „Etiketten-Datei speichern (für den Laptop)“. Am Laptop gibt es zusätzlich „Etiketten-PDF 50×30 speichern“; „Drucken“ und „Als PDF“ bleiben dort, wie sie sind.</li>
           <li>Noch nicht am echten M110 erprobt: erst ein Etikett drucken und ansehen. Rückfall jederzeit: „Bogen A4“.</li>
           <li>Willkommensfenster am Handy: „Los geht's“ ragt nicht mehr über den Rand.</li>
+          <li>Am Handy erscheint beim Start nicht mehr das Fenster „Dieser Browser unterstützt keine Ordnerauswahl“ – Handys haben nie eine Ordnerauswahl.</li>
         </ul>
       </div>
       <div style="border-left:3px solid #5469b8;padding-left:14px">
@@ -8613,6 +8614,8 @@ function closeSchnell(){document.getElementById('modal-schnell').classList.remov
 let browserHinweisGezeigt=false;
 function zeigBrowserHinweis(){
   if(browserHinweisGezeigt||typeof window.showDirectoryPicker==='function')return false;
+  // 5.8.0: Am Handy (Touch ohne Maus) gibt es nie eine Ordnerauswahl – „in Chrome oder Edge öffnen“ hilft dort nicht. Kein Hinweis.
+  try{if(window.matchMedia&&window.matchMedia('(pointer:coarse) and (hover:none)').matches)return false;}catch(e){}
   browserHinweisGezeigt=true;
   const firefox=/Firefox\//i.test(navigator.userAgent);
   const lokal=window.location.protocol==='file:';
