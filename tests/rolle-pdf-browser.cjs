@@ -48,14 +48,19 @@ function schwarz(b, x0, y0, x1, y1) {
   const browser = await playwright[name].launch();
   const errors = [];
   const handy = { viewport: { width: 393, height: 852 }, isMobile: name !== 'firefox', hasTouch: true, deviceScaleFactor: 2 };
+  // Handy-Browser (Safari, Chrome Android) haben keine Ordnerauswahl – wie dort: beim Start erscheint der Browser-Hinweis
+  const ohneOrdnerwahl = () => { try { delete window.showDirectoryPicker; window.showDirectoryPicker = undefined; } catch (e) {} };
   async function seite(opt, ziel) {
     const ctx = await browser.newContext({ ...opt, acceptDownloads: true });
+    if (opt.hasTouch) await ctx.addInitScript(ohneOrdnerwahl);
     await ctx.addInitScript(z => { localStorage.setItem('willkommen-gelesen', '1'); localStorage.setItem('mosaik-kuerzel', 'TST'); localStorage.setItem('druckprofil-skip', '1'); if (z) localStorage.setItem('lk-druckziel', z); }, ziel);
     const page = await ctx.newPage();
     page.on('pageerror', e => errors.push(e.message));
     page.on('dialog', d => d.accept());
     await page.goto(url);
     await page.evaluate(() => document.fonts.ready);
+    // Browser-Hinweis (ohne Ordnerauswahl) wie ein Nutzer mit „Weiter“ schließen, falls er kommt
+    if (opt.hasTouch) { const w = page.locator('#browser-hinweis-weiter'); await w.waitFor({ state: 'visible', timeout: 5000 }).then(() => w.tap(), () => {}); }
     return { ctx, page };
   }
   const daten = page => page.evaluate(() => {
@@ -163,8 +168,11 @@ function schwarz(b, x0, y0, x1, y1) {
     // ── 4. Willkommensfenster am Handy: „Los geht's“ im Fenster
     {
       const ctx = await browser.newContext(handy);
+      await ctx.addInitScript(ohneOrdnerwahl);
       const page = await ctx.newPage();
       await page.goto(url);
+      const w = page.locator('#browser-hinweis-weiter');
+      await w.waitFor({ state: 'visible', timeout: 5000 }).then(() => w.tap(), () => {});
       const k = page.locator('#willkommen-fuss .btn');
       await k.waitFor();
       const [fuss, knopf] = await Promise.all([page.locator('#willkommen-fuss').boundingBox(), k.boundingBox()]);
