@@ -90,7 +90,7 @@ const datei = (o = {}) => JSON.stringify(Object.assign({
 
   // Word-Protokoll
   const rtf = await page.evaluate(() => asbestKitProtokollDateien(aktiv(asbestProben)));
-  assert.equal(rtf.length, 1); assert.match(rtf[0].name, /^26\.0999_Probenahmeprotokoll_Asbest_\d{1,2}-\d{1,2}-\d{4}\.rtf$/);
+  assert.equal(rtf.length, 1); assert.match(rtf[0].name, /^26\.0999_Probenahmeprotokoll_Asbest_26\.0999-AM-01_\d{1,2}-\d{1,2}-\d{4}\.rtf$/);
   assert.match(rtf[0].content, /Probenahmeprotokoll Asbest/); assert.match(rtf[0].content, /26\.0999-AM-01/); assert.match(rtf[0].content, /Gleiches Material auch in: OG Flur/);
   assert.equal((rtf[0].content.match(/\\row/g) || []).length > 12, true);
   assert.equal(await page.evaluate(() => asbestKitProtokollDateien([]).length), 0);   // keine dieser Proben geht hinaus → kein Protokoll
@@ -117,6 +117,14 @@ const datei = (o = {}) => JSON.stringify(Object.assign({
   assert.ok(await page.isDisabled('#lk-ak-ok')); assert.match(await page.textContent('#lk-ak-fehler'), /kein gültiges JSON/);
   await page.locator('#lk-dlg-asbestkit [data-zu]').click();
   assert.equal(await page.evaluate(() => aktiv(asbestProben).length), 3);
+
+  // mehr als 40 Laborproben: Fehler im Dialog, vorher nichts geändert (Feldprotokoll fasst höchstens 40)
+  const vorher = await page.evaluate(() => JSON.stringify([asbestProben, feldprotokolle]));
+  const d3 = JSON.parse(datei()); d3.id = 'ak-test-gross'; d3.einheiten = [{ id: 1, bauteil: 'Wandputz', raum: 'EG', bindung: '', zustand: [], foto: '', analog: '', bemerkung: '', stufe: 20, einzelproben: 205, mischproben: 41, entnommen: 0 }];
+  await page.evaluate(t => asbestKitOeffnen(t, 'x.json'), JSON.stringify(d3)); await page.click('#lk-ak-ok');
+  assert.match(await page.textContent('#lk-ak-fehler'), /41 Laborproben.*höchstens 40/);
+  assert.equal(await page.evaluate(() => JSON.stringify([asbestProben, feldprotokolle])), vorher);
+  await page.locator('#lk-dlg-asbestkit [data-zu]').click();
 
   // Knopf in der Asbest-Leiste
   assert.equal(await page.locator('#tab-asbest .lk-artknoepfe button', { hasText: 'Aus AsbestKit' }).count(), 1);

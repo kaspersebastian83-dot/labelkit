@@ -7997,10 +7997,15 @@ function asbestKitProbenDaten(d,matrix){
 }
 function asbestKitSchluessel(p){const a=p&&p.asbestKit;return a?a.datei+'|'+a.einheit+'|'+a.mp:'';}
 /** Übernimmt Proben und Feldprotokoll. Rückgabe {neu, ersetzt, entfernt, festGeblieben, festUeber, formularId} */
+const ASBESTKIT_MAX_PROBEN=40;   // wie fbeNeu: höchstens 40 Zeilen je Feldprotokoll
 function asbestKitUebernehmen(d,matrix){
-  undoSnapshot();
   const daten=asbestKitProbenDaten(d,matrix),alt=new Map();
   asbestProben.forEach(p=>{if(p.asbestKit&&p.asbestKit.datei===String(d.id)&&!istStorniert(p))alt.set(asbestKitSchluessel(p),p);});   // stornierte zählen nicht: ihre Einheit kommt als neue Probe
+  // Vorab prüfen, bevor etwas geändert wird: Das Feldprotokoll fasst höchstens ASBESTKIT_MAX_PROBEN Zeilen
+  const neueK=new Set(daten.map(asbestKitSchluessel));
+  let imProtokoll=daten.length;for(const [k,p] of alt)if(!neueK.has(k)&&nrIstFest(p))imProtokoll++;
+  if(imProtokoll>ASBESTKIT_MAX_PROBEN)return {fehler:'Die Datei ergibt '+imProtokoll+' Laborproben – ein Feldprotokoll fasst höchstens '+ASBESTKIT_MAX_PROBEN+'. Bitte in AsbestKit auf mehrere Listen (z. B. je Geschoss) aufteilen.'};
+  undoSnapshot();
   const s={neu:0,ersetzt:0,entfernt:0,storniert:0,festGeblieben:0,festUeber:0},genutzt=new Set();
   daten.forEach(x=>{
     const k=asbestKitSchluessel(x),p=alt.get(k);
@@ -8073,6 +8078,7 @@ function asbestKitBestaetigen(){
   // Schlüssel der Einheiten sind Zahlen in der Datei, Strings im Dialog
   const m={};d.einheiten.forEach(e=>{m[e.id]=matrix[String(e.id)];});
   const s=asbestKitUebernehmen(d,m);
+  if(s.fehler){F.textContent=s.fehler;F.hidden=false;return;}
   document.getElementById('lk-dlg-asbestkit').close();asbestKitAktuell=null;
   try{window.lkArtWaehlen&&window.lkArtWaehlen('asbest');}catch(x){}
   if(typeof tabellenNeuZeichnen==='function')tabellenNeuZeichnen();if(typeof lkNachZeichnen==='function')lkNachZeichnen();
@@ -8124,7 +8130,7 @@ function asbestKitProtokollRtf(rec,proben){
   b+='\\pard\\plain\\sb120\\f0\\fs16 '+re('EP = Einzelproben je Einheit, MP = Mischprobe (aus höchstens 5 Einzelproben derselben Einheit). Je Mischprobe eine Laborprobe.')+'\\par\n';
   b+='\\pard\\plain\\sb480\\f0\\fs20\n'+zeile(['Ort / Datum: '+[K.objekt,K.datum].filter(Boolean).join(', '),'Unterschrift Probenehmer: '+(K.probenehmer||'')],[4820,4819])+'}';
   const d2=new Date().toLocaleDateString('de-DE').replace(/\./g,'-');
-  return {name:safeFilename(nr)+'_Probenahmeprotokoll_Asbest_'+d2+'.rtf',content:b,type:'application/rtf'};
+  return {name:safeFilename(nr)+'_Probenahmeprotokoll_Asbest_'+safeFilename(String(rec.formularId||''))+'_'+d2+'.rtf',content:b,type:'application/rtf'};
 }
 function removeAsbest(i){if(loeschenWirdStorno(asbestProben[i])){stornoOeffnen('asbest',i);return;}undoSnapshot();asbestProben.splice(i,1);renummerieren();renderAsbestTable();markUnsaved();}
 function dupAsbest(i){

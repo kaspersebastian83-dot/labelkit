@@ -9,7 +9,7 @@ Deutschsprachige Browser-App für Probenerfassung, Etiketten und Laborübergaben
 - In AsbestKit (Reiter „Vor Ort“, am Handy) entsteht das Probenahmeprotokoll: Protokollkopf wie der Feldbogen „Materialprobe Asbest“, je Asbest-Einheit Raum, Bindung, Zustand, Foto-Nr. und Bemerkung, Probenzahl nach GVSS-Standardumfang. **„Probenahme an LabelKit“** teilt bzw. speichert die Datei `<Nr>_AsbestKit_Probenahme.json`.
 - In LabelKit bei den Asbestproben **„Aus AsbestKit …“**: Datei wählen, je Einheit die Matrix bestätigen (Vorschlag aus dem Bauteil), „Übernehmen“. Angelegt werden **je Mischprobe eine Asbestprobe** (bis zu 5 Einzelproben derselben Einheit = eine Laborprobe) und ein **Feldprotokoll „Materialprobe Asbest“** (ohne Scan, unter „Feldbögen“). Gehört die Datei zu einem anderen Projekt als dem geöffneten, wird nichts übernommen.
 - Dieselbe Datei noch einmal übernehmen: Proben ohne feste Nummer werden an ihrer Stelle aktualisiert, Proben mit Etikett bleiben unverändert, wirklich neue kommen ans Ende; was nicht mehr in der Datei steht, wird entfernt bzw. – sobald im Projekt Nummern fest sind – storniert.
-- **„Laborauftrag speichern“** legt zusätzlich das Word-Protokoll `<Nr>_Probenahmeprotokoll_Asbest_<Datum>.rtf` in „Laboraufträge“ (Kopf, Probentabelle mit LabelKit-Nummern, Unterschriftszeile).
+- **„Laborauftrag speichern“** legt zusätzlich das Word-Protokoll `<Nr>_Probenahmeprotokoll_Asbest_<Formular-ID>_<Datum>.rtf` in „Laboraufträge“ (Kopf, Probentabelle mit LabelKit-Nummern, Unterschriftszeile).
 - LabelKit schreibt die AsbestKit-Datei nie. Haufwerke nach PN 98 aus AsbestKit kommen in einem späteren Schritt.
 
 ## Neu in 5.8.0 · 07.12.2026 – Rolle vom Handy: Etiketten-PDF 50 × 30 mm
