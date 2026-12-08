@@ -1364,11 +1364,12 @@ td.col-del .btn-ghost:disabled{text-decoration:none}
 
     <div class="lk-artkopf" data-art="asbest">
       <div class="lk-arttitel"><h2>Asbestproben</h2><span class="lk-reihe">Material · Raumluft · Kontaktprobe – die Matrix setzt den Untersuchungsparameter (Nachweisgrenze)</span></div>
-      <div class="lk-artknoepfe"><button type="button" class="sp-knopf sp-knopf-app" onclick="addAsbest()">+ Probe</button><button type="button" class="sp-knopf" onclick="addAsbestN(5)">+ 5</button><button type="button" class="sp-knopf" onclick="lkVorbelegung('asbest')" title="Mehrere Asbestproben mit Datum und Matrix anlegen">Vorbelegung …</button></div>
+      <div class="lk-artknoepfe"><button type="button" class="sp-knopf sp-knopf-app" onclick="addAsbest()">+ Probe</button><button type="button" class="sp-knopf" onclick="addAsbestN(5)">+ 5</button><button type="button" class="sp-knopf" onclick="lkVorbelegung('asbest')" title="Mehrere Asbestproben mit Datum und Matrix anlegen">Vorbelegung …</button><button type="button" class="sp-knopf" onclick="asbestKitWaehlen()" title="Probenahme aus AsbestKit übernehmen (Datei …_AsbestKit_Probenahme.json): Asbestproben und Feldprotokoll">Aus AsbestKit …</button></div>
     </div>
     <div class="lk-artzeilen" id="lk-zeilen-asbest"></div>
     <div class="lk-stash" hidden>
       <input type="file" id="import-asbest-file" accept=".json" style="display:none" onchange="doImportAsbest(event)">
+      <input type="file" id="import-asbestkit-file" accept=".json,application/json" style="display:none" onchange="asbestKitDatei(event)">
       <span id="stat-asbest-total">0</span><span id="stat-asbest-complete">0</span><span id="asbest-save-path"></span>
     </div>
     <div class="table-wrap">
@@ -1997,6 +1998,22 @@ td.col-del .btn-ghost:disabled{text-decoration:none}
   <div id="lk-lg-fehler" class="lk-zeile lk-gelb" hidden></div>
   <div class="btns"><button type="button" class="sp-knopf" data-zu>Abbrechen</button><button type="button" class="sp-knopf sp-knopf-app" id="lk-lg-ok">Als neue Probe übernehmen</button></div>
 </dialog>
+<dialog class="lk-dlg" id="lk-dlg-asbestkit" aria-labelledby="lk-dlg-asbestkit-t">
+  <h3 id="lk-dlg-asbestkit-t">Aus AsbestKit übernehmen</h3>
+  <p class="m" id="lk-ak-info"></p>
+  <div id="lk-ak-liste"></div>
+  <div id="lk-ak-fehler" class="lk-zeile lk-gelb" hidden></div>
+  <div class="btns"><button type="button" class="sp-knopf" data-zu>Abbrechen</button><button type="button" class="sp-knopf sp-knopf-app" id="lk-ak-ok" onclick="asbestKitBestaetigen()">Übernehmen</button></div>
+</dialog>
+<style>
+#lk-dlg-asbestkit{max-width:640px}
+.lk-ak-tab{width:100%;border-collapse:collapse;margin:8px 0;font-size:13px}
+.lk-ak-tab th,.lk-ak-tab td{border-bottom:1px solid var(--border,#d6dfeb);padding:6px 6px;text-align:left;vertical-align:top}
+.lk-ak-tab td .m{color:var(--text-muted,#5b6b7e);font-size:12px}
+.lk-ak-tab td:first-child{color:var(--text)!important;font-size:13px!important;cursor:default!important;padding-left:6px!important}
+.lk-ak-tab td .t{font-weight:600}
+.lk-ak-tab select{max-width:220px}
+</style>
 <dialog class="lk-dlg" id="lk-dlg-auftrag1" aria-labelledby="lk-dlg-auftrag1-t">
   <h3 id="lk-dlg-auftrag1-t">Welche Proben sind schon beim Labor?</h3>
   <p class="m">Es gibt neue Proben neben einem früheren Laborauftrag. Damit nichts doppelt ans Labor geht, hält LabelKit einmal fest, welche Proben schon dort sind. Vorschlag laut <b id="lk-a1-quelle"></b>:</p>
@@ -3815,7 +3832,7 @@ td.col-del .btn-ghost:disabled{text-decoration:none}
 <div id="flash" style="display:none" class="flash"></div>
 
 <script>
-const APP_VERSION='5.8.0';
+const APP_VERSION='5.9.0';
 // Titel und Versionsknopf folgen immer APP_VERSION (vorher von Hand gepflegt und dabei zweimal vergessen)
 document.title='LabelKit v'+APP_VERSION;
 document.querySelectorAll('button[title="Version und Änderungen anzeigen"]').forEach(b=>{b.textContent='v'+APP_VERSION;});
@@ -3939,7 +3956,7 @@ function festeNummernVorhanden(){return nummerierteListen().some(l=>l.some(nrIst
 function festeNr(p){const n=Number(p&&p._nr);return nrIstFest(p)&&Number.isFinite(n)&&n>=1?n:null;}
 function aktuellesKuerzel(){try{return typeof fbeKuerzel==='function'?String(fbeKuerzel()||'').trim():'';}catch(e){return '';}}
 // Kopien (Duplizieren, → Chlorid, Vorlagen) sind neue Proben: ohne Nummer und ohne Status der Vorlage.
-function ohneNrStatus(p){const q={...p};delete q._nr;delete q.nrFest;delete q.storniert;delete q.auftrag;delete q.ausLager;return q;}   // 5.5.0: auch das Auftrags-Merkmal (Kopie = neue Probe); 5.6.0: auch „aus dem Lager“ (nie zweimal übernommen)
+function ohneNrStatus(p){const q={...p};delete q._nr;delete q.nrFest;delete q.storniert;delete q.auftrag;delete q.ausLager;delete q.asbestKit;return q;}   // 5.5.0: auch das Auftrags-Merkmal (Kopie = neue Probe); 5.6.0: auch „aus dem Lager“ (nie zweimal übernommen)
 // „Ganz leer“ (Audit M6, Entscheidung B): nicht fest (nicht gedruckt, nicht übergeben) und in keinem Feld Text. Was LabelKit beim
 // Anlegen einer Zeile selbst einträgt (Datum, Projektnr., Probenart/Matrix, cm²) und Häkchen zählen nicht als Text.
 const LEER_EGAL=new Set(['id','_nr','chloridNr','nrFest','storniert','datum','z1','matrix','cm2']);
@@ -7937,6 +7954,184 @@ function addAsbest(data, skipUndo){
   asbestProben.push(p);renderAsbestTable();markUnsaved();
 }
 function addAsbestN(n){undoSnapshot();for(let i=0;i<n;i++)addAsbest(null,true);markUnsaved();}
+// ── AUS ASBESTKIT ÜBERNEHMEN (5.9.0) ─────────────────────────────
+// AsbestKit „Vor Ort“ → „Probenahme an LabelKit“ schreibt <Nr>_AsbestKit_Probenahme.json (format "asbestkit-probenahme", fassung 1).
+// Übernahme (Entscheidung Basti 08.12.2026): ein Feldprotokoll „Materialprobe Asbest“ (asbestmat, ohne Scan, rec.asbestKit) und je Mischprobe
+// (bis zu 5 Einzelproben) eine Asbestprobe mit p.asbestKit = {datei, einheit, mp, von, stufe, ep, foto, analog, bem}.
+// Noch einmal dieselbe Datei (gleiche id): Proben ohne feste Nummer werden an ihrer Stelle ersetzt bzw. entfernt, feste bleiben wie sie sind,
+// wirklich neue kommen ans Ende (wie PN 98 → Laborproben). LabelKit schreibt die Datei nie.
+const ASBESTKIT_MATRIX_REGELN=[
+  [/putz|spachtel|gips/i,'Putze / Spachtelmassen'],[/fliesenkleber|dünnbett|duennbett|mauerkleber|porenbeton/i,'Putze / Spachtelmassen'],
+  [/ausgleich/i,'Ausgleichsmassen'],[/estrich|steinholz|magnesit/i,'Estriche'],
+  [/floor.?flex|flexplatt|vinylplatt|vinyl-asbest/i,'Fußbodenplatten (Flexplatten)'],[/cushion|cv-belag|\bcv\b/i,'Cushion-Vinyl (Bodenbelag)'],
+  [/bitumen|schwarzkleber|kleber|dachpappe|abdichtung|asphalt/i,'Bituminöse Proben / Kleber'],[/kitt|fugendicht|dichtmass|fugenmass/i,'Kitte'],
+  [/leichtbau|promabest|sokalit|brandschutzplatt/i,'Promabest (Leichtbauplatten)'],[/pappe/i,'Pappen'],[/schnur|kordel/i,'Schnüre'],[/dichtung|packung/i,'Dichtungen'],
+  [/asbestzement|faserzement|eternit|wellplatt|schindel|fassadenplatt|fensterbank|fensterbänk|rohr|kanal|blumenk|dachrinn|fallrohr/i,'Faserzementprodukte (z.B. Eternit)'],
+  [/farbe|anstrich|beschichtung/i,'Farben']];
+function asbestKitMatrixVorschlag(text){const t=String(text||'');for(const [re,m] of ASBESTKIT_MATRIX_REGELN)if(re.test(t))return m;return '';}
+/** Liest und prüft die Datei. Rückgabe die Daten, sonst Error mit Text für den Dialog. */
+function asbestKitLesen(text){
+  let d;try{d=JSON.parse(String(text||'').replace(/^\uFEFF/,''));}catch(e){throw new Error('Die Datei ist keine AsbestKit-Datei (kein gültiges JSON).');}
+  if(!d||d.format!=='asbestkit-probenahme')throw new Error('Die Datei ist keine AsbestKit-Probenahme (in AsbestKit: Vor Ort › „Probenahme an LabelKit“).');
+  if(Number(d.fassung)!==1)throw new Error('Diese AsbestKit-Datei hat Fassung '+d.fassung+' – diese LabelKit-Fassung kennt nur Fassung 1. Bitte LabelKit neu laden.');
+  if(!d.id||!d.kopf||!Array.isArray(d.einheiten))throw new Error('Die AsbestKit-Datei ist unvollständig.');
+  const nr=String(d.kopf.projektNr||'').trim();if(!nr)throw new Error('In der AsbestKit-Datei fehlt die Projekt-Nr.');
+  const ein=d.einheiten.filter(e=>e&&Number(e.mischproben)>=1);
+  if(!ein.length)throw new Error('Die AsbestKit-Datei enthält keine Asbest-Einheit mit Probenzahl.');
+  return {...d,einheiten:ein};
+}
+/** Proben aus der Datei (reine Funktion): je Einheit so viele Proben wie Mischproben. matrix: {einheitId: Matrix} */
+function asbestKitProbenDaten(d,matrix){
+  const datum=parseDatum(d.kopf.datum)||(/^\d{4}-\d{2}-\d{2}$/.test(String(d.kopf.datum||''))?d.kopf.datum:''),nr=String(d.kopf.projektNr||'').trim(),r=[];
+  d.einheiten.forEach(e=>{
+    const von=Math.max(1,Math.floor(Number(e.mischproben))||1),m=(matrix&&matrix[e.id])||'';
+    for(let i=1;i<=von;i++){
+      const bt=String(e.bauteil||'').trim()||'Asbest-Einheit '+e.id;
+      r.push({datum,z1:nr,z2:String(e.raum||'').trim(),z3:von>1?bt+' (Mischprobe '+i+'/'+von+')':bt,z4:String(e.bindung||''),
+        zustand:(Array.isArray(e.zustand)?e.zustand:[]).join(', '),matrix:m,cm2:'',notiz:asbestParameter(m),
+        asbestKit:{datei:String(d.id),einheit:e.id,mp:i,von,stufe:Number(e.stufe)||null,ep:Number(e.einzelproben)||null,
+          foto:String(e.foto||''),analog:String(e.analog||''),bem:String(e.bemerkung||'')}});
+    }
+  });
+  return r;
+}
+function asbestKitSchluessel(p){const a=p&&p.asbestKit;return a?a.datei+'|'+a.einheit+'|'+a.mp:'';}
+/** Übernimmt Proben und Feldprotokoll. Rückgabe {neu, ersetzt, entfernt, festGeblieben, festUeber, formularId} */
+const ASBESTKIT_MAX_PROBEN=40;   // wie fbeNeu: höchstens 40 Zeilen je Feldprotokoll
+function asbestKitUebernehmen(d,matrix){
+  const daten=asbestKitProbenDaten(d,matrix),alt=new Map();
+  asbestProben.forEach(p=>{if(p.asbestKit&&p.asbestKit.datei===String(d.id)&&!istStorniert(p))alt.set(asbestKitSchluessel(p),p);});   // stornierte zählen nicht: ihre Einheit kommt als neue Probe
+  // Vorab prüfen, bevor etwas geändert wird: Das Feldprotokoll fasst höchstens ASBESTKIT_MAX_PROBEN Zeilen
+  const neueK=new Set(daten.map(asbestKitSchluessel));
+  let imProtokoll=daten.length;for(const [k,p] of alt)if(!neueK.has(k)&&nrIstFest(p))imProtokoll++;
+  if(imProtokoll>ASBESTKIT_MAX_PROBEN)return {fehler:'Die Datei ergibt '+imProtokoll+' Laborproben – ein Feldprotokoll fasst höchstens '+ASBESTKIT_MAX_PROBEN+'. Bitte in AsbestKit auf mehrere Listen (z. B. je Geschoss) aufteilen.'};
+  undoSnapshot();
+  const s={neu:0,ersetzt:0,entfernt:0,storniert:0,festGeblieben:0,festUeber:0},genutzt=new Set();
+  daten.forEach(x=>{
+    const k=asbestKitSchluessel(x),p=alt.get(k);
+    if(p){genutzt.add(k);if(nrIstFest(p)){s.festGeblieben++;return;}Object.assign(p,x);s.ersetzt++;return;}
+    asbestProben.push({id:asbestNextId++,...x});s.neu++;
+  });
+  for(const [k,p] of alt){if(genutzt.has(k))continue;
+    if(nrIstFest(p)){s.festUeber++;continue;}
+    // wie „Löschen“: Sind im Projekt schon Nummern fest, wird storniert (Nummer bleibt vergeben, 5.1.0), sonst entfernt
+    if(loeschenWirdStorno(p)){probeStornieren(p,{grund:'nicht mehr in der AsbestKit-Datei'});s.storniert++;continue;}
+    const i=asbestProben.indexOf(p);if(i>=0){asbestProben.splice(i,1);s.entfernt++;}}
+  renummerieren();
+  s.formularId=asbestKitFeldprotokoll(d);
+  renderAsbestTable();markUnsaved();
+  return s;
+}
+/** Feldprotokoll „Materialprobe Asbest“ aus der Datei anlegen bzw. (gleiche Datei) ersetzen. Gibt die Formular-ID zurück. */
+function asbestKitFeldprotokoll(d){
+  const nr=String(d.kopf.projektNr||'').trim(),proben=asbestProben.filter(p=>!istStorniert(p)&&p.asbestKit&&p.asbestKit.datei===String(d.id));
+  const vorh=feldprotokolle.findIndex(r=>r&&r.asbestKit&&r.asbestKit.datei===String(d.id));
+  let formularId;
+  if(vorh>=0)formularId=feldprotokolle[vorh].formularId;
+  else{let l=1;const ids=new Set(feldprotokolle.map(r=>r&&r.formularId));while(ids.has(fbFormularId('asbestmat',nr,String(l))))l++;formularId=fbFormularId('asbestmat',nr,String(l));}
+  const rec=fbeNeu({typ:'asbestmat',formularId,n:Math.max(1,proben.length),vor:{},von:aktuellesKuerzel()||'AsbestKit',jetzt:new Date().toISOString()});
+  const K=d.kopf;
+  for(const k of Object.keys(rec.kopf)){
+    if(!(k in K))continue;const v=K[k];
+    rec.kopf[k]=Array.isArray(rec.kopf[k])?(Array.isArray(v)?v.map(String):[]):typeof rec.kopf[k]==='boolean'?!!v:String(v==null?'':v);
+  }
+  proben.forEach((p,i)=>{const w=rec.mp[i].w,a=p.asbestKit;
+    w.probenNr=String(p._nr||'');w.foto=a.foto||'';w.raum=p.z2||'';w.bauteil=p.z3||'';w.bindung=ASBEST_BINDUNG_VORSCHLAEGE.includes(p.z4)?p.z4:'';
+    w.zustand=String(p.zustand||'').split(',').map(t=>t.trim()).filter(Boolean);w.analog=a.analog||'';
+    w.anmerkung=[a.stufe?'Trefferwahrscheinlichkeit '+a.stufe+' %':'',a.ep?a.ep+' Einzelproben je Einheit, Mischprobe '+a.mp+'/'+a.von:'',a.bem].filter(Boolean).join(' · ');});
+  rec.asbestKit={datei:String(d.id),erstellt:String(d.erstellt||''),app:String(d.app||''),objekt:String(K.objekt||'')};
+  if(vorh>=0){rec.id=feldprotokolle[vorh].id;rec.aenderungen=(feldprotokolle[vorh].aenderungen||[]);feldprotokolle[vorh]=rec;}else feldprotokolle.push(rec);
+  return formularId;
+}
+/* Dialog */
+let asbestKitAktuell=null;
+function asbestKitWaehlen(){const f=document.getElementById('import-asbestkit-file');if(f){f.value='';f.click();}}
+async function asbestKitDatei(ev){
+  const file=ev&&ev.target&&ev.target.files&&ev.target.files[0];if(!file)return;
+  let text='';try{text=await file.text();}catch(e){flash('Datei konnte nicht gelesen werden');return;}
+  asbestKitOeffnen(text,file.name);
+}
+function asbestKitOeffnen(text,dateiname){
+  const dlg=document.getElementById('lk-dlg-asbestkit'),$=id=>document.getElementById(id),F=$('lk-ak-fehler');
+  F.hidden=true;$('lk-ak-ok').disabled=false;
+  let d;try{d=asbestKitLesen(text);}catch(e){asbestKitAktuell=null;$('lk-ak-info').textContent=dateiname||'';$('lk-ak-liste').innerHTML='';F.textContent=e.message;F.hidden=false;$('lk-ak-ok').disabled=true;dlg.showModal();return;}
+  asbestKitAktuell=d;
+  const K=d.kopf,lk=(document.getElementById('proj-nr')?.value||'').trim(),mp=d.einheiten.reduce((s,e)=>s+(Math.floor(Number(e.mischproben))||1),0);
+  const schon=asbestProben.filter(p=>p.asbestKit&&p.asbestKit.datei===String(d.id)).length;
+  $('lk-ak-info').innerHTML='<b>'+esc(K.projektNr)+(K.objekt?' '+esc(K.objekt):'')+'</b> · Probenahme '+esc(K.datum||'–')+(K.probenehmer?' · '+esc(K.probenehmer):'')+'<br>'
+    +d.einheiten.length+' Einheit'+(d.einheiten.length===1?'':'en')+' → <b>'+mp+' Asbestprobe'+(mp===1?'':'n')+'</b> (je Mischprobe eine) und ein Feldprotokoll „Materialprobe Asbest“.'
+    +(schon?'<br>Diese Datei wurde schon einmal übernommen ('+schon+' Proben): Proben ohne Etikett werden ersetzt, Proben mit Etikett bleiben unverändert.':'');
+  let h='<table class="lk-ak-tab"><thead><tr><th>Einheit</th><th>Proben</th><th>Matrix</th></tr></thead><tbody>';
+  d.einheiten.forEach(e=>{const vor=asbestKitMatrixVorschlag((e.bauteil||'')+' '+(e.raum||''));
+    h+='<tr><td><span class="t">'+esc(e.bauteil||'Asbest-Einheit')+'</span>'+(e.raum?'<br><span class="m">'+esc(e.raum)+'</span>':'')+'</td><td>'+(Math.floor(Number(e.mischproben))||1)+(e.stufe?'<br><span class="m">'+esc(e.stufe)+' %</span>':'')+'</td>'
+      +'<td><select data-ak-einheit="'+esc(e.id)+'">'+asbestMatrixOptionen(vor)+'</select></td></tr>';});
+  $('lk-ak-liste').innerHTML=h+'</tbody></table>';
+  if(lk&&lk!==String(K.projektNr).trim()){F.textContent='Die Datei gehört zu Projekt '+K.projektNr+', geöffnet ist '+lk+'. Bitte das richtige Projekt öffnen.';F.hidden=false;$('lk-ak-ok').disabled=true;}
+  else if(lkVersionSperre){F.textContent='Nur ansehen – diese Projektdatei stammt von einer neueren LabelKit-Fassung.';F.hidden=false;$('lk-ak-ok').disabled=true;}
+  try{dlg.showModal();}catch(e){dlg.setAttribute('open','');}
+}
+function asbestKitBestaetigen(){
+  const d=asbestKitAktuell,F=document.getElementById('lk-ak-fehler');if(!d)return;
+  const matrix={};let fehlt=0;
+  document.querySelectorAll('#lk-ak-liste select[data-ak-einheit]').forEach(s=>{matrix[s.dataset.akEinheit]=s.value;if(!s.value)fehlt++;});
+  if(fehlt){F.textContent='Bitte für jede Einheit die Matrix wählen – sie setzt den Untersuchungsparameter.';F.hidden=false;return;}
+  // Schlüssel der Einheiten sind Zahlen in der Datei, Strings im Dialog
+  const m={};d.einheiten.forEach(e=>{m[e.id]=matrix[String(e.id)];});
+  const s=asbestKitUebernehmen(d,m);
+  if(s.fehler){F.textContent=s.fehler;F.hidden=false;return;}
+  document.getElementById('lk-dlg-asbestkit').close();asbestKitAktuell=null;
+  try{window.lkArtWaehlen&&window.lkArtWaehlen('asbest');}catch(x){}
+  if(typeof tabellenNeuZeichnen==='function')tabellenNeuZeichnen();if(typeof lkNachZeichnen==='function')lkNachZeichnen();
+  const t=[];if(s.neu)t.push(s.neu+' neu');if(s.ersetzt)t.push(s.ersetzt+' aktualisiert');if(s.entfernt)t.push(s.entfernt+' entfernt');if(s.storniert)t.push(s.storniert+' storniert (Nummer bleibt vergeben)');
+  if(s.festGeblieben)t.push(s.festGeblieben+' mit Etikett unverändert');if(s.festUeber)t.push(s.festUeber+' mit Etikett nicht mehr in der Datei – bei Bedarf stornieren');
+  flash('Aus AsbestKit: '+(t.join(' · ')||'nichts geändert')+' · Feldprotokoll '+s.formularId+' ✓');
+}
+/** Word-Protokoll „Probenahmeprotokoll Asbest“ je übernommener AsbestKit-Datei (beim „Laborauftrag speichern“). nur: Liste der Proben, die hinausgehen. */
+function asbestKitProtokollDateien(nur){
+  const raus=new Set(nur||aktiv(asbestProben)),dateien=[];
+  feldprotokolle.filter(r=>r&&r.typ==='asbestmat'&&r.asbestKit).forEach(rec=>{
+    const proben=asbestProben.filter(p=>!istStorniert(p)&&p.asbestKit&&p.asbestKit.datei===rec.asbestKit.datei);
+    if(!proben.some(p=>raus.has(p)))return;
+    dateien.push(asbestKitProtokollRtf(rec,proben));
+  });
+  return dateien;
+}
+function asbestKitProtokollRtf(rec,proben){
+  const re=s=>String(s==null?'':s).replace(/\\/g,'\\\\').replace(/\{/g,'\\{').replace(/\}/g,'\\}').replace(/\r?\n/g,'\\line ').replace(/[^\x00-\x7E]/g,c=>'\\u'+c.charCodeAt(0)+'?');
+  const cb='\\clbrdrt\\brdrs\\brdrw10\\clbrdrl\\brdrs\\brdrw10\\clbrdrb\\brdrs\\brdrw10\\clbrdrr\\brdrs\\brdrw10',grau='\\clcbpat4';
+  const zeile=(zellen,breiten,fett)=>{let s='\\trowd\\trgaph80\\trleft0\\trkeep\n',x=0;breiten.forEach((b,i)=>{x+=b;s+=(fett&&fett[i]?grau:'')+cb+'\\cellx'+x+'\n';});
+    zellen.forEach((z,i)=>{s+='\\pard\\plain\\intbl\\ql\\f0\\fs18'+(fett&&fett[i]?'\\b':'')+' '+re(z||' ')+'\\cell ';});return s+'\\row\n';};
+  const paar=(l1,v1,l2,v2)=>l2==null?zeile([l1,v1],[2300,7339],[1,0]):zeile([l1,v1,l2,v2],[2300,2370,2300,2669],[1,0,1,0]);
+  const liste=v=>Array.isArray(v)?v.join(', '):(v===true?'ja':v===false?'nein':String(v||''));
+  const K=rec.kopf,nr=K.projektNr||(document.getElementById('proj-nr')?.value||'').trim();
+  let b='{\\rtf1\\ansi\\ansicpg1252\\deff0\\deflang1031\n{\\fonttbl{\\f0\\fswiss\\fcharset0 Arial;}}\n{\\colortbl;\\red0\\green0\\blue0;\\red255\\green255\\blue255;\\red31\\green78\\blue121;\\red230\\green236\\blue244;}\n';
+  b+='\\paperw11907\\paperh16840\\margl1134\\margr1134\\margt1134\\margb1134\\widowctrl\n\\f0\\fs20\n';
+  b+='\\pard\\plain\\sa0\\ql\\f0\\b\\fs24\\cf3 '+re(PN98_BRIEFKOPF.zeile1)+'\\par\n';
+  b+='\\pard\\plain\\sa60\\ql\\f0\\fs18\\cf3 '+re(PN98_BRIEFKOPF.zeile2+' · '+PN98_BRIEFKOPF.zeile3)+'\\par\n';
+  b+='\\pard\\plain\\sb120\\sa20\\qc\\f0\\b\\fs26 '+re('Probenahmeprotokoll Asbest (Materialproben)')+'\\par\n';
+  b+='\\pard\\plain\\sa120\\qc\\f0\\fs16 '+re('Feldprotokoll '+rec.formularId+' · erfasst in AsbestKit'+(rec.asbestKit.erstellt?' am '+new Date(rec.asbestKit.erstellt).toLocaleDateString('de-DE'):'')+' · Probenzahl nach GVSS-Expertenempfehlung (VDI 6202 Blatt 3)')+'\\par\n';
+  b+='\\pard\\plain\\f0\\fs20\n';
+  b+=paar('Projekt-Nr.:',nr,'Datum:',K.datum);
+  b+=paar('Objekt:',K.objekt);b+=paar('Auftraggeber:',K.auftraggeber);
+  b+=paar('Probenehmer:',K.probenehmer,'Labor:',K.labor);
+  b+=paar('Anlass:',[liste(K.anlass),K.anlassSonstiges].filter(Boolean).join(', '));
+  b+=paar('Baujahr ca.:',K.baujahrUnbekannt?'unbekannt':K.baujahr);
+  b+=paar('Schutz:',liste(K.schutz));b+=paar('Entnahme:',[liste(K.entnahme),K.entnahmeSonstiges].filter(Boolean).join(', '));
+  b+=paar('Verpackung:',liste(K.verpackung),'Versiegelt / gekennzeichnet:',K.versiegelt?'ja':'nein');
+  b+=paar('Lage der Entnahmestellen:',liste(K.lage));
+  b+='\\pard\\plain\\sb200\\sa80\\f0\\b\\fs20\\cf3 '+re('Proben')+'\\par\n';
+  const br=[650,1500,2300,1150,1900,2139];
+  b+=zeile(['Probe','Raum / Ort','Bauteil / Material','Bindung','Zustand','Matrix / Probenzahl'],br,[1,1,1,1,1,1]);
+  proben.forEach(p=>{const a=p.asbestKit||{};
+    b+=zeile(['P'+(p._nr||''),p.z2,p.z3,p.z4,p.zustand,[ASBEST_MATRIX_KURZ[p.matrix]||p.matrix,a.stufe?a.stufe+' % · '+(a.ep||'?')+' EP → MP '+a.mp+'/'+a.von:''].filter(Boolean).join('\n')],br);
+    const zus=[a.foto?'Foto '+a.foto:'',a.analog?'Gleiches Material auch in: '+a.analog:'',a.bem].filter(Boolean).join(' · ');
+    if(zus)b+=zeile(['',zus],[650,8989]);
+  });
+  b+='\\pard\\plain\\sb120\\f0\\fs16 '+re('EP = Einzelproben je Einheit, MP = Mischprobe (aus höchstens 5 Einzelproben derselben Einheit). Je Mischprobe eine Laborprobe.')+'\\par\n';
+  b+='\\pard\\plain\\sb480\\f0\\fs20\n'+zeile(['Ort / Datum: '+[K.objekt,K.datum].filter(Boolean).join(', '),'Unterschrift Probenehmer: '+(K.probenehmer||'')],[4820,4819])+'}';
+  const d2=new Date().toLocaleDateString('de-DE').replace(/\./g,'-');
+  return {name:safeFilename(nr)+'_Probenahmeprotokoll_Asbest_'+safeFilename(String(rec.formularId||''))+'_'+d2+'.rtf',content:b,type:'application/rtf'};
+}
 function removeAsbest(i){if(loeschenWirdStorno(asbestProben[i])){stornoOeffnen('asbest',i);return;}undoSnapshot();asbestProben.splice(i,1);renummerieren();renderAsbestTable();markUnsaved();}
 function dupAsbest(i){
   const src=asbestProben[i];if(!src)return;
@@ -8734,10 +8929,10 @@ function initApp(){
   leerStandMerken();   // 5.6.1: leerer Start ohne Projekt = „Noch nichts erfasst“, keine Warnung beim Schließen
   updateProjektStatus();
   document.addEventListener('input',e=>{
-    if(e.target?.closest?.('input:not([type="file"]), textarea, select')&&!e.target.closest('#lk-dlg-lager')) markUnsaved();   // 5.6.3: Eingaben im Lager-Dialog sind erst mit „übernehmen“ Projektdaten (das speichert ohnehin)
+    if(e.target?.closest?.('input:not([type="file"]), textarea, select')&&!e.target.closest('#lk-dlg-lager,#lk-dlg-asbestkit')) markUnsaved();   // 5.6.3: Eingaben im Lager-Dialog sind erst mit „übernehmen“ Projektdaten (das speichert ohnehin)
   });
   document.addEventListener('change',e=>{
-    if(e.target?.closest?.('input:not([type="file"]), textarea, select')&&!e.target.closest('#lk-dlg-lager')) markUnsaved();   // 5.6.3: Eingaben im Lager-Dialog sind erst mit „übernehmen“ Projektdaten (das speichert ohnehin)
+    if(e.target?.closest?.('input:not([type="file"]), textarea, select')&&!e.target.closest('#lk-dlg-lager,#lk-dlg-asbestkit')) markUnsaved();   // 5.6.3: Eingaben im Lager-Dialog sind erst mit „übernehmen“ Projektdaten (das speichert ohnehin)
   });
   window.addEventListener('beforeunload',e=>{
     if(!projektStatus.dirty||nichtsZuSichern())return;
@@ -10821,6 +11016,7 @@ async function alleUebergabenSpeichernMitWord(options){
   if(!nur&&pn98Proben.length){
     files.push(buildPn98RtfFile());
   }
+  if(!nur&&asAktiv.length&&typeof asbestKitProtokollDateien==='function')asbestKitProtokollDateien(asAktiv).forEach(f=>files.push(f));   // 5.9.0: Probenahmeprotokoll Asbest aus AsbestKit
   const projDaten=buildProjektSaveData();
   files.push({name:projDaten.filename, download:projDaten.downloadName, content:projDaten.content, type:'application/json'});
 
