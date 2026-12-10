@@ -1023,6 +1023,16 @@ body .pj-warning{top:var(--lk-kopf)}
 .lk-link{background:none;border:0;padding:0;font:inherit;color:var(--sp-app-dunkel);text-decoration:underline;cursor:pointer}
 .lk-schalter{display:inline-flex;align-items:center;gap:8px;font-weight:600;cursor:pointer}
 .lk-schalter input{width:18px;height:18px;accent-color:var(--sp-app-dunkel)}
+.lk-schalter:has(input:disabled){opacity:.55;cursor:default}
+/* 5.10.0 Nur neue Etiketten / Startfeld auf dem Bogen */
+.lk-etw-nrs{font-weight:400;color:var(--sp-muted)}
+.lk-etw-satz{color:var(--sp-muted)}
+.lk-bogenfelder{display:inline-grid;grid-template-columns:repeat(2,20px);gap:2px;padding:3px;border:1px solid var(--sp-line);border-radius:4px;background:#fff;vertical-align:middle}
+.lk-bf{width:20px;height:8px;padding:0;border:1px solid #9aa3b2;border-radius:2px;background:#fff;cursor:pointer}
+.lk-bf:hover{border-color:var(--sp-app-dunkel)}
+.lk-bf.lk-bf-weg{background:repeating-linear-gradient(45deg,#d5d8de,#d5d8de 2px,#fff 2px,#fff 4px);border-color:#b8bec9}
+.lk-bf.lk-bf-start{background:var(--sp-app-dunkel);border-color:var(--sp-app-dunkel)}
+.lk-bf:focus-visible{outline:2px solid var(--sp-app-dunkel);outline-offset:1px}
 .lk-sonst-zeile{margin-bottom:10px}
 .lk-sonst-bk{color:var(--sp-muted)}
 /* Tabelle: großer Text, Kopf bleibt beim Scrollen stehen (die Tabelle scrollt in ihrer Karte) */
@@ -2417,6 +2427,15 @@ td.col-del .btn-ghost:disabled{text-decoration:none}
     </div>
     <div style="overflow-y:auto;padding:20px 28px;flex:1">
     <div style="display:flex;flex-direction:column;gap:16px">
+      <div style="border-left:3px solid #5469b8;padding-left:14px">
+        <div style="font-family:var(--mono);font-size:11px;color:#5469b8;margin-bottom:4px">v5.10.0 · 10.12.2026</div>
+        <div style="font-weight:600;font-size:13px;margin-bottom:6px">Nur neue Etiketten drucken – auch auf einem angebrochenen Bogen</div>
+        <ul style="font-size:12px;color:var(--text-muted);line-height:1.8;padding-left:16px">
+          <li>LabelKit merkt sich, welche Etiketten schon gedruckt sind. Kommen Proben dazu, steht in Schritt ② „Welche Etiketten? Nur neue / Alle“ – vorgewählt sind die neuen. Die Seitenauswahl im Druckdialog braucht es dafür nicht mehr.</li>
+          <li>Beim Bogen A4: „Beginnen bei Feld …“. LabelKit schlägt das Feld nach dem letzten Druck vor; den angebrochenen Bogen wieder einlegen, die ersten Felder bleiben leer. „Neuer Bogen“ fängt oben links an.</li>
+          <li>„Alle“ druckt wie bisher alle Etiketten, z. B. zum Nachdrucken. Projekte von vorher: Etiketten gelten als gedruckt, wenn ihre Nummer beim Etikettendruck fest wurde.</li>
+        </ul>
+      </div>
       <div style="border-left:3px solid #5469b8;padding-left:14px">
         <div style="font-family:var(--mono);font-size:11px;color:#5469b8;margin-bottom:4px">v5.8.0 · 07.12.2026</div>
         <div style="font-weight:600;font-size:13px;margin-bottom:6px">Etiketten auf die Rolle vom Handy: PDF 50 × 30 mm zum Teilen</div>
@@ -3832,7 +3851,7 @@ td.col-del .btn-ghost:disabled{text-decoration:none}
 <div id="flash" style="display:none" class="flash"></div>
 
 <script>
-const APP_VERSION='5.9.0';
+const APP_VERSION='5.10.0';
 // Titel und Versionsknopf folgen immer APP_VERSION (vorher von Hand gepflegt und dabei zweimal vergessen)
 document.title='LabelKit v'+APP_VERSION;
 document.querySelectorAll('button[title="Version und Änderungen anzeigen"]').forEach(b=>{b.textContent='v'+APP_VERSION;});
@@ -4363,6 +4382,54 @@ function inSicht(p,s){
 }
 /** Etiketten, Eurofins-Kopie, Excel, Drucken, Auftragsübersicht, Projektprüfung: aktive Proben der gewählten Ansicht. */
 function auswahl(liste){const s=sicht();return (liste||[]).filter(p=>inSicht(p,s));}
+
+/* ---------- Nur neue Etiketten (5.10.0) ----------
+   Gedruckt = das Etikett hat LabelKit schon verlassen (Druckfenster, „Als PDF“, Etiketten-PDF/-Datei). Gemerkt in der festen
+   Nummer: p.nrFest.etikett (Zeitpunkt). Projekte von vor 5.10.0: gedruckt, wenn die Nummer beim Etikettendruck fest wurde
+   (Anlass „Etiketten…“). Ohne gedruckte Etiketten ist alles wie in 5.9.0. */
+let lkEtikettWahl=null;          // 'neu' | 'alle' – null = Vorwahl (nur neue, sobald es gedruckte und neue gibt)
+function etikettGedruckt(p){return !!(p&&p.nrFest&&(p.nrFest.etikett||/^Etiketten/.test(String(p.nrFest.anlass||''))));}
+function etikettZahlen(){
+  let alle=0,neu=0;const nrs=[];
+  for(const l of [proben,chloridProben,asbestProben,sonstigeProben])for(const p of auswahl(l)){alle++;if(!etikettGedruckt(p)){neu++;nrs.push(p._nr);}}
+  return {alle,neu,gedruckt:alle-neu,nrs};
+}
+/** 'neu' nur, wenn es schon gedruckte und noch neue Etiketten gibt – sonst 'alle' (wie bis 5.9.0). */
+function etikettWahl(z){z=z||etikettZahlen();return z.gedruckt&&z.neu&&lkEtikettWahl!=='alle'?'neu':'alle';}
+/** Etiketten, Vorschau, Drucken, „Als PDF“: Proben der Ansicht – bei „Nur neue“ ohne die schon gedruckten. */
+function etikettAuswahl(liste){const a=auswahl(liste);return etikettWahl()==='neu'?a.filter(p=>!etikettGedruckt(p)):a;}
+/** Nach dem Druck: alle Proben der Listen gelten als gedruckt (die Nummer ist dann schon fest). Die Wahl geht auf die Vorwahl zurück. */
+function etikettenGedrucktMerken(listen){
+  const am=new Date().toISOString();let n=0;
+  (listen||[]).forEach(l=>(l||[]).forEach(p=>{if(p&&p.nrFest&&!istStorniert(p)&&!etikettGedruckt(p)){p.nrFest.etikett=am;n++;}}));
+  lkEtikettWahl=null;
+  if(n&&typeof undoStack!=='undefined')undoStack=[];   // wie nummernFestlegen: ein älterer Stand würde „gedruckt“ wieder löschen
+  if(n&&typeof markUnsaved==='function')markUnsaved();
+  if(typeof window!=='undefined'&&typeof window.lkNachZeichnen==='function')window.lkNachZeichnen();   // Schritt ②: Vorschau und Zähler neu
+  return n;
+}
+/* Startfeld auf dem Bogen A4 (12 Felder, 2 Spalten × 6 Zeilen, zeilenweise gezählt): je PC im Browser – der angebrochene
+   Bogen liegt am Drucker, nicht im Projekt. Nach jedem Bogen-Druck steht hier das nächste freie Feld (1 = neuer Bogen). */
+const BOGEN_FELD_KEY='lk-bogen-feld',BOGEN_PER=12;
+function bogenStartFeld(){try{const n=parseInt(localStorage.getItem(BOGEN_FELD_KEY),10);return n>=1&&n<=BOGEN_PER?n:1;}catch(e){return 1;}}
+function bogenStartSetzen(n){n=parseInt(n,10);try{if(n>1&&n<=BOGEN_PER)localStorage.setItem(BOGEN_FELD_KEY,String(n));else localStorage.removeItem(BOGEN_FELD_KEY);}catch(e){}}
+let bogenLetzterDruck=null;
+/** Seiten für den Bogen-Druck aus den gezeichneten Etiketten (ids der Ausgaben) – die ersten Felder bleiben ab dem Startfeld leer. */
+function bogenSeitenHtml(ids){
+  const items=[],leer='<div class="etikett-item empty-etikett"></div>';
+  for(const id of ids){const out=document.getElementById(id);if(!out)continue;out.querySelectorAll('.etikett-item').forEach(el=>{if(!el.classList.contains('empty-etikett'))items.push(el.outerHTML);});}
+  bogenLetzterDruck=null;
+  if(!items.length)return '';
+  const start=bogenStartFeld(),alle=[...Array(start-1).fill(leer),...items],seiten=[];
+  for(let i=0;i<alle.length;i+=BOGEN_PER){const s=alle.slice(i,i+BOGEN_PER);while(s.length<BOGEN_PER)s.push(leer);seiten.push('<div class="etikett-page"><div class="etikett-grid">'+s.join('')+'</div></div>');}
+  bogenLetzterDruck={start,n:items.length};
+  return seiten.join('');
+}
+/** Nach einem Bogen-Druck: nächstes freies Feld merken (voll aufgegangen → neuer Bogen). */
+function bogenNachDruck(){
+  const d=bogenLetzterDruck;bogenLetzterDruck=null;if(!d)return;
+  bogenStartSetzen((d.start-1+d.n)%BOGEN_PER+1);
+}
 function sichtName(id,o){
   if(id==='alle')return 'alle Proben';
   if(id==='neu')return 'neue Proben';
@@ -4504,7 +4571,7 @@ async function nachauftragZuruecknehmen(id){
   weitereAuftraege=weitereAuftraege.filter(a=>a!==e);
   auftragZaehler=Math.max(Number(auftragZaehler)||0,k);   // sinkt nie
   if(typeof undoStack!=='undefined')undoStack=[];
-  lkSichtWahl=null;alleBestaetigt=false;
+  lkSichtWahl=null;lkEtikettWahl=null;alleBestaetigt=false;
   markUnsaved();tabellenNeuZeichnen();if(typeof lkNachZeichnen==='function')lkNachZeichnen();
   flash('Auftrag '+k+' zurückgenommen – '+nrListeText(nrs)+(nrs.length===1?' ist wieder eine neue Probe':' sind wieder neue Proben'));
   return true;
@@ -4540,7 +4607,7 @@ function auftraegeAnwenden(data){
   for(const k of Object.keys(data))if(!PROJEKT_FELDER.has(k))projektUnbekannt[k]=data[k];
   const v=String(data.version||'');
   lkVersionSperre=v&&versionVergleich(v,APP_VERSION)>0?'Diese Projektdatei stammt von LabelKit '+v+' – neuer als dieses Fenster ('+APP_VERSION+'). Nur ansehen: LabelKit speichert und übergibt hier nichts, damit nichts von der neueren Fassung verloren geht. Bitte die Seite neu laden (Strg+F5).':'';
-  auftragVorschlag=null;lkSichtWahl=null;alleBestaetigt=false;auftragRueckfrageGezeigt=false;auftragBestandAus=false;
+  auftragVorschlag=null;lkSichtWahl=null;lkEtikettWahl=null;alleBestaetigt=false;auftragRueckfrageGezeigt=false;auftragBestandAus=false;
   auftraegeDieseSitzung=new Set();auftragNochmalBestaetigt=new Set();vermutlichBestaetigt=new WeakSet();
   // Laborübergabe-Dateien bleiben (gelesen beim Öffnen des Projekts – auch nach „Wiederherstellen“ oder „Projektdatei laden“ dieselben)
   auftragBefund={dateien:auftragBefund&&auftragBefund.dateien||[],festBeimLaden:[]};
@@ -4621,7 +4688,7 @@ function nachauftragNachAbschluss(){
 function auftragVorschlagUebernehmen(auftraege){
   auftragVorschlag=(auftraege||[]).filter(a=>a&&a.proben&&a.proben.length).map(a=>({...a,proben:a.proben.map(Number)}));
   if(!auftragVorschlag.length)auftragVorschlag=null;
-  lkSichtWahl=null;alleBestaetigt=false;
+  lkSichtWahl=null;lkEtikettWahl=null;alleBestaetigt=false;
   tabellenNeuZeichnen();if(typeof lkNachZeichnen==='function')lkNachZeichnen();
 }
 
@@ -5227,7 +5294,7 @@ function deleteVorlage(idx){
 }
 
 function renderEtiketten(){
-  const pakAktiv=auswahl(proben); // stornierte Proben nie, nur die gewählten (5.5.0: „Welche Proben?“)
+  const pakAktiv=etikettAuswahl(proben); // stornierte Proben nie, nur die gewählten (5.5.0: „Welche Proben?“), 5.10.0: ggf. nur neue
   const out=document.getElementById('etiketten-output');
   if(!pakAktiv.length){out.innerHTML='<div class="empty-state"><div class="icon-big"></div><div>Keine Proben erfasst.</div></div>';return}
   const PER=12;const pages=[];
@@ -5259,8 +5326,8 @@ function renderEtiketten(){
 function drucken(){
   if(druckZiel()==='rolle'){rolleDrucken(['pak']);return;}   // 5.7.0: Rolle 50×30 – sonst unverändert Bogen A4
   renderEtiketten();
-  const html=document.getElementById('etiketten-output').innerHTML;
-  if(!html||html.includes('empty-state')){alert('Keine Proben vorhanden.');return}
+  const html=bogenSeitenHtml(['etiketten-output']);   // 5.10.0: ab dem Startfeld
+  if(!html){alert('Keine Proben vorhanden.');return}
   const win=window.open('','_blank','width=900,height=700');if(!win){alert('Popup wurde blockiert \u2013 bitte Popups f\u00fcr diese Seite erlauben.');return}
   win.document.write(`<!DOCTYPE html><html lang="de"><head><meta charset="UTF-8"><title>Etiketten</title>
 <style>
@@ -5286,7 +5353,7 @@ function drucken(){
 </style></head><body>${html}
 <script>window.onload=function(){setTimeout(function(){window.print()},400)};<\/script></body></html>`);
   win.document.close();
-  const festNeu=nummernFestlegen([auswahl(proben)],'Etiketten');if(festNeu)flash('Etiketten geöffnet'+festHinweisText(festNeu));
+  const festNeu=nummernFestlegen([auswahl(proben)],'Etiketten');etikettenGedrucktMerken([auswahl(proben)]);bogenNachDruck();if(festNeu)flash('Etiketten geöffnet'+festHinweisText(festNeu));
 }
 
 // ── ALLE ETIKETTEN GEBÜNDELT (v4.6.0) ─────────────────
@@ -5299,25 +5366,9 @@ function druckenAlleEtiketten(){
   renderChloridEtiketten();
   renderAsbestEtiketten();
   renderSonstigeEtiketten();
-  // Echte (nicht-leere) Etikett-Items in Reiter-Reihenfolge einsammeln
-  const ids=['etiketten-output','chlorid-etiketten-output','asbest-etiketten-output','sonstige-etiketten-output'];
-  const items=[];
-  ids.forEach(id=>{
-    const out=document.getElementById(id);
-    if(!out) return;
-    out.querySelectorAll('.etikett-item').forEach(el=>{
-      if(!el.classList.contains('empty-etikett')) items.push(el.outerHTML);
-    });
-  });
-  if(!items.length){alert('Keine Proben vorhanden.');return}
-  // In 12er-Seiten gruppieren (2 Spalten x 6 Zeilen), letzte Seite auffüllen
-  const PER=12;const pagesHtml=[];
-  for(let i=0;i<items.length;i+=PER){
-    const page=items.slice(i,i+PER);
-    while(page.length<PER)page.push('<div class="etikett-item empty-etikett"></div>');
-    pagesHtml.push('<div class="etikett-page"><div class="etikett-grid">'+page.join('')+'</div></div>');
-  }
-  const html=pagesHtml.join('');
+  // Echte (nicht-leere) Etikett-Items in Reiter-Reihenfolge, in 12er-Seiten (2 Spalten x 6 Zeilen) – 5.10.0: ab dem Startfeld
+  const html=bogenSeitenHtml(['etiketten-output','chlorid-etiketten-output','asbest-etiketten-output','sonstige-etiketten-output']);
+  if(!html){alert('Keine Proben vorhanden.');return}
   const win=window.open('','_blank','width=900,height=700');if(!win){alert('Popup wurde blockiert \u2013 bitte Popups f\u00fcr diese Seite erlauben.');return}
   win.document.write(`<!DOCTYPE html><html lang="de"><head><meta charset="UTF-8"><title>Alle Etiketten</title>
 <style>
@@ -5343,14 +5394,14 @@ function druckenAlleEtiketten(){
 </style></head><body>${html}
 <script>window.onload=function(){setTimeout(function(){window.print()},400)};<\/script></body></html>`);
   win.document.close();
-  const festNeu=nummernFestlegen([proben,chloridProben,asbestProben,sonstigeProben].map(auswahl),'Etiketten');if(festNeu)flash('Etiketten geöffnet'+festHinweisText(festNeu));
+  const festNeu=nummernFestlegen([proben,chloridProben,asbestProben,sonstigeProben].map(auswahl),'Etiketten');etikettenGedrucktMerken([proben,chloridProben,asbestProben,sonstigeProben].map(auswahl));bogenNachDruck();if(festNeu)flash('Etiketten geöffnet'+festHinweisText(festNeu));
 }
 
 function exportPDF(){
   if(druckZiel()==='rolle'){rollePdf(['pak']);return;}   // 5.7.0
   renderEtiketten();
-  const etikettHtml=document.getElementById('etiketten-output').innerHTML;
-  if(!etikettHtml||etikettHtml.includes('empty-state')){alert('Keine Proben vorhanden.');return}
+  const etikettHtml=bogenSeitenHtml(['etiketten-output']);   // 5.10.0: ab dem Startfeld
+  if(!etikettHtml){alert('Keine Proben vorhanden.');return}
   const nr=document.getElementById('proj-nr').value.trim()||'Etiketten';
   const css=`
 
@@ -5386,7 +5437,7 @@ body{background:white;font-family:'DM Sans',sans-serif}
   const win=window.open(url,'_blank');
   if(!win){alert('Popup wurde blockiert – bitte Popups für diese Seite erlauben.');return}
   flash('Seite geöffnet – Strg+P zum Drucken mit Bypass-Einstellung ✓');
-  const festNeu=nummernFestlegen([auswahl(proben)],'Etiketten-PDF');if(festNeu)flash('Etiketten-Seite geöffnet'+festHinweisText(festNeu));
+  const festNeu=nummernFestlegen([auswahl(proben)],'Etiketten-PDF');etikettenGedrucktMerken([auswahl(proben)]);bogenNachDruck();if(festNeu)flash('Etiketten-Seite geöffnet'+festHinweisText(festNeu));
 }
 
 // ── ETIKETTEN AUF DER ROLLE (5.7.0) ──────────────────
@@ -5459,12 +5510,12 @@ function rolleProjekt(art){
   return {nr,name};
 }
 // Gewählte, nicht stornierte Proben der Arten – in der Reihenfolge von „Alle Etiketten drucken“ (PAK, Chlorid, Asbest, Sonstige).
-function rolleAuswahl(arten){
+function rolleAuswahl(arten,nur){   // nur: Set der Proben (Stand nach dem Festlegen – genau dieselben Proben wie vorher, „Nur neue“ gilt dann nicht noch einmal)
   renummerieren();
   const listen={pak:proben,chlorid:chloridProben,asbest:asbestProben,sonstige:sonstigeProben};
   const bohrmehl=!!(document.getElementById('svb-bohrmehl')?.checked);
   const liste=[];
-  for(const art of arten){const projekt=rolleProjekt(art);for(const p of auswahl(listen[art]))liste.push({art,p,projekt,e:rolleEtikett(art,p,bohrmehl)});}
+  for(const art of arten){const projekt=rolleProjekt(art);for(const p of (nur?auswahl(listen[art]).filter(q=>nur.has(q)):etikettAuswahl(listen[art])))liste.push({art,p,projekt,e:rolleEtikett(art,p,bohrmehl)});}
   return liste;
 }
 function rolleFestListen(liste){return ROLLE_ARTEN.map(a=>liste.filter(x=>x.art===a).map(x=>x.p));}
@@ -5546,7 +5597,7 @@ function rolleDrucken(arten){
   const win=window.open('','_blank','width=520,height=700');if(!win){alert('Popup wurde blockiert – bitte Popups für diese Seite erlauben.');return}
   win.document.write(html);
   win.document.close();
-  const festNeu=nummernFestlegen(rolleFestListen(liste),'Etiketten');if(festNeu)flash('Etiketten geöffnet'+festHinweisText(festNeu));
+  const festNeu=nummernFestlegen(rolleFestListen(liste),'Etiketten');etikettenGedrucktMerken(rolleFestListen(liste));if(festNeu)flash('Etiketten geöffnet'+festHinweisText(festNeu));
 }
 // „Als PDF“ bei Rolle: Seite mit Hinweisstreifen, gedruckt bzw. als PDF gespeichert wird über Strg+P (wie beim Bogen).
 function rollePdf(arten){
@@ -5557,7 +5608,7 @@ function rollePdf(arten){
   const win=window.open(URL.createObjectURL(blob),'_blank');
   if(!win){alert('Popup wurde blockiert – bitte Popups für diese Seite erlauben.');return}
   flash('Seite geöffnet – Strg+P → „Als PDF speichern“, dann die PDF drucken: Papierformat „50 x 30mm“ · Querformat ✓');
-  const festNeu=nummernFestlegen(rolleFestListen(liste),'Etiketten-PDF');if(festNeu)flash('Etiketten-Seite geöffnet'+festHinweisText(festNeu));
+  const festNeu=nummernFestlegen(rolleFestListen(liste),'Etiketten-PDF');etikettenGedrucktMerken(rolleFestListen(liste));if(festNeu)flash('Etiketten-Seite geöffnet'+festHinweisText(festNeu));
 }
 function rolleDateiname(nr,jetzt){
   return safeFilename(nr)+'_Etiketten_Rolle_'+jetzt.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'})+'.html';
@@ -5594,7 +5645,7 @@ async function rolleDateiSpeichern(){
     const a=document.createElement('a');a.href=URL.createObjectURL(d.blob);a.download=name;document.body.appendChild(a);a.click();a.remove();
     wie='heruntergeladen';
   }
-  const festNeu=nummernFestlegen(rolleFestListen(d.liste),'Etiketten');
+  const festNeu=nummernFestlegen(rolleFestListen(d.liste),'Etiketten');etikettenGedrucktMerken(rolleFestListen(d.liste));
   if(d.liste.some((x,i)=>`Probe ${probeNr(x.p)}`!==d.texte[i])){alert('Die Probennummern haben sich beim Festlegen geändert – bitte die Etiketten-Datei neu speichern.');return false;}
   flash('Etiketten-Datei '+wie+' ('+d.liste.length+(d.liste.length===1?' Etikett':' Etiketten')+')'+festHinweisText(festNeu));
   return true;
@@ -5750,7 +5801,8 @@ function rolleEtikettenPdf(arten){
   try{d.open||d.showModal();}catch(e){d.setAttribute('open','');}
   rolleTeilenZaehler++;
   const festNeu=nummernFestlegen(rolleFestListen(liste),'Etiketten-PDF');
-  liste=rolleAuswahl(arten);   // Stand nach dem Festlegen – genau das steht in der PDF
+  const nurDiese=new Set(liste.map(x=>x.p));etikettenGedrucktMerken(rolleFestListen(liste));
+  liste=rolleAuswahl(arten,nurDiese);   // Stand nach dem Festlegen – genau das steht in der PDF (5.10.0: dieselben Proben, auch wenn „nur neue“ danach leer ist)
   if(festNeu)flash('Etiketten-PDF'+festHinweisText(festNeu));
   const name=rollePdfName(liste),n=liste.length,lauf=++rollePdfLauf;
   (async()=>{
@@ -6132,7 +6184,7 @@ function updateChloridStats(){
 
 // ── CHLORID ETIKETTEN ────────────────────────────────
 function renderChloridEtiketten(){
-  const clAktiv=auswahl(chloridProben); // stornierte Proben nie, nur die gewählten (5.5.0: „Welche Proben?“)
+  const clAktiv=etikettAuswahl(chloridProben); // stornierte Proben nie, nur die gewählten (5.5.0: „Welche Proben?“), 5.10.0: ggf. nur neue
   const out=document.getElementById('chlorid-etiketten-output');
   if(!clAktiv.length){out.innerHTML='<div class="empty-state"><div class="icon-big"></div><div>Keine Chlorid-Proben erfasst.</div></div>';return}
   const PER=12;const pages=[];
@@ -6164,8 +6216,8 @@ function renderChloridEtiketten(){
 function druckenChlorid(){
   if(druckZiel()==='rolle'){rolleDrucken(['chlorid']);return;}   // 5.7.0
   renderChloridEtiketten();
-  const html=document.getElementById('chlorid-etiketten-output').innerHTML;
-  if(!html||html.includes('empty-state')){alert('Keine Chlorid-Proben vorhanden.');return}
+  const html=bogenSeitenHtml(['chlorid-etiketten-output']);   // 5.10.0: ab dem Startfeld
+  if(!html){alert('Keine Chlorid-Proben vorhanden.');return}
   const win=window.open('','_blank','width=900,height=700');if(!win){alert('Popup wurde blockiert \u2013 bitte Popups f\u00fcr diese Seite erlauben.');return}
   win.document.write(`<!DOCTYPE html><html lang="de"><head><meta charset="UTF-8"><title>Chlorid Etiketten</title>
 <style>
@@ -6191,14 +6243,14 @@ function druckenChlorid(){
 </style></head><body>${html}
 <script>window.onload=function(){setTimeout(function(){window.print()},400)};<\/script></body></html>`);
   win.document.close();
-  const festNeu=nummernFestlegen([auswahl(chloridProben)],'Etiketten');if(festNeu)flash('Etiketten geöffnet'+festHinweisText(festNeu));
+  const festNeu=nummernFestlegen([auswahl(chloridProben)],'Etiketten');etikettenGedrucktMerken([auswahl(chloridProben)]);bogenNachDruck();if(festNeu)flash('Etiketten geöffnet'+festHinweisText(festNeu));
 }
 
 function exportChloridPDF(){
   if(druckZiel()==='rolle'){rollePdf(['chlorid']);return;}   // 5.7.0
   renderChloridEtiketten();
-  const etikettHtml=document.getElementById('chlorid-etiketten-output').innerHTML;
-  if(!etikettHtml||etikettHtml.includes('empty-state')){alert('Keine Chlorid-Proben vorhanden.');return}
+  const etikettHtml=bogenSeitenHtml(['chlorid-etiketten-output']);   // 5.10.0: ab dem Startfeld
+  if(!etikettHtml){alert('Keine Chlorid-Proben vorhanden.');return}
   const nr=document.getElementById('proj-nr').value.trim()||'Chlorid';
   const css=`
 *{box-sizing:border-box;margin:0;padding:0}body{background:white;font-family:'DM Sans',sans-serif}
@@ -6227,7 +6279,7 @@ function exportChloridPDF(){
   const url=URL.createObjectURL(blob);
   if(!window.open(url,'_blank')){alert('Popup wurde blockiert – bitte Popups für diese Seite erlauben.');return}
   flash('Chlorid PDF-Fenster geöffnet ✓');
-  const festNeu=nummernFestlegen([auswahl(chloridProben)],'Etiketten-PDF');if(festNeu)flash('Etiketten-Seite geöffnet'+festHinweisText(festNeu));
+  const festNeu=nummernFestlegen([auswahl(chloridProben)],'Etiketten-PDF');etikettenGedrucktMerken([auswahl(chloridProben)]);bogenNachDruck();if(festNeu)flash('Etiketten-Seite geöffnet'+festHinweisText(festNeu));
 }
 
 // ── CHLORID ÜBERGABE ─────────────────────────────────
@@ -6509,7 +6561,7 @@ function doImportSonstige(e){importProjektJSON(e)}
 
 // ── SONSTIGE ETIKETTEN ───────────────────────────────
 function renderSonstigeEtiketten(){
-  const soAktiv=auswahl(sonstigeProben); // stornierte Proben nie, nur die gewählten (5.5.0: „Welche Proben?“)
+  const soAktiv=etikettAuswahl(sonstigeProben); // stornierte Proben nie, nur die gewählten (5.5.0: „Welche Proben?“), 5.10.0: ggf. nur neue
   const out=document.getElementById('sonstige-etiketten-output');
   const bohrmehlAktiv=!!(document.getElementById('svb-bohrmehl')?.checked);
   if(!soAktiv.length){out.innerHTML='<div class="empty-state"><div class="icon-big"></div><div>Keine sonstigen Proben erfasst.</div></div>';return}
@@ -6550,8 +6602,8 @@ function renderSonstigeEtiketten(){
 function druckenSonstige(){
   if(druckZiel()==='rolle'){rolleDrucken(['sonstige']);return;}   // 5.7.0
   renderSonstigeEtiketten();
-  const html=document.getElementById('sonstige-etiketten-output').innerHTML;
-  if(!html||html.includes('empty-state')){alert('Keine sonstigen Proben vorhanden.');return}
+  const html=bogenSeitenHtml(['sonstige-etiketten-output']);   // 5.10.0: ab dem Startfeld
+  if(!html){alert('Keine sonstigen Proben vorhanden.');return}
   const win=window.open('','_blank','width=900,height=700');if(!win){alert('Popup wurde blockiert \u2013 bitte Popups f\u00fcr diese Seite erlauben.');return}
   win.document.write(`<!DOCTYPE html><html lang="de"><head><meta charset="UTF-8"><title>Sonstige Etiketten</title>
 <style>
@@ -6577,14 +6629,14 @@ function druckenSonstige(){
 </style></head><body>${html}
 <script>window.onload=function(){setTimeout(function(){window.print()},400)};<\/script></body></html>`);
   win.document.close();
-  const festNeu=nummernFestlegen([auswahl(sonstigeProben)],'Etiketten');if(festNeu)flash('Etiketten geöffnet'+festHinweisText(festNeu));
+  const festNeu=nummernFestlegen([auswahl(sonstigeProben)],'Etiketten');etikettenGedrucktMerken([auswahl(sonstigeProben)]);bogenNachDruck();if(festNeu)flash('Etiketten geöffnet'+festHinweisText(festNeu));
 }
 
 function exportSonstigePDF(){
   if(druckZiel()==='rolle'){rollePdf(['sonstige']);return;}   // 5.7.0
   renderSonstigeEtiketten();
-  const etikettHtml=document.getElementById('sonstige-etiketten-output').innerHTML;
-  if(!etikettHtml||etikettHtml.includes('empty-state')){alert('Keine sonstigen Proben vorhanden.');return}
+  const etikettHtml=bogenSeitenHtml(['sonstige-etiketten-output']);   // 5.10.0: ab dem Startfeld
+  if(!etikettHtml){alert('Keine sonstigen Proben vorhanden.');return}
   const nr=document.getElementById('proj-nr').value.trim()||'Sonstige';
   const css=`
 *{box-sizing:border-box;margin:0;padding:0}body{background:white;font-family:'DM Sans',sans-serif}
@@ -6612,7 +6664,7 @@ function exportSonstigePDF(){
   const blob=new Blob([fullHtml],{type:'text/html;charset=utf-8'});
   if(!window.open(URL.createObjectURL(blob),'_blank')){alert('Popup wurde blockiert – bitte Popups für diese Seite erlauben.');return}
   flash('Sonstige PDF-Fenster geöffnet ✓');
-  const festNeu=nummernFestlegen([auswahl(sonstigeProben)],'Etiketten-PDF');if(festNeu)flash('Etiketten-Seite geöffnet'+festHinweisText(festNeu));
+  const festNeu=nummernFestlegen([auswahl(sonstigeProben)],'Etiketten-PDF');etikettenGedrucktMerken([auswahl(sonstigeProben)]);bogenNachDruck();if(festNeu)flash('Etiketten-Seite geöffnet'+festHinweisText(festNeu));
 }
 
 // ── SONSTIGE ÜBERGABE ────────────────────────────────
@@ -8206,7 +8258,7 @@ function updateAsbestStats(){
 
 // ── ASBEST ETIKETTEN ─────────────────────────────────
 function renderAsbestEtiketten(){
-  const asAktiv=auswahl(asbestProben); // stornierte Proben nie, nur die gewählten (5.5.0: „Welche Proben?“)
+  const asAktiv=etikettAuswahl(asbestProben); // stornierte Proben nie, nur die gewählten (5.5.0: „Welche Proben?“), 5.10.0: ggf. nur neue
   const out=document.getElementById('asbest-etiketten-output');
   if(!asAktiv.length){out.innerHTML='<div class="empty-state"><div class="icon-big"></div><div>Keine Asbestproben erfasst.</div></div>';return}
   const PER=12;const pages=[];
@@ -8230,8 +8282,8 @@ function renderAsbestEtiketten(){
 function druckenAsbest(){
   if(druckZiel()==='rolle'){rolleDrucken(['asbest']);return;}   // 5.7.0
   renderAsbestEtiketten();
-  const html=document.getElementById('asbest-etiketten-output').innerHTML;
-  if(!html||html.includes('empty-state')){alert('Keine Asbestproben vorhanden.');return}
+  const html=bogenSeitenHtml(['asbest-etiketten-output']);   // 5.10.0: ab dem Startfeld
+  if(!html){alert('Keine Asbestproben vorhanden.');return}
   const win=window.open('','_blank','width=900,height=700');if(!win){alert('Popup wurde blockiert \u2013 bitte Popups f\u00fcr diese Seite erlauben.');return}
   win.document.write('<!DOCTYPE html><html lang="de"><head><meta charset="UTF-8"><title>Asbest Etiketten</title>'
     +'<style>'
@@ -8255,14 +8307,14 @@ function druckenAsbest(){
     +'</style></head><body>'+html
     +'<scr'+'ipt>window.onload=function(){setTimeout(function(){window.print()},400)}<\/scr'+'ipt></body></html>');
   win.document.close();
-  const festNeu=nummernFestlegen([auswahl(asbestProben)],'Etiketten');if(festNeu)flash('Etiketten geöffnet'+festHinweisText(festNeu));
+  const festNeu=nummernFestlegen([auswahl(asbestProben)],'Etiketten');etikettenGedrucktMerken([auswahl(asbestProben)]);bogenNachDruck();if(festNeu)flash('Etiketten geöffnet'+festHinweisText(festNeu));
 }
 
 function exportAsbestPDF(){
   if(druckZiel()==='rolle'){rollePdf(['asbest']);return;}   // 5.7.0
   renderAsbestEtiketten();
-  const etikettHtml=document.getElementById('asbest-etiketten-output').innerHTML;
-  if(!etikettHtml||etikettHtml.includes('empty-state')){alert('Keine Asbestproben vorhanden.');return}
+  const etikettHtml=bogenSeitenHtml(['asbest-etiketten-output']);   // 5.10.0: ab dem Startfeld
+  if(!etikettHtml){alert('Keine Asbestproben vorhanden.');return}
   const nr=document.getElementById('asbest-proj-nr')?.value.trim()||document.getElementById('proj-nr').value.trim()||'Asbest';
   const blob=new Blob(['<!DOCTYPE html><html><head><meta charset="UTF-8"><style>'
     +'*{box-sizing:border-box;margin:0;padding:0}body{background:white;font-family:Segoe UI,Arial,sans-serif}'
@@ -8282,7 +8334,7 @@ function exportAsbestPDF(){
     {type:'text/html;charset=utf-8'});
   if(!window.open(URL.createObjectURL(blob),'_blank')){alert('Popup wurde blockiert – bitte Popups für diese Seite erlauben.');return}
   flash('Asbest PDF-Fenster geöffnet ✓');
-  const festNeu=nummernFestlegen([auswahl(asbestProben)],'Etiketten-PDF');if(festNeu)flash('Etiketten-Seite geöffnet'+festHinweisText(festNeu));
+  const festNeu=nummernFestlegen([auswahl(asbestProben)],'Etiketten-PDF');etikettenGedrucktMerken([auswahl(asbestProben)]);bogenNachDruck();if(festNeu)flash('Etiketten-Seite geöffnet'+festHinweisText(festNeu));
 }
 
 // ── ASBEST ÜBERGABE ──────────────────────────────────
@@ -13807,9 +13859,9 @@ MosaikLeiste.start('label', { version: APP_VERSION, kopfband: true, kompakt: tru
   function schritt2(){
     let irgendwas=false;
     for(const [k,id,liste,fn] of etikettListen()){
-      const n=auswahl(liste).length,el=$(id);if(!el)continue;   // 5.5.0: nur die gewählten Proben
+      const n=etikettAuswahl(liste).length,el=$(id);if(!el)continue;   // 5.5.0: nur die gewählten Proben; 5.10.0: ggf. nur neue
       el.classList.toggle('lk-zeigen',n>0);
-      if(n){ruf(fn);irgendwas=true;const z=$('lk-etz-'+k);if(z)z.textContent=n+(n===1?' Probe':' Proben');}
+      if(n){ruf(fn);irgendwas=true;const z=$('lk-etz-'+k);if(z)z.textContent=etikettWahl()==='neu'?n+(n===1?' neues Etikett':' neue Etiketten'):n+(n===1?' Probe':' Proben');}
       rolleVorschauZeichnen(k,el,n);   // 5.7.0
     }
     const kerne=kerneAnzahl(),box=$('lk-schnittplaene');
@@ -13837,7 +13889,7 @@ MosaikLeiste.start('label', { version: APP_VERSION, kopfband: true, kompakt: tru
   /* 5.7.0 „Drucken auf: Bogen A4 / Rolle 50×30“ – je PC im Browser gemerkt; bei Rolle gelbe Hinweise und die Etiketten-Datei */
   function zielZeichnen(){
     const box=$('lk-s2-ziel');if(!box)return;
-    const rolle=druckZiel()==='rolle',hat=etikettListen().some(([,,l])=>auswahl(l).length);
+    const rolle=druckZiel()==='rolle',hat=etikettListen().some(([,,l])=>etikettAuswahl(l).length);
     const fokus=document.activeElement&&box.contains(document.activeElement)&&document.activeElement.name==='lk-druckziel';
     const radio=(w,t)=>'<label class="lk-schalter"><input type="radio" name="lk-druckziel" value="'+w+'"'+((w==='rolle')===rolle?' checked':'')+'> '+t+'</label>';
     setzeZeile(box,'lk-z-ziel',hat?'<span><b>Drucken auf:</b></span>'+radio('bogen','Bogen A4 (12 Etiketten)')+radio('rolle','Rolle 50×30 (M110)')
@@ -13846,11 +13898,42 @@ MosaikLeiste.start('label', { version: APP_VERSION, kopfband: true, kompakt: tru
         +'<button type="button" class="sp-knopf" data-rolle-pdf="1" title="Eine PDF mit allen gewählten Etiketten, je Etikett eine Seite 50 × 30 mm – zum Teilen an die Phomemo-App oder zum Drucken am Laptop. Die Probennummern werden dabei fest.">'+(rolleHandy()?'Etiketten-PDF teilen …':'Etiketten-PDF 50×30 speichern')+'</button>'
         +(rolleHandy()?'':'<button type="button" class="sp-knopf" data-rolle-datei="1" title="Eine Datei mit allen gewählten Etiketten – druckt am Laptop ohne LabelKit und ohne Netz. Die Probennummern werden dabei fest.">Etiketten-Datei speichern (für den Laptop)</button>'):''):'','lk-ziel');
     if(fokus){const r=box.querySelector('input[name="lk-druckziel"]:checked');if(r&&document.activeElement!==r)r.focus();}
-    const mitEtiketten=etikettListen().filter(([,,l])=>auswahl(l).length).map(([k])=>k);
+    welcheZeichnen(box,rolle);
+    const mitEtiketten=etikettListen().filter(([,,l])=>etikettAuswahl(l).length).map(([k])=>k);
     const ohneNr=mitEtiketten.filter(k=>!rolleProjektNr(k));
     setzeZeile(box,'lk-z-rolle-nr',rolle&&ohneNr.length?'<span><b>Projektnummer fehlt.</b> Ohne sie ist das Etikett nicht eindeutig – oben auf den Rollen-Etiketten bleibt die Stelle leer.</span><button type="button" class="sp-knopf" onclick="lkDlgAuf(\'lk-dlg-projekt\')">Projektnummer eintragen …</button>':'','lk-gelb');
     let gekuerzt=false;if(rolle){try{gekuerzt=mitEtiketten.some(k=>rolleNameGekuerzt(k));}catch(e){}}
     setzeZeile(box,'lk-z-rolle-name',gekuerzt?'<span><b>Projektname gekürzt („…“).</b> Er passt nicht in zwei Zeilen – die Projektnummer steht vollständig auf jedem Etikett.</span>':'','lk-gelb');
+  }
+  /* 5.10.0 „Welche Etiketten? Nur neue / Alle“ (erst, wenn es gedruckte gibt) und „Beginnen bei Feld“ (nur Bogen A4) */
+  function welcheZeichnen(box,rolle){
+    const z=etikettZahlen(),w=etikettWahl(z);
+    const fokusName=document.activeElement&&box.contains(document.activeElement)?document.activeElement.name||document.activeElement.dataset.bogenFeld&&'feld':'';
+    let html='';
+    if(z.gedruckt){
+      const radio=(v,t,an,aus)=>'<label class="lk-schalter"><input type="radio" name="lk-etikettwahl" value="'+v+'"'+(an?' checked':'')+(aus?' disabled':'')+'> '+t+'</label>';
+      html='<span><b>Welche Etiketten?</b></span>'
+        +radio('neu','Nur neue ('+z.neu+')'+(z.neu?' <span class="lk-etw-nrs">'+esc(nrListeText(z.nrs))+'</span>':''),w==='neu',!z.neu)
+        +radio('alle','Alle ('+z.alle+')',w==='alle',false)
+        +(z.neu?'':'<span class="lk-etw-satz">Alle Etiketten sind schon gedruckt – „Alle“ druckt sie noch einmal.</span>');
+    }
+    setzeZeile(box,'lk-z-welche',html,'lk-welche');
+    let bh='';
+    const n=etikettListen().reduce((a,[,,l])=>a+etikettAuswahl(l).length,0);
+    if(!rolle&&n){
+      const st=bogenStartFeld(),frei=BOGEN_PER-st+1;
+      let felder='';for(let i=1;i<=BOGEN_PER;i++)felder+='<button type="button" class="lk-bf'+(i<st?' lk-bf-weg':i===st?' lk-bf-start':'')+'" data-bogen-feld="'+i+'" aria-label="Beginnen bei Feld '+i+'" aria-pressed="'+(i===st)+'" title="Feld '+i+(i<st?' – schon benutzt, bleibt leer':'')+'"></button>';
+      const rest=Math.max(0,n-frei),neue=Math.ceil(rest/BOGEN_PER);
+      const satz=st===1?(Math.ceil(n/BOGEN_PER)===1?'neuer Bogen':Math.ceil(n/BOGEN_PER)+' neue Bögen')
+        :'Felder '+st+'–'+(rest?BOGEN_PER:st+n-1)+' dieses Bogens'+(rest?', dann '+(neue===1?'1 neuer Bogen':neue+' neue Bögen'):'');
+      bh='<span><b>Beginnen bei Feld</b></span><span class="lk-bogenfelder" role="group" aria-label="Startfeld auf dem Bogen (2 Spalten, 6 Zeilen)">'+felder+'</span>'
+        +'<span><b>'+st+'</b> · '+satz+(st>1?' – den angebrochenen Bogen wieder einlegen':'')+'</span>'
+        +(st>1?'<button type="button" class="lk-link" data-bogen-feld="1">Neuer Bogen</button>':'');
+    }
+    setzeZeile(box,'lk-z-bogen',bh,'lk-bogen');
+    {const w=$('lk-z-welche'),b=$('lk-z-bogen');if(w&&b&&w.nextElementSibling!==b)b.before(w);}   // „Welche?“ vor „Beginnen bei Feld“
+    if(fokusName==='lk-etikettwahl'){const r=box.querySelector('input[name="lk-etikettwahl"]:checked');if(r&&document.activeElement!==r)r.focus();}
+    else if(fokusName==='feld'){const b=box.querySelector('.lk-bf-start');if(b&&document.activeElement!==b)b.focus();}
   }
   function schritt3(){
     ruf('renderAuftragsschein');ruf('renderAbschlussProbleme');
@@ -14017,10 +14100,10 @@ MosaikLeiste.start('label', { version: APP_VERSION, kopfband: true, kompakt: tru
     if(n===1){
       H.textContent='Weiter zu Etiketten →';H.onclick=()=>lkSchritt(2);
     }else if(n===2){
-      const hat=etikettListen().some(([,,l])=>auswahl(l).length)||kerneAnzahl()>0;
+      const hat=etikettListen().some(([,,l])=>etikettAuswahl(l).length)||kerneAnzahl()>0,z=etikettZahlen();
       if(!hat){H.textContent='Weiter zum Laborauftrag →';H.onclick=()=>lkSchritt(3);}
-      else if(gedruckt!==etikettStand()){
-        H.textContent='Alle Etiketten drucken →';H.title='Alle Etiketten aller Probenarten zusammen drucken – die Probennummern werden dabei fest';
+      else if(z.neu||(z.gedruckt===0||gedruckt)&&gedruckt!==etikettStand()){   // 5.10.0: alle schon gedruckt (auch aus einer früheren Sitzung) → weiter
+        H.textContent=etikettWahl(z)==='neu'?'Neue Etiketten drucken →':'Alle Etiketten drucken →';H.title=etikettWahl(z)==='neu'?'Die noch nicht gedruckten Etiketten aller Probenarten zusammen drucken – die Probennummern werden dabei fest':'Alle Etiketten aller Probenarten zusammen drucken – die Probennummern werden dabei fest';
         H.onclick=()=>{if(alleDrucken())gedruckt=etikettStand();zeichnen();};
         N.hidden=false;N.textContent='Weiter zum Laborauftrag';N.onclick=()=>lkSchritt(3);
       }else{
@@ -14053,7 +14136,7 @@ MosaikLeiste.start('label', { version: APP_VERSION, kopfband: true, kompakt: tru
      Auswahlhaken). Ändert sich danach eine Probe, gilt „Alle Etiketten drucken“ wieder als offen. */
   function etikettStand(){
     try{
-      const ohne=l=>auswahl(l).map(({checked,...p})=>p);
+      const ohne=l=>auswahl(l).map(({checked,...p})=>p.nrFest&&p.nrFest.etikett?{...p,nrFest:{...p.nrFest,etikett:1}}:p);   // 5.10.0: Druckzeit zählt nicht
       return pkey()+'|'+sicht()+'|'+JSON.stringify([ohne(proben),ohne(chloridProben),ohne(asbestProben),ohne(sonstigeProben)]);
     }catch(e){return pkey();}
   }
@@ -14226,6 +14309,7 @@ MosaikLeiste.start('label', { version: APP_VERSION, kopfband: true, kompakt: tru
     }
     const st=e.target.closest('.lk-schritt');
     if(st){const n=Number(st.dataset.schritt);if(n===1){lkArtWaehlen(art());}else lkSchritt(n);return;}
+    const bf=e.target.closest('[data-bogen-feld]');if(bf){bogenStartSetzen(bf.dataset.bogenFeld);zeichnen();return;}   // 5.10.0
     if(e.target.closest('[data-rolle-pdf]')){if(rolleEtikettenPdf(ROLLE_ARTEN))gedruckt=etikettStand();zeichnen();return;}   // 5.8.0
     if(e.target.closest('[data-rolle-datei]')){(async()=>{if(await rolleDateiSpeichern())gedruckt=etikettStand();zeichnen();})();return;}   // 5.7.0 (D13)
     const sw=e.target.closest('[data-sicht]');   // 5.5.0 „Welche Proben?“
@@ -14261,7 +14345,8 @@ MosaikLeiste.start('label', { version: APP_VERSION, kopfband: true, kompakt: tru
   // Tippen ändert Zähler und Pille, ohne die Tabelle neu zu zeichnen
   let tippTimer=0;
   document.addEventListener('input',e=>{if(e.target.closest('#lk-s1,.lk-dlg,.fokus-panel')){clearTimeout(tippTimer);tippTimer=setTimeout(()=>{kachelnZeichnen();zeilenZeichnen();fussZeichnen();},350);}});
-  document.addEventListener('change',e=>{if(e.target.name==='lk-druckziel'&&e.target.checked){druckZielSetzen(e.target.value);return;}});   // 5.7.0 (D1)
+  document.addEventListener('change',e=>{if(e.target.name==='lk-druckziel'&&e.target.checked){druckZielSetzen(e.target.value);return;}   // 5.7.0 (D1)
+    if(e.target.name==='lk-etikettwahl'&&e.target.checked){lkEtikettWahl=e.target.value;if(schritt()===2)schritt2();zeichnen();}});   // 5.10.0
   window.addEventListener('storage',e=>{if(e.key===DRUCKZIEL_KEY&&typeof lkNachZeichnen==='function')lkNachZeichnen();});   // Wahl in einem anderen LabelKit-Fenster geändert: Anzeige sofort mitziehen
   document.addEventListener('change',e=>{if(e.target.closest('#proben-tbody .col-check,#lk-s1,#lk-s2,#lk-s3,.lk-dlg')){clearTimeout(tippTimer);tippTimer=setTimeout(()=>{kachelnZeichnen();zeilenZeichnen();fussZeichnen();},150);}});
   document.querySelectorAll('.lk-dlg').forEach(d=>d.addEventListener('close',()=>zeichnen()));   // Projektnummer/Vorbelegung geändert

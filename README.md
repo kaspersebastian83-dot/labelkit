@@ -2,7 +2,13 @@
 
 Deutschsprachige Browser-App für Probenerfassung, Etiketten und Laborübergaben – Schritt ① der Büro-App-Suite **Spektron** (Projektzentrale, LabelKit, FotoKit, PlanKit, BelegKit, SpesenKit; Übersicht im [README der Projektzentrale](https://github.com/kaspersebastian83-dot/Projektzentrale#readme)).
 
-**App öffnen:** https://kaspersebastian83-dot.github.io/labelkit/ · aktuelle Version **5.9.0** (Änderungen in `CHANGELOG.md`)
+**App öffnen:** https://kaspersebastian83-dot.github.io/labelkit/ · aktuelle Version **5.10.0** (Änderungen in `CHANGELOG.md`)
+
+## Neu in 5.10.0 · 10.12.2026 – Nur neue Etiketten drucken
+
+- LabelKit merkt sich je Probe, ob ihr Etikett schon gedruckt ist (Druckfenster, „Als PDF“, Etiketten-PDF oder -Datei der Rolle). Sobald es gedruckte gibt, steht in Schritt ② **„Welche Etiketten? Nur neue (n) · Alle (m)“**. Vorgewählt sind die neuen; Vorschau, „Nur diese drucken“, „Als PDF“ und der große Knopf („Neue Etiketten drucken“) nehmen nur sie. Nach einem Nachtrag muss man also nicht mehr alle Seiten drucken und im Druckdialog keine Seiten mehr auswählen (das ging z. B. über den Terminalserver nicht). **„Alle“** druckt wie bisher alles, etwa zum Nachdrucken.
+- **Bogen A4: „Beginnen bei Feld …“** – ein kleiner Bogen mit 12 Feldern (2 Spalten, 6 Zeilen) zum Anklicken. LabelKit schlägt das Feld nach dem letzten Bogen-Druck an diesem PC vor; die Felder davor bleiben leer, sodass ein angebrochener Bogen weiter benutzt wird. „Neuer Bogen“ beginnt oben links. Mit Feld 1 ist der Druck byte-gleich wie bisher.
+- Gemerkt wird in der festen Nummer (`nrFest.etikett`, nur wenn die Nummer vorher anders fest wurde, z. B. beim Kopieren für Eurofins). Projekte von vorher: gedruckt ist, wessen Nummer beim Etikettendruck fest wurde. Kopien einer Probe sind neu.
 
 ## Neu in 5.9.0 · 08.12.2026 – Aus AsbestKit übernehmen
 
