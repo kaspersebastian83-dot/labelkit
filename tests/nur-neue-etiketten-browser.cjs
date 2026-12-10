@@ -128,6 +128,20 @@ function seiten(html) {
     await page.evaluate(() => rolleDrucken(ROLLE_ARTEN));
     assert.deepEqual([...(await druck()).matchAll(/Probe (\d+)/g)].map(m => Number(m[1])), [15]);
     assert.equal(await page.evaluate(() => etikettZahlen().neu), 0);
+
+    // 7b. Etiketten-PDF nur einer Art, während eine andere Art noch neue hat: die PDF enthält die gewählte Art (Codex-Review PR #86)
+    await page.evaluate(() => {
+      addProbe({z2: 'Dach', datum: '2026-12-10', matrix: 'Wischprobe', cm2: '100'}); addChloridProbe(); chloridProben[chloridProben.length - 1].z2 = 'Dach Chlorid';
+      renummerieren(); renderTable(); renderChloridTable(); lkSchritt(1); lkSchritt(2);
+      window.rollePdfAusBilderAlt = rollePdfAusBildern; window.pdfSeiten = null;
+      rollePdfAusBildern = async (bilder, ...r) => { window.pdfSeiten = bilder.length; return rollePdfAusBilderAlt(bilder, ...r); };
+    });
+    await page.evaluate(() => rolleEtikettenPdf(['pak']));
+    await page.waitForFunction(() => !document.getElementById('rpdf-speichern').disabled || /nicht erstellt/.test(document.getElementById('rpdf-stand').textContent), null, {timeout: 30000});
+    assert.match(await page.locator('#rpdf-stand').innerText(), /\b1 Etikett\b/, 'PDF mit der neuen PAK-Probe, nicht leer');
+    assert.equal(await page.evaluate(() => window.pdfSeiten), 1);
+    await page.evaluate(() => { document.getElementById('lk-dlg-rolle-pdf').close(); rollePdfAusBildern = rollePdfAusBilderAlt; });
+    assert.deepEqual(await page.evaluate(() => etikettZahlen().nrs), [17], 'Chlorid bleibt neu');
     await page.locator('#lk-s2-ziel label', {hasText: 'Bogen A4 (12 Etiketten)'}).click();
 
     // 8. Projekt von vor 5.10.0: Nummer beim Etikettendruck fest = gedruckt; ohne gedruckte alles wie bisher

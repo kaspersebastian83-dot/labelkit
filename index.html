@@ -5509,12 +5509,12 @@ function rolleProjekt(art){
   return {nr,name};
 }
 // Gewählte, nicht stornierte Proben der Arten – in der Reihenfolge von „Alle Etiketten drucken“ (PAK, Chlorid, Asbest, Sonstige).
-function rolleAuswahl(arten,nur){   // nur: Set der Proben (Stand nach dem Festlegen – dieselben Proben wie vorher)
+function rolleAuswahl(arten,nur){   // nur: Set der Proben (Stand nach dem Festlegen – genau dieselben Proben wie vorher, „Nur neue“ gilt dann nicht noch einmal)
   renummerieren();
   const listen={pak:proben,chlorid:chloridProben,asbest:asbestProben,sonstige:sonstigeProben};
   const bohrmehl=!!(document.getElementById('svb-bohrmehl')?.checked);
   const liste=[];
-  for(const art of arten){const projekt=rolleProjekt(art);for(const p of etikettAuswahl(listen[art]))if(!nur||nur.has(p))liste.push({art,p,projekt,e:rolleEtikett(art,p,bohrmehl)});}
+  for(const art of arten){const projekt=rolleProjekt(art);for(const p of (nur?auswahl(listen[art]).filter(q=>nur.has(q)):etikettAuswahl(listen[art])))liste.push({art,p,projekt,e:rolleEtikett(art,p,bohrmehl)});}
   return liste;
 }
 function rolleFestListen(liste){return ROLLE_ARTEN.map(a=>liste.filter(x=>x.art===a).map(x=>x.p));}
