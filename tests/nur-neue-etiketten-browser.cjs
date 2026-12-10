@@ -108,7 +108,9 @@ function seiten(html) {
       renummerieren(); nummernFestlegen([[proben[proben.length - 1]]], 'Kopieren'); renderTable(); lkSchritt(1); lkSchritt(2);
     });
     assert.match(await page.locator('#lk-z-welche').innerText(), /Nur neue \(1\)\s*P14/);
+    await page.evaluate(() => { undoStack = [{probe: 'vorher'}]; });
     await page.evaluate(() => exportPDF());   // „Als PDF“ (Bogen) zählt wie Drucken
+    assert.equal(await page.evaluate(() => undoStack.length), 0, 'Rückgängig löscht „gedruckt“ nicht wieder (Codex-Review PR #86)');
     assert.equal(await page.evaluate(() => typeof proben[proben.length - 1].nrFest.etikett), 'string');
     assert.equal(await page.evaluate(() => proben[proben.length - 1].nrFest.anlass), 'Kopieren', 'Anlass bleibt');
     const datei = JSON.parse(await page.evaluate(() => buildProjektSaveData().content));

@@ -4403,6 +4403,7 @@ function etikettenGedrucktMerken(listen){
   const am=new Date().toISOString();let n=0;
   (listen||[]).forEach(l=>(l||[]).forEach(p=>{if(p&&p.nrFest&&!istStorniert(p)&&!etikettGedruckt(p)){p.nrFest.etikett=am;n++;}}));
   lkEtikettWahl=null;
+  if(n&&typeof undoStack!=='undefined')undoStack=[];   // wie nummernFestlegen: ein älterer Stand würde „gedruckt“ wieder löschen
   if(n&&typeof markUnsaved==='function')markUnsaved();
   if(typeof window!=='undefined'&&typeof window.lkNachZeichnen==='function')window.lkNachZeichnen();   // Schritt ②: Vorschau und Zähler neu
   return n;
