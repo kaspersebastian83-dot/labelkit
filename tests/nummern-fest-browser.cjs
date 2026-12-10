@@ -75,7 +75,7 @@ const name = process.argv[2] || 'chromium';
     assert.equal(await zeile2.locator('input[type=text]').first().isDisabled(), true, 'stornierte Zeile gesperrt');
 
     // Storno fehlt in Etiketten, Excel, Kopie, Zählungen und Badges
-    await page.evaluate(() => renderEtiketten());
+    await page.evaluate(() => { lkEtikettWahl = 'alle'; renderEtiketten(); });   // 5.10.0: P1/P3 sind gedruckt – „Alle“ zeigt sie
     const etiketten = await page.locator('#etiketten-output').textContent();
     assert.ok(etiketten.includes('Raum A') && !etiketten.includes('Raum B'), 'Etiketten ohne Storno');
     assert.equal(await page.locator('#etiketten-output .etikett-item:not(.empty-etikett)').count(), 3);

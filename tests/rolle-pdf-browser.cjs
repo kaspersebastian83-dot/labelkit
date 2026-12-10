@@ -189,11 +189,19 @@ function schwarz(b, x0, y0, x1, y1) {
       const [pop] = await Promise.all([ctx.waitForEvent('page'), page.locator('#tab-etiketten button', { hasText: 'Als PDF' }).click()]);
       await pop.close();
       assert.equal(await page.evaluate(() => document.getElementById('lk-dlg-rolle-pdf').open), false, 'Laptop: „Als PDF“ wie bisher');
+      // 5.10.0: „Als PDF“ hat die PAK-Etiketten ausgegeben – vorgewählt sind jetzt nur die neuen, „Alle“ nimmt wieder alle 4
+      assert.match(await page.locator('#lk-z-welche').innerText(), /Nur neue \(2\)[\s\S]*Alle \(4\)/);
       await page.locator('#lk-s2-ziel [data-rolle-pdf]').click();
       await fertig(page);
       assert.ok(await page.locator('#rpdf-laptop').isVisible() && !(await page.locator('#rpdf-handy').isVisible()), 'Laptop-Hinweis');
       const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('#rpdf-speichern').click()]);
-      assert.equal(pdfLesen(fs.readFileSync(await dl.path())).n, 4);
+      assert.equal(pdfLesen(fs.readFileSync(await dl.path())).n, 2, 'nur die neuen');
+      await page.locator('#lk-dlg-rolle-pdf [data-zu]').click();
+      await page.locator('input[name="lk-etikettwahl"][value="alle"]').check();
+      await page.locator('#lk-s2-ziel [data-rolle-pdf]').click();
+      await fertig(page);
+      const [dl2] = await Promise.all([page.waitForEvent('download'), page.locator('#rpdf-speichern').click()]);
+      assert.equal(pdfLesen(fs.readFileSync(await dl2.path())).n, 4, '„Alle“');
       await ctx.close();
     }
     assert.deepEqual(errors, [], 'keine Fehler in der Seite');

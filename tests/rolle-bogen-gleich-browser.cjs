@@ -38,6 +38,7 @@ async function alleAusgaben(page) {
     const out = {};
     for (const fn of ['drucken', 'druckenChlorid', 'druckenAsbest', 'druckenSonstige', 'druckenAlleEtiketten', 'exportPDF', 'exportChloridPDF', 'exportAsbestPDF', 'exportSonstigePDF']) {
       window.gedruckt = [];
+      localStorage.removeItem('lk-bogen-feld');   // 5.10.0: jeder Druck auf einem neuen Bogen (Startfeld 1) – so wie in 5.6.4
       window[fn]();
       const g = window.gedruckt[0];
       out[fn] = g instanceof Blob ? await g.text() : g;

@@ -188,6 +188,8 @@ jobs:
         run: node tests/rolle-bogen-gleich-browser.cjs ${{ matrix.browser }}
       - name: Rolle 5.8.0 – Etiketten-PDF 50 × 30 mm vom Handy (Dialog, Seiten, Bild, Teilen) und Laptop unverändert
         run: node tests/rolle-pdf-browser.cjs ${{ matrix.browser }}
+      - name: 5.10.0 – Nur neue Etiketten drucken, Startfeld auf dem Bogen A4
+        run: node tests/nur-neue-etiketten-browser.cjs ${{ matrix.browser }}
 
   handy-pdf-webkit:
     # 5.8.0: Die Etiketten-PDF wird im Browser gezeichnet – am iPhone ist das immer WebKit. Nur dieser Test, in der Safari-Engine.
