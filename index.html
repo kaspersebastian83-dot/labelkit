@@ -7926,7 +7926,7 @@ const ASBEST_MP_MAX_EP=5;   // GVSS: höchstens 5 Einzelproben derselben Einheit
 function istAsbestMischprobe(p){return !!(p&&Array.isArray(p.mischAus)&&p.mischAus.length);}
 /** Die Mischprobe, zu der eine Einzelprobe gehört (oder null) */
 function asbestMischprobeVon(p){
-  if(!p||istAsbestMischprobe(p)||typeof asbestProben==='undefined')return null;
+  if(!p||istAsbestMischprobe(p)||typeof asbestProben==='undefined'||!asbestProben.includes(p))return null;   // nur Asbestproben (eigene ids, Codex #88)
   return asbestProben.find(m=>!istStorniert(m)&&istAsbestMischprobe(m)&&m.mischAus.includes(p.id))||null;
 }
 /** Kein Etikett: die „leere“ Mischprobe (gibt es erst im Labor) */
@@ -8140,9 +8140,10 @@ function asbestKitUebernehmen(d,matrix){
     let q;
     if(p){genutzt.add(k);q=p;if(nrIstFest(p))s.festGeblieben++;else{Object.assign(p,x);s.ersetzt++;}}
     else{q={id:asbestNextId++,...x};asbestProben.push(q);s.neu++;}
-    probeZu.set(k,q);if(aus&&!(p&&nrIstFest(p)))mps.push([q,aus]);
+    probeZu.set(k,q);if(aus&&!(p&&nrIstFest(p)&&istAsbestMischprobe(p)))mps.push([q,aus]);
   });
-  // Mischprobe → ihre Einzelproben (ids erst jetzt bekannt). Eine feste Mischprobe behält, was sie hatte.
+  // Mischprobe → ihre Einzelproben (ids erst jetzt bekannt). Eine feste Mischprobe behält, was sie hatte. Eine feste Probe aus einer
+  // Übernahme vor 5.11.0 (ohne mischAus, Codex #88) wird zur Mischprobe: Nummer und Texte bleiben, sie bekommt nur den Bezug.
   mps.forEach(([q,aus])=>{q.mischAus=aus.map(k=>probeZu.get(k)).filter(Boolean).map(p=>p.id);if(!q.mischAus.length)delete q.mischAus;});
   for(const [k,p] of alt){if(genutzt.has(k))continue;
     if(nrIstFest(p)){s.festUeber++;continue;}
@@ -9630,7 +9631,7 @@ function pruefeAufDuplikate(liste){
   const seen={};const dups=new Set();
   liste.forEach(p=>{
     if(istStorniert(p))return; // stornierte Proben sind keine Duplikate
-    if(typeof asbestMischprobeVon==='function'&&(istAsbestMischprobe(p)||asbestMischprobeVon(p)))return; // 5.11.0: Einzelproben einer Mischprobe sind absichtlich gleich
+    if(typeof asbestMischprobeVon==='function'&&typeof asbestProben!=='undefined'&&liste===asbestProben&&(istAsbestMischprobe(p)||asbestMischprobeVon(p)))return; // 5.11.0: Einzelproben einer Mischprobe sind absichtlich gleich
     const id=probeIdentity(p);
     let k, valid;
     if(p.matrix==='Bohrkern'){

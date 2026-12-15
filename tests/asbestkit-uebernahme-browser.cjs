@@ -141,6 +141,21 @@ const datei = (o = {}) => JSON.stringify(Object.assign({
   assert.equal(await page.evaluate(() => JSON.stringify([asbestProben, feldprotokolle])), vorher);
   await page.locator('#lk-dlg-asbestkit [data-zu]').click();
 
+  // Codex #88: Übernahme vor 5.11.0 (je Mischprobe eine Probe, ohne mischAus) mit fester Nummer → wird zur Mischprobe, Nummer und Text bleiben
+  st = await page.evaluate(t => {
+    const am = new Date().toISOString(), alt = { id: asbestNextId++, datum: '2026-12-08', z1: '26.0999', z2: 'KG', z3: 'Kleber alt', z4: '', zustand: '', matrix: 'Bituminöse Proben / Kleber', cm2: '', notiz: asbestParameter('Bituminöse Proben / Kleber'),
+      asbestKit: { datei: 'ak-alt', einheit: 1, mp: 1, von: 1, stufe: 98, ep: 2, foto: '', analog: '', bem: '' }, nrFest: { am, anlass: 'Etiketten' } };
+    asbestProben.push(alt); renummerieren();
+    const d = JSON.parse(t); d.id = 'ak-alt'; d.einheiten = [{ id: 1, bauteil: 'Kleber', raum: 'KG', bindung: '', zustand: [], foto: '', analog: '', bemerkung: '', stufe: 98, einzelproben: 2, mischproben: 1, entnommen: 2, jeMischprobe: [2] }];
+    asbestKitUebernehmen(d, { 1: 'Bituminöse Proben / Kleber' });
+    const ep = asbestProben.filter(p => p.asbestKit && p.asbestKit.datei === 'ak-alt' && p.asbestKit.rolle === 'ep');
+    return { aus: alt.mischAus && alt.mischAus.length, z3: alt.z3, nr: alt._nr, ep: ep.map(p => p.notiz.slice(0, 12)), etikett: etikettAuswahl(asbestProben).includes(alt) };
+  }, datei());
+  assert.deepEqual(st, { aus: 2, z3: 'Kleber alt', nr: 17, ep: ['Rückstellung', 'Rückstellung'], etikett: false });
+  // Codex #88: Duplikat-Ausnahme nur für Asbestproben (PAK-Proben haben eigene ids)
+  assert.equal(await page.evaluate(() => { const a = proben; proben = [{ id: asbestProben[0].id, datum: '2026-12-08', z1: '1', z2: 'A', z3: '', z4: '', matrix: 'Bohrmehl' }, { id: asbestProben[1].id, datum: '2026-12-08', z1: '1', z2: 'A', z3: '', z4: '', matrix: 'Bohrmehl' }]; const n = pruefeAufDuplikate(proben).size; proben = a; return n; }), 2);
+  await page.evaluate(() => { asbestProben = asbestProben.filter(p => !(p.asbestKit && p.asbestKit.datei === 'ak-alt')); feldprotokolle = feldprotokolle.filter(r => !(r.asbestKit && r.asbestKit.datei === 'ak-alt')); renummerieren(); renderAsbestTable(); });
+
   // „+ Mischprobe“ von Hand: aus den Einzelproben seit der letzten Mischprobe, höchstens 5
   await page.evaluate(() => window.lkArtWaehlen && window.lkArtWaehlen('asbest'));
   const plusMp = () => page.locator('#tab-asbest .lk-artknoepfe button', { hasText: '+ Mischprobe' }).click();
