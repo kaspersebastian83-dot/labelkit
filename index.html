@@ -7965,6 +7965,13 @@ const ASBEST_MISCH_RE=/^Mischprobe aus Proben? /;
    Nur LabelKits eigene Texte werden ersetzt – was von Hand geändert wurde, bleibt. */
 function asbestMischAktualisieren(){
   if(typeof asbestProben==='undefined')return;
+  // Mischprobe ohne verbleibende Einzelprobe (alle gelöscht oder storniert, Codex #88): geht mit – storniert, wenn im Projekt
+  // Nummern fest sind, sonst entfernt (dann neu nummerieren).
+  const da=new Map(asbestProben.map(p=>[p.id,p]));let weg=false;
+  asbestProben.filter(m=>!istStorniert(m)&&istAsbestMischprobe(m)&&!m.mischAus.some(id=>{const q=da.get(id);return q&&!istStorniert(q);})).forEach(m=>{
+    if(typeof loeschenWirdStorno==='function'&&loeschenWirdStorno(m))probeStornieren(m,{grund:'keine Einzelproben mehr'});
+    else{const i=asbestProben.indexOf(m);if(i>=0){asbestProben.splice(i,1);weg=true;}}});
+  if(weg&&typeof renummerieren==='function'){renummerieren();return;}
   asbestProben.forEach(p=>{
     if(istStorniert(p))return;
     if(istAsbestMischprobe(p)){if(!String(p.z3||'').trim()||ASBEST_MISCH_RE.test(p.z3))p.z3=asbestMischText(p);return;}
@@ -8170,12 +8177,13 @@ function asbestKitUebernehmen(d,matrix){
   // Eine Mischprobe ist ein Material (Codex #88): Haben ihre Einzelproben mit Etikett (fest, unverändert) eine andere Matrix als
   // die Datei bzw. der Dialog, gilt die der festen Einzelproben – für die Mischprobe und ihre ersetzten Einzelproben.
   s.matrixFest=0;
-  mps.forEach(([q])=>{if(!istAsbestMischprobe(q)||nrIstFest(q))return;
+  // Eine feste Mischprobe (Übernahme vor 5.11.0) gibt ihre Matrix an die neuen Einzelproben weiter.
+  mps.forEach(([q])=>{if(!istAsbestMischprobe(q))return;
     const ids=new Set(q.mischAus),mit=asbestProben.filter(p=>ids.has(p.id)&&!istStorniert(p));
-    const fest=mit.find(p=>nrIstFest(p)&&p.matrix&&p.matrix!==q.matrix);if(!fest)return;
-    const m=fest.matrix,parAlt=asbestParameter(q.matrix);
-    if(!String(q.notiz||'').trim()||q.notiz===parAlt)q.notiz=asbestParameter(m);
-    q.matrix=m;mit.forEach(p=>{if(!nrIstFest(p))p.matrix=m;});s.matrixFest++;});
+    const fest=nrIstFest(q)?(q.matrix&&mit.some(p=>!nrIstFest(p)&&p.matrix!==q.matrix)?q:null):mit.find(p=>nrIstFest(p)&&p.matrix&&p.matrix!==q.matrix);if(!fest)return;
+    const m=fest.matrix;
+    if(!nrIstFest(q)){const parAlt=asbestParameter(q.matrix);if(!String(q.notiz||'').trim()||q.notiz===parAlt)q.notiz=asbestParameter(m);q.matrix=m;}
+    mit.forEach(p=>{if(!nrIstFest(p))p.matrix=m;});s.matrixFest++;});
   for(const [k,p] of alt){if(genutzt.has(k))continue;
     if(nrIstFest(p)){s.festUeber++;continue;}
     // wie „Löschen“: Sind im Projekt schon Nummern fest, wird storniert (Nummer bleibt vergeben, 5.1.0), sonst entfernt
@@ -8251,7 +8259,7 @@ function asbestKitBestaetigen(){
   try{window.lkArtWaehlen&&window.lkArtWaehlen('asbest');}catch(x){}
   if(typeof tabellenNeuZeichnen==='function')tabellenNeuZeichnen();if(typeof lkNachZeichnen==='function')lkNachZeichnen();
   const t=[];if(s.neu)t.push(s.neu+' neu');if(s.ersetzt)t.push(s.ersetzt+' aktualisiert');if(s.entfernt)t.push(s.entfernt+' entfernt');if(s.storniert)t.push(s.storniert+' storniert (Nummer bleibt vergeben)');
-  if(s.festGeblieben)t.push(s.festGeblieben+' mit Etikett unverändert');if(s.festUeber)t.push(s.festUeber+' mit Etikett nicht mehr in der Datei – bei Bedarf stornieren');if(s.matrixFest)t.push(s.matrixFest+' Mischprobe'+(s.matrixFest===1?'':'n')+' behält die Matrix ihrer Einzelproben mit Etikett');
+  if(s.festGeblieben)t.push(s.festGeblieben+' mit Etikett unverändert');if(s.festUeber)t.push(s.festUeber+' mit Etikett nicht mehr in der Datei – bei Bedarf stornieren');if(s.matrixFest)t.push(s.matrixFest+' Mischprobe'+(s.matrixFest===1?'':'n')+' mit der Matrix der Proben mit fester Nummer');
   flash('Aus AsbestKit: '+(t.join(' · ')||'nichts geändert')+' · Feldprotokoll '+s.formularId+' ✓');
 }
 /** Word-Protokoll „Probenahmeprotokoll Asbest“ je übernommener AsbestKit-Datei (beim „Laborauftrag speichern“). nur: Liste der Proben, die hinausgehen. */

@@ -160,11 +160,11 @@ const datei = (o = {}) => JSON.stringify(Object.assign({
       asbestKit: { datei: 'ak-alt', einheit: 1, mp: 1, von: 1, stufe: 98, ep: 2, foto: '', analog: '', bem: '' }, nrFest: { am, anlass: 'Etiketten' } };
     asbestProben.push(alt); renummerieren();
     const d = JSON.parse(t); d.id = 'ak-alt'; d.einheiten = [{ id: 1, bauteil: 'Kleber', raum: 'KG', bindung: '', zustand: [], foto: '', analog: '', bemerkung: '', stufe: 98, einzelproben: 2, mischproben: 1, entnommen: 2, jeMischprobe: [2] }];
-    asbestKitUebernehmen(d, { 1: 'Bituminöse Proben / Kleber' });
+    const r = asbestKitUebernehmen(d, { 1: 'Putze / Spachtelmassen' });   // anderer Matrix-Vorschlag: die feste Mischprobe gibt ihre weiter (Codex #88)
     const ep = asbestProben.filter(p => p.asbestKit && p.asbestKit.datei === 'ak-alt' && p.asbestKit.rolle === 'ep');
-    return { aus: alt.mischAus && alt.mischAus.length, z3: alt.z3, nr: alt._nr, ep: ep.map(p => p.notiz.slice(0, 12)), etikett: etikettAuswahl(asbestProben).includes(alt) };
+    return { aus: alt.mischAus && alt.mischAus.length, z3: alt.z3, nr: alt._nr, ep: ep.map(p => p.notiz.slice(0, 12)), etikett: etikettAuswahl(asbestProben).includes(alt), mx: [alt, ...ep].map(p => p.matrix.slice(0, 10)), n: r.matrixFest };
   }, datei());
-  assert.deepEqual(st, { aus: 2, z3: 'Kleber alt', nr: 17, ep: ['Rückstellung', 'Rückstellung'], etikett: false });
+  assert.deepEqual(st, { aus: 2, z3: 'Kleber alt', nr: 17, ep: ['Rückstellung', 'Rückstellung'], etikett: false, mx: Array(3).fill('Bituminöse'), n: 1 });
   // Codex #88: Duplikat-Ausnahme nur für Asbestproben (PAK-Proben haben eigene ids)
   assert.equal(await page.evaluate(() => { const a = proben; proben = [{ id: asbestProben[0].id, datum: '2026-12-08', z1: '1', z2: 'A', z3: '', z4: '', matrix: 'Bohrmehl' }, { id: asbestProben[1].id, datum: '2026-12-08', z1: '1', z2: 'A', z3: '', z4: '', matrix: 'Bohrmehl' }]; const n = pruefeAufDuplikate(proben).size; proben = a; return n; }), 2);
   await page.evaluate(() => { asbestProben = asbestProben.filter(p => !(p.asbestKit && p.asbestKit.datei === 'ak-alt')); feldprotokolle = feldprotokolle.filter(r => !(r.asbestKit && r.asbestKit.datei === 'ak-alt')); renummerieren(); renderAsbestTable(); });
@@ -212,6 +212,21 @@ const datei = (o = {}) => JSON.stringify(Object.assign({
   });
   assert.match(st.f1, /verschiedene Matrix \(.*\) – eine Mischprobe nur aus gleichem Material/); assert.equal(st.mp, 2);
   assert.deepEqual(st.notiz, ['Rückstellung', 'Rückstellung']); assert.equal(st.mpNotiz, '');
+  // Codex #88: alle Einzelproben einer Mischprobe storniert → die Mischprobe geht mit (im Projekt sind Nummern fest)
+  st = await page.evaluate(() => {
+    const e = asbestProben.slice(-3); e.slice(0, 2).forEach(p => probeStornieren(p, { grund: 'Test' })); renummerieren();
+    return { mp: istStorniert(e[2]), grund: e[2].storniert && e[2].storniert.grund };
+  });
+  assert.deepEqual(st, { mp: true, grund: 'keine Einzelproben mehr' });
+  // ohne feste Nummern: die leere Mischprobe wird entfernt und neu nummeriert
+  st = await page.evaluate(() => {
+    const sicher = asbestProben; asbestProben = []; addAsbest(); addAsbest(); addAsbest();
+    asbestProben.forEach(p => { p.matrix = 'Putze / Spachtelmassen'; }); addAsbestMischprobe();
+    const vor = asbestProben.map(p => p._nr), keinFest = !festeNummernVorhanden();
+    asbestProben.splice(0, 3); addAsbest(); renummerieren();
+    const nach = asbestProben.map(p => [p._nr, istAsbestMischprobe(p)]); asbestProben = sicher; renummerieren(); return { vor, keinFest, nach };
+  });
+  assert.equal(st.keinFest, true); assert.deepEqual(st.vor, [1, 2, 3, 4]); assert.deepEqual(st.nach, [[1, false]]);
 
   // Knopf in der Asbest-Leiste
   assert.equal(await page.locator('#tab-asbest .lk-artknoepfe button', { hasText: 'Aus AsbestKit' }).count(), 1);
