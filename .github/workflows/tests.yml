@@ -53,6 +53,7 @@ jobs:
       - run: node tests/pak-reset.cjs
       - run: node tests/nummern-fest.cjs
       - run: node tests/nachauftrag.cjs
+      - run: node tests/asbest-nummern.cjs
       - run: node tests/verlust-rueckfrage.cjs
       - run: node tests/lager-uebernahme.cjs
         env:
@@ -145,6 +146,9 @@ jobs:
 
       - name: Aus AsbestKit übernehmen (Asbestproben, Feldprotokoll, Probenahmeprotokoll Asbest)
         run: node tests/asbestkit-uebernahme-browser.cjs ${{ matrix.browser }}
+
+      - name: Eigene Asbest-Nummern A1, A2 … (Wahl, Nummernkreise, Ausgaben, Projektdatei)
+        run: node tests/asbest-nummern-browser.cjs ${{ matrix.browser }}
 
       - name: Interim save, errors, JSON round-trip and completion boundary
         run: node tests/zwischenstand-browser.cjs ${{ matrix.browser }}

@@ -1,5 +1,17 @@
 # Änderungen
 
+## 5.12.0 – 15. Dezember 2026 · Asbestproben mit eigenen Nummern A1, A2 … (vorbereitet, Wahl noch versteckt)
+
+Anlass: Dr. S übernimmt eine AsbestKit-Datei in ein Projekt mit früheren Proben – LabelKit zählt dahinter weiter (P21 …). Gewünscht: Asbestproben beginnen bei 1, ohne neues Projekt. Entscheidung 15.12.2026: eigene Nummern A1, A2 … in allen Spektron-Apps, Schritt für Schritt; die Wahl erscheint erst, wenn alle lesenden Apps A-Nummern kennen (`ASBEST_A_FREI`). Bis dahin ändert sich nichts.
+
+- **Projektdatei:** oben `asbestNummern: "A"` (nur dann – ohne das Feld bleibt die Datei wie bisher). `_nr` bleibt eine Zahl; Kennung `A`+`_nr` für Asbestproben, sonst `P`+`_nr`.
+- **Zwei Nummernkreise** (`nummernKreise`, `kreisNummerieren`): PAK → Chlorid → Sonstige ab der Startnummer, Asbest ab 1. Nummernschutz (fest/storniert) je Kreis.
+- **Umschalten** (`setAsbestNummern`) nur, solange keine Asbestprobe fest oder storniert ist; die Asbestproben bekommen dabei neue Nummern im gewählten Kreis. Zurücksetzen ohne feste Proben stellt auf „fortlaufend“ zurück. Rückgängig kennt die Wahl.
+- **Laboraufträge:** `proben` = P-Nummern wie bisher, neu `asbest` = A-Nummern (nur wenn es welche gibt). Intern Schlüssel `nrSchl` (Zahl oder 'A5'), Texte „P1–P3, A1–A2“ (`nrListeText`). Laborübergabe-Dateien werden mit „Probe A5“ gelesen.
+- **Überall „A5“:** Tabelle, Etiketten (Bogen, Rolle), Laborübergabe (Probenreferenz „Probe A5“), Mischprobentext „Mischprobe aus Proben A1–A3“, Feldprotokoll „A1–A3 → A4“, Word-Protokoll, gelbe Zeilen, Rückfragen, Projektprüfung (A5 und P5 sind keine doppelte Nummer).
+- **Wahl** (nur mit Freigabe; zum Ausprobieren je Browser `localStorage['lk-asbest-a-test']='1'`): Häkchen im Dialog „Aus AsbestKit übernehmen“ (nie vorgewählt) und Abschnitt „Asbestproben“ im Dialog „Projektnummer und Startnummer“ (gesperrt, sobald eine Asbestprobe fest ist).
+- **Tests:** `tests/asbest-nummern.cjs` (Node) und `tests/asbest-nummern-browser.cjs`.
+
 ## 5.11.0 – 15. Dezember 2026 · Asbest: Einzelproben einzeln, je Mischprobe eine Probe „Mischprobe aus Proben …“
 
 Anlass: Dr. S legt Asbestproben für den Auftrag so an: Probe 1–3 Wandputz (Einzelproben), Probe 4 „Mischprobe aus Proben 1 bis 3“ als „leere“ Probe. Entscheidung 15.12.2026 (Variante A): untersucht wird nur die Mischprobe, die Einzelproben werden zurückgestellt, Etiketten nur für die Einzelproben. Gegenstück: AsbestKit 1.15.0.
