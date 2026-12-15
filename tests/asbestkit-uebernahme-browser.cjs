@@ -130,6 +130,16 @@ const datei = (o = {}) => JSON.stringify(Object.assign({
   assert.equal(st.fp, 1); assert.equal(st.fpId, '26.0999-AM-01'); assert.deepEqual(st.mp, ['1–3 → 4', '5, 6 → 9', '14, 15 → 16']);
   assert.match(st.flash, /3 neu/); assert.match(st.flash, /3 aktualisiert/); assert.match(st.flash, /6 storniert/); assert.match(st.flash, /4 mit Etikett unverändert/);
 
+  // Codex #88: nur die Einzelproben P5, P6 haben Etikett; neue Übernahme mit anderer Matrix → Mischprobe P9 behält die Matrix ihrer festen Einzelproben
+  st = await page.evaluate(d => {
+    const fx = aktiv(asbestProben).filter(p => p._nr === 5 || p._nr === 6), am = new Date().toISOString();
+    fx.forEach(p => { p.nrFest = { am, anlass: 'Etiketten' }; });
+    const r = asbestKitUebernehmen(d, { 2: 'Putze / Spachtelmassen' }), m = aktiv(asbestProben).find(p => p._nr === 9);
+    const out = { n: r.matrixFest, mx: [...fx, m].map(p => p.matrix), notiz: m.notiz, par: asbestParameter(fx[0].matrix) };
+    fx.forEach(p => { delete p.nrFest; }); renummerieren(); return out;
+  }, d2);
+  assert.equal(st.n, 1); assert.deepEqual(st.mx, Array(3).fill('Fußbodenplatten (Flexplatten)')); assert.equal(st.notiz, st.par);
+
   // falsches Format zeigt den Fehler im Dialog, nichts geändert
   await page.evaluate(() => asbestKitOeffnen('kein json', 'x.json'));
   assert.ok(await page.isDisabled('#lk-ak-ok')); assert.match(await page.textContent('#lk-ak-fehler'), /kein gültiges JSON/);

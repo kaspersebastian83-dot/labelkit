@@ -8167,6 +8167,15 @@ function asbestKitUebernehmen(d,matrix){
   // Mischprobe → ihre Einzelproben (ids erst jetzt bekannt). Eine feste Mischprobe behält, was sie hatte. Eine feste Probe aus einer
   // Übernahme vor 5.11.0 (ohne mischAus, Codex #88) wird zur Mischprobe: Nummer und Texte bleiben, sie bekommt nur den Bezug.
   mps.forEach(([q,aus])=>{q.mischAus=aus.map(k=>probeZu.get(k)).filter(Boolean).map(p=>p.id);if(!q.mischAus.length)delete q.mischAus;});
+  // Eine Mischprobe ist ein Material (Codex #88): Haben ihre Einzelproben mit Etikett (fest, unverändert) eine andere Matrix als
+  // die Datei bzw. der Dialog, gilt die der festen Einzelproben – für die Mischprobe und ihre ersetzten Einzelproben.
+  s.matrixFest=0;
+  mps.forEach(([q])=>{if(!istAsbestMischprobe(q)||nrIstFest(q))return;
+    const ids=new Set(q.mischAus),mit=asbestProben.filter(p=>ids.has(p.id)&&!istStorniert(p));
+    const fest=mit.find(p=>nrIstFest(p)&&p.matrix&&p.matrix!==q.matrix);if(!fest)return;
+    const m=fest.matrix,parAlt=asbestParameter(q.matrix);
+    if(!String(q.notiz||'').trim()||q.notiz===parAlt)q.notiz=asbestParameter(m);
+    q.matrix=m;mit.forEach(p=>{if(!nrIstFest(p))p.matrix=m;});s.matrixFest++;});
   for(const [k,p] of alt){if(genutzt.has(k))continue;
     if(nrIstFest(p)){s.festUeber++;continue;}
     // wie „Löschen“: Sind im Projekt schon Nummern fest, wird storniert (Nummer bleibt vergeben, 5.1.0), sonst entfernt
@@ -8242,7 +8251,7 @@ function asbestKitBestaetigen(){
   try{window.lkArtWaehlen&&window.lkArtWaehlen('asbest');}catch(x){}
   if(typeof tabellenNeuZeichnen==='function')tabellenNeuZeichnen();if(typeof lkNachZeichnen==='function')lkNachZeichnen();
   const t=[];if(s.neu)t.push(s.neu+' neu');if(s.ersetzt)t.push(s.ersetzt+' aktualisiert');if(s.entfernt)t.push(s.entfernt+' entfernt');if(s.storniert)t.push(s.storniert+' storniert (Nummer bleibt vergeben)');
-  if(s.festGeblieben)t.push(s.festGeblieben+' mit Etikett unverändert');if(s.festUeber)t.push(s.festUeber+' mit Etikett nicht mehr in der Datei – bei Bedarf stornieren');
+  if(s.festGeblieben)t.push(s.festGeblieben+' mit Etikett unverändert');if(s.festUeber)t.push(s.festUeber+' mit Etikett nicht mehr in der Datei – bei Bedarf stornieren');if(s.matrixFest)t.push(s.matrixFest+' Mischprobe'+(s.matrixFest===1?'':'n')+' behält die Matrix ihrer Einzelproben mit Etikett');
   flash('Aus AsbestKit: '+(t.join(' · ')||'nichts geändert')+' · Feldprotokoll '+s.formularId+' ✓');
 }
 /** Word-Protokoll „Probenahmeprotokoll Asbest“ je übernommener AsbestKit-Datei (beim „Laborauftrag speichern“). nur: Liste der Proben, die hinausgehen. */
