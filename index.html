@@ -8260,14 +8260,18 @@ function asbestKitProtokollRtf(rec,proben){
   const br=[650,1500,2300,1150,1900,2139];
   b+=zeile(['Probe','Raum / Ort','Bauteil / Material','Bindung','Zustand','Matrix / Probenzahl'],br,[1,1,1,1,1,1]);
   proben.forEach(p=>{const a=p.asbestKit||{};
-    const info=a.rolle==='ep'?'Einzelprobe '+a.epNr+'/'+a.epVon+(a.von>1?' zu MP '+a.mp+'/'+a.von:'')+' · zurückgestellt'
+    // nach der aktuellen Zugehörigkeit, nicht nach der Rolle beim Import (Codex #88: Mischprobe storniert → Einzelprobe wird untersucht)
+    const info=asbestMischprobeVon(p)?'Einzelprobe '+a.epNr+'/'+a.epVon+(a.von>1?' zu MP '+a.mp+'/'+a.von:'')+' · zurückgestellt'
+      :a.rolle==='ep'?'Einzelprobe '+a.epNr+'/'+a.epVon+' · wird einzeln untersucht'
       :istAsbestMischprobe(p)?(a.stufe?a.stufe+' % · ':'')+'Mischprobe aus P'+nrBereiche(asbestMischNrs(p))+' · wird untersucht'
       :a.stufe?a.stufe+' % · '+(a.ep||'?')+' EP → MP '+a.mp+'/'+a.von:'';
     b+=zeile(['P'+(p._nr||''),p.z2,istAsbestMischprobe(p)&&a.bauteil?a.bauteil:p.z3,p.z4,p.zustand,[ASBEST_MATRIX_KURZ[p.matrix]||p.matrix,info].filter(Boolean).join('\n')],br);
     const zus=a.rolle==='ep'?'':[a.foto?'Foto '+a.foto:'',a.analog?'Gleiches Material auch in: '+a.analog:'',a.bem].filter(Boolean).join(' · ');
     if(zus)b+=zeile(['',zus],[650,8989]);
   });
-  b+='\\pard\\plain\\sb120\\f0\\fs16 '+re('EP = Einzelprobe, MP = Mischprobe (aus höchstens 5 Einzelproben derselben Einheit). Die Einzelproben sind einzeln verpackt und werden zurückgestellt; die Mischprobe bildet das Labor und untersucht sie. Bei positivem Befund können die Einzelproben einzeln nachuntersucht werden.')+'\\par\n';
+  b+='\\pard\\plain\\sb120\\f0\\fs16 '+re(proben.some(istAsbestMischprobe)
+    ?'EP = Einzelprobe, MP = Mischprobe (aus höchstens 5 Einzelproben derselben Einheit). Einzelproben einer Mischprobe sind einzeln verpackt und werden zurückgestellt; die Mischprobe bildet das Labor und untersucht sie. Bei positivem Befund können die Einzelproben einzeln nachuntersucht werden.'
+    :'EP = Einzelproben je Einheit, MP = Mischprobe (aus höchstens 5 Einzelproben derselben Einheit).')+'\\par\n';
   b+='\\pard\\plain\\sb480\\f0\\fs20\n'+zeile(['Ort / Datum: '+[K.objekt,K.datum].filter(Boolean).join(', '),'Unterschrift Probenehmer: '+(K.probenehmer||'')],[4820,4819])+'}';
   const d2=new Date().toLocaleDateString('de-DE').replace(/\./g,'-');
   return {name:safeFilename(nr)+'_Probenahmeprotokoll_Asbest_'+safeFilename(String(rec.formularId||''))+'_'+d2+'.rtf',content:b,type:'application/rtf'};

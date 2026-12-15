@@ -109,6 +109,9 @@ const datei = (o = {}) => JSON.stringify(Object.assign({
   assert.match(rtf[0].content, /Mischprobe aus P1\\u8211\?3 \\u183\? wird untersucht/); assert.match(rtf[0].content, /Einzelprobe 2\/3 zu MP 2\/2 \\u183\? zur\\u252\?ckgestellt/);
   assert.equal((rtf[0].content.match(/\\row/g) || []).length > 12, true);
   assert.equal(await page.evaluate(() => asbestKitProtokollDateien([]).length), 0);   // keine dieser Proben geht hinaus → kein Protokoll
+  // Codex #88: Mischprobe weg → ihre Einzelproben werden im Word-Protokoll nicht mehr „zurückgestellt“
+  const rtf2 = await page.evaluate(() => { const m = asbestProben[12], aus = m.mischAus; delete m.mischAus; renummerieren(); const t = asbestKitProtokollDateien(aktiv(asbestProben))[0].content; m.mischAus = aus; renummerieren(); return t; });
+  assert.match(rtf2, /Einzelprobe 2\/3 \\u183\? wird einzeln untersucht/); assert.match(rtf2, /Einzelprobe 2\/4 zu MP 1\/2 \\u183\? zur\\u252\?ckgestellt/);
 
   // P1–P4 (Wandputz) fest (Etiketten gedruckt); zweite Übernahme: Wandputz umbenannt, Floor-Flex nur noch 1 Mischprobe aus 2, neue Einheit 3
   await page.evaluate(() => { const am = new Date().toISOString(); asbestProben.slice(0, 4).forEach(p => { p.nrFest = { am, anlass: 'Etiketten' }; }); });
