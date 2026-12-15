@@ -149,6 +149,9 @@ jobs:
       - name: Aus AsbestKit übernehmen (Asbestproben, Feldprotokoll, Probenahmeprotokoll Asbest)
         run: node tests/asbestkit-uebernahme-browser.cjs ${{ matrix.browser }}
 
+      - name: Matrix aus AsbestKit übernehmen (5.15.0)
+        run: node tests/asbestkit-matrix-browser.cjs ${{ matrix.browser }}
+
       - name: Eigene Asbest-Nummern A1, A2 … (Wahl, Nummernkreise, Ausgaben, Projektdatei)
         run: node tests/asbest-nummern-browser.cjs ${{ matrix.browser }}
 
