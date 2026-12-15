@@ -1,5 +1,15 @@
 # Änderungen
 
+## 5.14.0 – 15. Dezember 2026 · Mehrere Stornierungen auf einmal aufheben
+
+Anlass: Dr. S hat versehentlich alle Proben eines Projekts storniert („Ganzes Projekt zurücksetzen“ bzw. „Alle … löschen“ stornieren in einem Projekt mit festen Nummern alles außer ganz leeren Zeilen). Zurückholen ging nur Probe für Probe mit „Storno aufheben“.
+
+- **Dialog „Stornierungen aufheben“:** listet alle stornierten Proben (PAK, Chlorid, Asbest, Sonstige) mit Nummer, Art und Ort, gruppiert nach Vorgang (gleiche Minute, Grund und Kürzel – z. B. „Projekt zurückgesetzt · TST (12 Proben)“), jüngster zuerst. Vorgewählt ist der jüngste Vorgang; ältere, gewollte Stornos bleiben, wenn man sie nicht anhakt. „Alle wählen“, „Keine“, Haken je Vorgang und je Probe.
+- **Aufrufen:** „Mehr …“ › „Stornierungen aufheben … (n)“ (nur, wenn es Stornos gibt) und „Mehrere aufheben …“ neben „Storno aufheben“ an jeder stornierten Zeile (ab zwei Stornos im Projekt).
+- **Wirkung** je Probe wie „Storno aufheben“ (`stornoAufheben`): Nummer bleibt, Probe zählt wieder auf Etiketten, in Laborübergabe und Zählungen. Ein Rückgängig-Schritt für alles (Strg+Z).
+- Nicht betroffen: Brandgeruch, PN 98 und Feldprotokolle werden beim Zurücksetzen gelöscht, nicht storniert – die holt nur Strg+Z (bzw. die zuletzt gespeicherte Projektdatei) zurück.
+- **Tests:** `tests/storno-alle-browser.cjs`.
+
 ## 5.13.0 – 15. Dezember 2026 · Eigene Asbest-Nummern A1, A2 … freigegeben
 
 Alle lesenden Spektron-Apps kennen jetzt A-Nummern (Projektzentrale 1.69.1, BerichtKit 1.34.0, LagerKit 0.5.1, ResultKit 2.9.0, FotoKit 2.10.0, PlanKit 2.12.0). Darum ist die Wahl aus 5.12.0 jetzt sichtbar (`ASBEST_A_FREI = true`).
