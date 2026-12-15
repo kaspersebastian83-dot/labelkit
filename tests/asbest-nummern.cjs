@@ -155,7 +155,7 @@ let n = 0; const ok = m => { n++; if (process.env.VERBOSE) console.log('  ✓ ' 
   c.__set('asbestNummern', 'A');
   c.proben = [probe(1, {_nr: 1, nrFest: fest('Nachauftrag'), auftrag: 'a2'})];
   c.asbestProben = [probe(1, {_nr: 1, nrFest: fest('Nachauftrag'), auftrag: 'a2'})];
-  vm.runInContext('auftraegeAnwenden({proben,asbestProben})', c);
+  vm.runInContext('auftraegeAnwenden({proben,asbestProben,asbestNummern:"A"})', c);
   assert.deepEqual(plain(c.auftraegeFuerDatei().weitereAuftraege), [{id: 'a2', am: '2026-12-10', von: '', proben: [1], asbest: [1], quelle: 'neu aufgebaut'}]);
   assert.match(c.__get('auftragAufgebaut'), /Auftrag 2 P1, A1/);
   ok('neu aufgebaut mit A-Nummern');

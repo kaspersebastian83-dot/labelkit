@@ -3992,32 +3992,12 @@ function kreisNummerieren(listen,start,schutz){
 // Kennung "A"+_nr (sonst "P"+_nr); _nr bleibt eine Zahl. Laboraufträge: proben = P-Nummern wie bisher, asbest = A-Nummern.
 // Umschalten nur, solange keine Asbestprobe fest oder storniert ist. Die Wahl erscheint erst, wenn alle lesenden Apps
 // A-Nummern kennen (ASBEST_A_FREI).
-let asbestNummern='';            // 'A' = eigene Asbest-Nummern; '' = alle Listen fortlaufend (wie bis 5.11.0)
+// Schlüssel und Texte stehen im Block „NACHAUFTRAG“ (dort lesen ihn auch Projektzentrale und ResultKit nach).
 const ASBEST_A_FREI=false;
 function asbestAFrei(){if(ASBEST_A_FREI)return true;try{return localStorage.getItem('lk-asbest-a-test')==='1';}catch(e){return false;}}   // Test-Schalter je Browser
-function asbestEigeneNr(){return asbestNummern==='A';}
-function istAsbestProbe(p){return !!p&&typeof asbestProben!=='undefined'&&asbestProben.includes(p);}
 function nummernKreise(){
   const [pak,cl,as,so]=nummerierteListen();
-  return asbestEigeneNr()?[{listen:[pak,cl,so],start:probenStartNr},{listen:[as],start:1}]:[{listen:[pak,cl,as,so],start:probenStartNr}];
-}
-/** Schlüssel einer Probennummer für Vergleiche und Auftragslisten: Zahl (P-Kreis) oder 'A5' (eigene Asbest-Nummer). */
-function nrSchl(p){const n=Number(p&&p._nr);return asbestEigeneNr()&&istAsbestProbe(p)&&Number.isFinite(n)?'A'+n:n;}
-/** Kennung zum Anzeigen: „P5“ bzw. „A5“. */
-function nrKennung(p){return (asbestEigeneNr()&&istAsbestProbe(p)?'A':'P')+(p&&p._nr!==undefined&&p._nr!==null?p._nr:'');}
-/** Vorsilbe vor Asbest-Nummern ohne „P“ (Mischprobentext, Feldprotokoll): 'A' oder ''. */
-function asbestPfx(){return asbestEigeneNr()?'A':'';}
-function schlIstA(k){return typeof k==='string'&&/^A\d+$/.test(k);}
-function schlZahl(k){return schlIstA(k)?Number(k.slice(1)):Number(k);}
-/** Sortierung: erst P-Nummern, dann A-Nummern, je aufsteigend. */
-function schlSort(a,b){return (schlIstA(a)-schlIstA(b))||(schlZahl(a)-schlZahl(b));}
-/** Schlüssel aus Text/Datei: „A5“ → 'A5', sonst Zahl. */
-function schlAus(v){const t=String(v==null?'':v).trim();return /^A\d+$/i.test(t)?'A'+Number(t.slice(1)):Number(t);}
-/** Auftragsliste für die Projektdatei: {proben:[P-Zahlen]} und – nur wenn es welche gibt – asbest:[A-Zahlen]. */
-function auftragNrFelder(schl){
-  const l=[...new Set(schl||[])],o={proben:l.filter(k=>!schlIstA(k)).map(Number).sort((a,b)=>a-b)};
-  const a=l.filter(schlIstA).map(schlZahl).sort((x,y)=>x-y);if(a.length)o.asbest=a;
-  return o;
+  return typeof asbestEigeneNr==='function'&&asbestEigeneNr()?[{listen:[pak,cl,so],start:probenStartNr},{listen:[as],start:1}]:[{listen:[pak,cl,as,so],start:probenStartNr}];
 }
 /** Umschalten: nur, solange keine Asbestprobe fest oder storniert ist. Die Asbestproben bekommen neue Nummern im gewählten Kreis. */
 function asbestNummernMoeglich(){return !(typeof asbestProben!=='undefined'?asbestProben:[]).some(nrIstFest);}
@@ -4352,6 +4332,28 @@ function neuesProbenDatum(liste){
 //   oben      weitereAuftraege [{id,am,von,proben:[Nummern]}], auftragZaehler, auftrag1 {am,quelle,proben}
 // Ein Projekt mit nur einem Auftrag sieht aus wie bis 5.4.0 und bekommt kein neues Feld.
 // Neue Probe = aktive Probe ohne (gültigen) Auftrag. Nachauftrag = der nächste Auftrag aus den neuen Proben.
+// 5.12.0 eigene Asbest-Nummern (Vertrag asbest-nummern/plan.md): Schlüssel 5 (P-Kreis) oder 'A5' (Asbest bei asbestNummern 'A').
+let asbestNummern='';            // 'A' = eigene Asbest-Nummern; '' = alle Listen fortlaufend (wie bis 5.11.0)
+function asbestEigeneNr(){return asbestNummern==='A';}
+function istAsbestProbe(p){return !!p&&typeof asbestProben!=='undefined'&&asbestProben.includes(p);}
+/** Schlüssel einer Probennummer für Vergleiche und Auftragslisten: Zahl (P-Kreis) oder 'A5' (eigene Asbest-Nummer). */
+function nrSchl(p){const n=Number(p&&p._nr);return asbestEigeneNr()&&istAsbestProbe(p)&&Number.isFinite(n)?'A'+n:n;}
+/** Kennung zum Anzeigen: „P5“ bzw. „A5“. */
+function nrKennung(p){return (asbestEigeneNr()&&istAsbestProbe(p)?'A':'P')+(p&&p._nr!==undefined&&p._nr!==null?p._nr:'');}
+/** Vorsilbe vor Asbest-Nummern ohne „P“ (Mischprobentext, Feldprotokoll): 'A' oder ''. */
+function asbestPfx(){return asbestEigeneNr()?'A':'';}
+function schlIstA(k){return typeof k==='string'&&/^A\d+$/.test(k);}
+function schlZahl(k){return schlIstA(k)?Number(k.slice(1)):Number(k);}
+/** Sortierung: erst P-Nummern, dann A-Nummern, je aufsteigend. */
+function schlSort(a,b){return (schlIstA(a)-schlIstA(b))||(schlZahl(a)-schlZahl(b));}
+/** Schlüssel aus Text/Datei: „A5“ → 'A5', sonst Zahl. */
+function schlAus(v){const t=String(v==null?'':v).trim();return /^A\d+$/i.test(t)?'A'+Number(t.slice(1)):Number(t);}
+/** Auftragsliste für die Projektdatei: {proben:[P-Zahlen]} und – nur wenn es welche gibt – asbest:[A-Zahlen]. */
+function auftragNrFelder(schl){
+  const l=[...new Set(schl||[])],o={proben:l.filter(k=>!schlIstA(k)).map(Number).sort((a,b)=>a-b)};
+  const a=l.filter(schlIstA).map(schlZahl).sort((x,y)=>x-y);if(a.length)o.asbest=a;
+  return o;
+}
 let weitereAuftraege=null,auftragZaehler=null,auftrag1=null;
 let projektUnbekannt={};        // Felder oben in der Projektdatei, die diese Fassung nicht kennt – bleiben beim Speichern erhalten
 let auftragAufgebaut='';        // gelbe Zeile: Liste/Zähler fehlten (ältere Fassung hat gespeichert) und wurden aus den Proben neu aufgebaut
@@ -4687,6 +4689,7 @@ function auftraegePruefen(){
 }
 /** Aus applyProjektData: Felder lesen, Zustand der Sitzung zurücksetzen. */
 function auftraegeAnwenden(data){
+  asbestNummern=data&&data.asbestNummern==='A'?'A':'';   // 5.12.0 (auch für Projektzentrale/ResultKit, die nur diesen Block laden)
   const mitAsbest=a=>Array.isArray(a.asbest)?{asbest:a.asbest.map(Number)}:{};   // 5.12.0: A-Nummern des Auftrags
   weitereAuftraege=Array.isArray(data.weitereAuftraege)?data.weitereAuftraege.filter(a=>a&&auftragNr(a.id)).map(a=>({...a,proben:Array.isArray(a.proben)?a.proben.map(Number):[],...mitAsbest(a)})):null;
   auftragZaehler=Number.isFinite(Number(data.auftragZaehler))&&data.auftragZaehler!==null&&data.auftragZaehler!==''?Number(data.auftragZaehler):null;
