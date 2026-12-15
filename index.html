@@ -4283,8 +4283,9 @@ function stornoVorgangText(g){
   const d=new Date(g.am),zeit=Number.isNaN(d.getTime())?'':d.toLocaleDateString('de-DE')+', '+d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
   return [zeit||'ohne Datum',g.grund||'ohne Grund',g.kuerzel].filter(Boolean).join(' · ')+' ('+g.proben.length+(g.proben.length===1?' Probe)':' Proben)');
 }
+let stornoAlleZiele=[];   // Proben-Objekte zum Dialog (nicht Indizes: die Listen könnten sich ändern, Codex-Review #91)
 function stornoAlleOeffnen(){
-  const liste=stornierteProben();
+  const liste=stornierteProben();stornoAlleZiele=liste.map(e=>e.p);
   if(!liste.length){flash('Keine stornierten Proben in diesem Projekt');return;}
   const gruppen=stornoVorgaenge(liste),box=document.getElementById('storno-alle-liste');
   box.textContent='';
@@ -4295,7 +4296,7 @@ function stornoAlleOeffnen(){
     kopf.append(kb,' '+stornoVorgangText(g));fs.append(kopf);
     for(const e of g.proben){
       const l=document.createElement('label');l.className='storno-alle-probe';
-      const cb=document.createElement('input');cb.type='checkbox';cb.className='storno-alle-cb';cb.dataset.typ=e.typ;cb.dataset.i=String(e.i);cb.checked=gi===0;
+      const cb=document.createElement('input');cb.type='checkbox';cb.className='storno-alle-cb';cb.dataset.typ=e.typ;cb.dataset.k=String(stornoAlleZiele.indexOf(e.p));cb.checked=gi===0;
       const text=['Probe '+probeNr(e.p),STORNO_ART_NAME[e.typ]||e.typ,e.p.z2||''].filter(Boolean).join(' · ');
       l.append(cb,' '+text);fs.append(l);
     }
@@ -4324,7 +4325,8 @@ function stornoAlleWahl(ev){
 function stornoAlleSetzen(an){document.querySelectorAll('#storno-alle-liste .storno-alle-cb').forEach(c=>{c.checked=an;});stornoAlleZaehlen();}
 function stornoAlleBestaetigen(){
   const d=document.getElementById('modal-storno-alle');if(!d.open)return;
-  const ziele=[...d.querySelectorAll('.storno-alle-cb:checked')].map(c=>{const l=NR_LISTEN[c.dataset.typ];return l&&l()[Number(c.dataset.i)];}).filter(istStorniert);
+  const ziele=[...d.querySelectorAll('.storno-alle-cb:checked')].map(c=>stornoAlleZiele[Number(c.dataset.k)]).filter(p=>p&&istStorniert(p)&&Object.values(NR_LISTEN).some(l=>(l()||[]).includes(p)));
+  stornoAlleZiele=[];
   d.close();
   if(!ziele.length)return;
   undoSnapshot();
@@ -8747,7 +8749,7 @@ function istTabAktiv(id){
 }
 document.addEventListener('keydown',e=>{
   // In den PAK-Bestätigungen gelten nur native Tasten (Tab, Enter, Escape), keine App-Aktionen.
-  if(document.getElementById('modal-pak-reset').open||document.getElementById('modal-pak-vorbelegung').open||document.getElementById('modal-storno')?.open||document.getElementById('lk-dlg-verlust')?.open){   // 5.7.3: auch hinter der Rückfrage „Projektdatei überschreiben?“ keine App-Aktionen (Strg+Z würde den Stand ändern, der gerade gespeichert wird)
+  if(document.getElementById('modal-pak-reset').open||document.getElementById('modal-pak-vorbelegung').open||document.getElementById('modal-storno')?.open||document.getElementById('modal-storno-alle')?.open||document.getElementById('lk-dlg-verlust')?.open){   // 5.7.3: auch hinter der Rückfrage „Projektdatei überschreiben?“ keine App-Aktionen (Strg+Z würde den Stand ändern, der gerade gespeichert wird)
     if(e.ctrlKey||e.metaKey)e.preventDefault();
     return;
   }

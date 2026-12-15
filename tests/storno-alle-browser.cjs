@@ -83,6 +83,14 @@ const name = process.argv[2] || 'chromium';
     assert.equal(await page.locator('#storno-alle-ok').textContent(), '5 Stornierungen aufheben');
     await gruppen.nth(0).locator('.storno-alle-probe', {hasText: 'Raum C'}).locator('input').uncheck();
 
+    // Codex-Review #91: Strg+Z bei offenem Dialog ändert nichts (sonst könnten Listen und Auswahl auseinanderlaufen)
+    const undoVorher = await page.evaluate(() => undoStack.length);
+    await page.locator('#storno-alle-ok').focus();
+    await page.keyboard.press('Control+z');
+    assert.equal(await page.evaluate(() => undoStack.length), undoVorher, 'kein Rückgängig hinter dem Dialog');
+    assert.deepEqual(await stand(), {pak: [true, true, true], cl: [true], as: [true], so: [true]});
+    assert.equal(await dlg.isVisible(), true);
+
     await page.locator('#storno-alle-ok').click();
     assert.equal(await dlg.isVisible(), false);
     assert.deepEqual(await stand(), {pak: [false, true, true], cl: [false], as: [false], so: [false]}, 'Raum B (gewollt) und Raum C (abgewählt) bleiben storniert');
