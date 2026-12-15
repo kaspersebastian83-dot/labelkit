@@ -7950,7 +7950,8 @@ function asbestMischAktualisieren(){
     if(istStorniert(p))return;
     if(istAsbestMischprobe(p)){if(!String(p.z3||'').trim()||ASBEST_MISCH_RE.test(p.z3))p.z3=asbestMischText(p);return;}
     const inM=!!asbestMischprobeVon(p),par=asbestParameter(p.matrix);
-    if(inM&&(p.notiz===par&&par||!String(p.notiz||'').trim()))p.notiz=ASBEST_RUECKSTELLUNG;   // auch leer (noch ohne Matrix, Codex #88)else if(!inM&&p.notiz===ASBEST_RUECKSTELLUNG)p.notiz=par;
+    if(inM&&(p.notiz===par&&par||!String(p.notiz||'').trim()))p.notiz=ASBEST_RUECKSTELLUNG;   // auch leer (noch ohne Matrix, Codex #88)
+    else if(!inM&&p.notiz===ASBEST_RUECKSTELLUNG)p.notiz=par;
   });
 }
 /** „+ Mischprobe“: aus den Einzelproben seit der letzten Mischprobe (höchstens 5), dahinter eingefügt */

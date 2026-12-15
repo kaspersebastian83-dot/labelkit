@@ -172,7 +172,7 @@ const datei = (o = {}) => JSON.stringify(Object.assign({
   assert.match(await page.textContent('#flash'), /Mischprobe aus Proben 17–19 angelegt/);
   // Mischprobe storniert (im Projekt sind Nummern fest) → Einzelproben bekommen wieder den Parameter
   await page.evaluate(() => { probeStornieren(asbestProben[asbestProben.length - 1], { grund: 'Test' }); renderAsbestTable(); });
-  assert.match(await page.evaluate(() => asbestProben[asbestProben.length - 1].notiz), /VDI 3866-5/);
+  assert.deepEqual(await page.evaluate(() => asbestProben.slice(-4, -1).map(p => /VDI 3866-5/.test(p.notiz))), [true, true, true]);   // die drei Einzelproben (Codex #88)
   await page.evaluate(() => { for (let i = 0; i < 3; i++) addAsbest(); });
   await plusMp(); assert.match(await page.textContent('#flash'), /höchstens 5 Einzelproben – seit der letzten Mischprobe sind es 6/);
   // Codex #88: verschiedene Matrix → keine Mischprobe; leere Einzelproben bekommen die Rückstellung, die Matrix kommt später
