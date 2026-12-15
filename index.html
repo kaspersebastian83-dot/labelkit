@@ -7950,7 +7950,7 @@ function asbestMischAktualisieren(){
     if(istStorniert(p))return;
     if(istAsbestMischprobe(p)){if(!String(p.z3||'').trim()||ASBEST_MISCH_RE.test(p.z3))p.z3=asbestMischText(p);return;}
     const inM=!!asbestMischprobeVon(p),par=asbestParameter(p.matrix);
-    if(inM&&p.notiz===par&&par)p.notiz=ASBEST_RUECKSTELLUNG;else if(!inM&&p.notiz===ASBEST_RUECKSTELLUNG)p.notiz=par;
+    if(inM&&(p.notiz===par&&par||!String(p.notiz||'').trim()))p.notiz=ASBEST_RUECKSTELLUNG;   // auch leer (noch ohne Matrix, Codex #88)else if(!inM&&p.notiz===ASBEST_RUECKSTELLUNG)p.notiz=par;
   });
 }
 /** „+ Mischprobe“: aus den Einzelproben seit der letzten Mischprobe (höchstens 5), dahinter eingefügt */
@@ -7959,9 +7959,11 @@ function addAsbestMischprobe(){
   const ep=asbestProben.slice(start).filter(p=>!istStorniert(p)&&!istAsbestMischprobe(p)&&!asbestMischprobeVon(p));
   if(!ep.length){flash('Erst die Einzelproben anlegen, dann „+ Mischprobe“.');return;}
   if(ep.length>ASBEST_MP_MAX_EP){flash('Eine Mischprobe fasst höchstens '+ASBEST_MP_MAX_EP+' Einzelproben – seit der letzten Mischprobe sind es '+ep.length+'.');return;}
+  const mx=[...new Set(ep.map(p=>p.matrix).filter(Boolean))];   // Codex #88: eine Mischprobe nur aus gleicher Matrix (sonst passt der Parameter nicht)
+  if(mx.length>1){flash('Die Einzelproben seit der letzten Mischprobe haben verschiedene Matrix ('+mx.map(m=>ASBEST_MATRIX_KURZ[m]||m).join(', ')+') – eine Mischprobe nur aus gleichem Material.');return;}
   undoSnapshot();
   const a=ep[0],gleich=k=>ep.every(p=>String(p[k]||'')===String(a[k]||''))?a[k]||'':'';
-  const m={id:asbestNextId++,datum:a.datum||lastDatum,z1:a.z1||'',z2:gleich('z2'),z3:'',z4:gleich('z4'),zustand:gleich('zustand'),matrix:a.matrix||'',cm2:'',notiz:asbestParameter(a.matrix),mischAus:ep.map(p=>p.id)};
+  const m={id:asbestNextId++,datum:a.datum||lastDatum,z1:a.z1||'',z2:gleich('z2'),z3:'',z4:gleich('z4'),zustand:gleich('zustand'),matrix:mx[0]||'',cm2:'',notiz:asbestParameter(mx[0]||''),mischAus:ep.map(p=>p.id)};
   asbestProben.splice(asbestProben.indexOf(ep[ep.length-1])+1,0,m);
   renummerieren();renderAsbestTable();markUnsaved();
   flash(m.z3+' angelegt ✓ (ohne Etikett, die Einzelproben werden zurückgestellt)');

@@ -175,6 +175,17 @@ const datei = (o = {}) => JSON.stringify(Object.assign({
   assert.match(await page.evaluate(() => asbestProben[asbestProben.length - 1].notiz), /VDI 3866-5/);
   await page.evaluate(() => { for (let i = 0; i < 3; i++) addAsbest(); });
   await plusMp(); assert.match(await page.textContent('#flash'), /höchstens 5 Einzelproben – seit der letzten Mischprobe sind es 6/);
+  // Codex #88: verschiedene Matrix → keine Mischprobe; leere Einzelproben bekommen die Rückstellung, die Matrix kommt später
+  st = await page.evaluate(() => {
+    asbestProben.splice(-10, 10); renummerieren(); const n0 = asbestProben.length;   // P17–20 und die 6 freien weg → hinter der letzten Mischprobe nichts offen
+    addAsbest(); addAsbest(); const [x, y] = asbestProben.slice(-2); x.matrix = 'Putze / Spachtelmassen'; y.matrix = 'Faserzementprodukte (z.B. Eternit)';
+    addAsbestMischprobe(); const f1 = document.getElementById('flash').textContent, n1 = asbestProben.length;
+    asbestProben.splice(-2, 2); addAsbest(); addAsbest(); addAsbestMischprobe(); renummerieren();
+    const e = asbestProben.slice(-3);
+    return { f1, mp: n1 - n0, notiz: e.slice(0, 2).map(p => p.notiz.slice(0, 12)), mpNotiz: e[2].notiz };
+  });
+  assert.match(st.f1, /verschiedene Matrix \(.*\) – eine Mischprobe nur aus gleichem Material/); assert.equal(st.mp, 2);
+  assert.deepEqual(st.notiz, ['Rückstellung', 'Rückstellung']); assert.equal(st.mpNotiz, '');
 
   // Knopf in der Asbest-Leiste
   assert.equal(await page.locator('#tab-asbest .lk-artknoepfe button', { hasText: 'Aus AsbestKit' }).count(), 1);
