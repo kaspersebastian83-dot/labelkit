@@ -87,6 +87,20 @@ const datei = JSON.stringify({
   assert.ok(rtf.includes('Mischprobe aus A1\\u8211?A3'), 'Word: Mischprobe aus A1–A3');
   assert.ok(!rtf.includes('Mischprobe aus P'), 'Word: kein P');
 
+  // Umstellen, solange nichts fest ist: Feldprotokoll zieht mit, von Hand Geändertes bleibt (Codex)
+  const um = await page.evaluate(() => {
+    const fp = () => feldprotokolle[0].mp.map(m => [m.w.probenNr, m.w.anmerkung]);
+    feldprotokolle[0].mp[1].w.probenNr = 'von Hand';
+    setAsbestNummern(''); const p = fp(); setAsbestNummern('A'); return [p, fp(), asbestProben.map(x => probeNr(x))];
+  });
+  assert.equal(um[0][0][0], '4–6 → 7', 'P-Kreis wie bis 5.11.0 ohne Vorsilbe');
+  assert.match(um[0][0][1], /Einzelproben 4–6 einzeln verpackt, Mischprobe 7 bildet das Labor/);
+  assert.match(um[0][1][1], /Einzelproben 8, 9 einzeln verpackt, Mischprobe 10 bildet das Labor/);
+  assert.equal(um[1][0][0], 'A1–A3 → A4');
+  assert.match(um[1][0][1], /Einzelproben A1–A3 einzeln verpackt, Mischprobe A4 bildet das Labor/);
+  assert.equal(um[0][1][0], 'von Hand'); assert.equal(um[1][1][0], 'von Hand', 'von Hand geändert bleibt');
+  assert.deepEqual(um[2], ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7']);
+
   // Tabelle und Etiketten
   await page.evaluate(() => { window.lkArtWaehlen && window.lkArtWaehlen('asbest'); renderAsbestTable(); renderAsbestEtiketten(); });
   const tab = await page.$$eval('#tab-asbest .probe-num', t => t.map(x => x.textContent.trim()));

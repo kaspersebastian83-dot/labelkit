@@ -4006,9 +4006,11 @@ function setAsbestNummern(wert){
   if(wert===asbestNummern)return true;
   if(!asbestNummernMoeglich()){if(typeof flash==='function')flash('🔒 Die Asbest-Nummern lassen sich nicht mehr umstellen: Asbestproben haben schon feste Nummern (Etiketten gedruckt, ans Labor übergeben oder storniert).');if(typeof asbestNummernUi==='function')asbestNummernUi();return false;}
   if(typeof undoSnapshot==='function')undoSnapshot();
+  const fpVorher=typeof asbestKitNrTexte==='function'?new Map(asbestProben.filter(p=>p.asbestKit&&!istStorniert(p)).map(p=>[p,asbestKitNrTexte(p)])):null;
   asbestNummern=wert;
   asbestProben.forEach(p=>{delete p._nr;});   // neue Nummern im gewählten Kreis (keine ist fest)
   renummerieren();
+  if(fpVorher)asbestKitFeldprotokolleNachziehen(fpVorher);   // Feldprotokoll aus AsbestKit: „P4–P6 → P7“ ↔ „A1–A3 → A4“
   if(typeof markUnsaved==='function')markUnsaved();
   if(typeof asbestNummernUi==='function')asbestNummernUi();
   tabellenNeuZeichnen();
@@ -8274,6 +8276,22 @@ function asbestKitUebernehmen(d,matrix){
   renderAsbestTable();markUnsaved();
   return s;
 }
+/** 5.12.0: Nummern-Texte einer AsbestKit-Probe im Feldprotokoll – Proben-Nr. („A1–A3 → A4“ bzw. „4“) und der Teil der Anmerkung. */
+function asbestKitNrTexte(p){
+  const ep=istAsbestMischprobe(p)?asbestMischNrs(p):[],v=asbestPfx(),eigene=v+(p._nr||'');
+  return {ep,nr:ep.length?nrBereiche(ep,v)+' → '+eigene:eigene,teil:ep.length?'Einzelproben '+nrBereiche(ep,v)+' einzeln verpackt, Mischprobe '+eigene+' bildet das Labor':''};
+}
+/** 5.12.0: Nach dem Umstellen der Asbest-Nummern die erzeugten Texte in den AsbestKit-Feldprotokollen nachziehen (Codex). vorher: Map Probe → Texte
+    vor dem Umstellen. Nur Felder, die noch genau den erzeugten Text tragen; was von Hand geändert wurde, bleibt. */
+function asbestKitFeldprotokolleNachziehen(vorher){
+  for(const r of (typeof feldprotokolle!=='undefined'?feldprotokolle:[])){
+    if(!r||!r.asbestKit||!Array.isArray(r.mp))continue;
+    const paare=[...vorher].filter(([p])=>p.asbestKit&&p.asbestKit.datei===r.asbestKit.datei).map(([p,alt])=>[alt,asbestKitNrTexte(p)]);
+    for(const m of r.mp){const w=m&&m.w;if(!w)continue;
+      const n=paare.find(([alt])=>alt.nr&&w.probenNr===alt.nr);if(n)w.probenNr=n[1].nr;
+      const t=paare.find(([alt])=>alt.teil&&typeof w.anmerkung==='string'&&w.anmerkung.includes(alt.teil));if(t)w.anmerkung=w.anmerkung.replace(t[0].teil,t[1].teil);}
+  }
+}
 /** Feldprotokoll „Materialprobe Asbest“ aus der Datei anlegen bzw. (gleiche Datei) ersetzen. Gibt die Formular-ID zurück. */
 function asbestKitFeldprotokoll(d){
   const nr=String(d.kopf.projektNr||'').trim(),proben=asbestProben.filter(p=>!istStorniert(p)&&p.asbestKit&&p.asbestKit.datei===String(d.id)&&!asbestKitIstEp(p));   // 5.11.0: eine Zeile je Mischprobe
@@ -8287,12 +8305,10 @@ function asbestKitFeldprotokoll(d){
     if(!(k in K))continue;const v=K[k];
     rec.kopf[k]=Array.isArray(rec.kopf[k])?(Array.isArray(v)?v.map(String):[]):typeof rec.kopf[k]==='boolean'?!!v:String(v==null?'':v);
   }
-  proben.forEach((p,i)=>{const w=rec.mp[i].w,a=p.asbestKit;
-    const ep=istAsbestMischprobe(p)?asbestMischNrs(p):[];
-    const v=asbestPfx(),eigene=v+(p._nr||'');   // 5.12.0: „A1–A3 → A4“ bei eigenen Asbest-Nummern
-    w.probenNr=ep.length?nrBereiche(ep,v)+' → '+eigene:eigene;w.foto=a.foto||'';w.raum=p.z2||'';w.bauteil=(ep.length&&a.bauteil)||p.z3||'';w.bindung=ASBEST_BINDUNG_VORSCHLAEGE.includes(p.z4)?p.z4:'';
+  proben.forEach((p,i)=>{const w=rec.mp[i].w,a=p.asbestKit,t=asbestKitNrTexte(p),ep=t.ep;   // 5.12.0: „A1–A3 → A4“ bei eigenen Asbest-Nummern
+    w.probenNr=t.nr;w.foto=a.foto||'';w.raum=p.z2||'';w.bauteil=(ep.length&&a.bauteil)||p.z3||'';w.bindung=ASBEST_BINDUNG_VORSCHLAEGE.includes(p.z4)?p.z4:'';
     w.zustand=String(p.zustand||'').split(',').map(t=>t.trim()).filter(Boolean);w.analog=a.analog||'';
-    w.anmerkung=[a.stufe?'Trefferwahrscheinlichkeit '+a.stufe+' %':'',ep.length?'Einzelproben '+nrBereiche(ep,v)+' einzeln verpackt, Mischprobe '+eigene+' bildet das Labor'+(a.von>1?' ('+a.mp+'/'+a.von+')':''):a.ep?a.ep+' Einzelproben je Einheit, Mischprobe '+a.mp+'/'+a.von:'',a.bem].filter(Boolean).join(' · ');});
+    w.anmerkung=[a.stufe?'Trefferwahrscheinlichkeit '+a.stufe+' %':'',ep.length?t.teil+(a.von>1?' ('+a.mp+'/'+a.von+')':''):a.ep?a.ep+' Einzelproben je Einheit, Mischprobe '+a.mp+'/'+a.von:'',a.bem].filter(Boolean).join(' · ');});
   rec.asbestKit={datei:String(d.id),erstellt:String(d.erstellt||''),app:String(d.app||''),objekt:String(K.objekt||'')};
   if(vorh>=0){rec.id=feldprotokolle[vorh].id;rec.aenderungen=(feldprotokolle[vorh].aenderungen||[]);feldprotokolle[vorh]=rec;}else feldprotokolle.push(rec);
   return formularId;
