@@ -1,5 +1,13 @@
 # Änderungen
 
+## 5.10.1 – 15. Dezember 2026 · Feldbogen „Materialprobe Asbest“: Häkchen „Einzelproben einzeln verpackt“
+
+Anlass: Dr. S möchte, dass im Protokoll deutlich wird, dass Asbest-Einzelproben einzeln verpackt werden und die Mischprobe erst im Labor entsteht (so kann das Labor bei positivem Befund die Einzelproben nachuntersuchen). AsbestKit 1.13.0 hat dasselbe Häkchen im Protokollkopf.
+
+- **Feldbogen `asbestmat`, Abschnitt C:** Verpackung hat die dritte Auswahl „Einzelproben einzeln verpackt“. Sie erscheint im digitalen Feldprotokoll, auf dem gedruckten Bogen und im Word-Protokoll „Probenahmeprotokoll Asbest“ (dort wie bisher als Liste der gewählten Verpackungen). Auf dem gedruckten Bogen steht „Entnahmestellen versiegelt / gekennzeichnet“ dafür in einer eigenen Zeile „Kennzeichnung“, damit die Verpackungszeile nicht umbricht.
+- **Aus AsbestKit übernehmen:** unverändert, Format `asbestkit-probenahme` Fassung 1. Der Wert kam schon bisher als Text in `kopf.verpackung` mit und wird jetzt als Häkchen angezeigt.
+- **Tests:** `tests/asbestkit-uebernahme-browser.cjs` prüft die neue Verpackung im Feldprotokoll und im Word-Protokoll.
+
 ## 5.10.0 – 10. Dezember 2026 · Nur neue Etiketten drucken, Startfeld auf dem Bogen
 
 Anlass: Rückmeldung aus dem Team (Projektzentrale 1.65.0, 09.12.2026): Nach Nachträgen druckt LabelKit immer alle Etiketten, weil alte und neue auf denselben Bogenseiten stehen; die Seitenauswahl im Druckdialog greift über den Terminalserver nicht. Varianten A (nur neue), B (A + Startfeld), C (Haken von Hand) am 10.12.2026 vorgelegt, Entscheidung Dr. S: **B**. Nur `index.html`, README, Tests und CI. Etikett-Inhalt, Rolle, Nummernregel und `spektron-ordner.js` unverändert.

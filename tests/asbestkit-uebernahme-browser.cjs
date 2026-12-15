@@ -11,7 +11,7 @@ const datei = (o = {}) => JSON.stringify(Object.assign({
   format: 'asbestkit-probenahme', fassung: 1, id: 'ak-test-1', erstellt: '2026-12-08T10:00:00.000Z', app: 'AsbestKit 1.7.0',
   kopf: { projektNr: '26.0999', objekt: 'Musterstraße 1', datum: '08.12.2026', auftraggeber: 'Versicherung X', probenehmer: 'S. Kasper', labor: 'Eurofins',
     anlass: ['nach Brandereignis'], anlassSonstiges: '', baujahr: '1972', baujahrUnbekannt: false, schutz: ['FFP3', 'Handschuhe'], entnahme: ['Bruchstück'],
-    entnahmeSonstiges: '', verpackung: ['PE-Beutel, doppelt'], versiegelt: true, lage: ['Fotos'] },
+    entnahmeSonstiges: '', verpackung: ['PE-Beutel, doppelt', 'Einzelproben einzeln verpackt'], versiegelt: true, lage: ['Fotos'] },
   einheiten: [
     { id: 1, bauteil: 'Wandputz', raum: 'EG Flur', bindung: 'fest gebunden', zustand: ['brandbeaufschlagt'], foto: '12', analog: 'OG Flur', bemerkung: '', stufe: 80, einzelproben: 4, mischproben: 1, entnommen: 4 },
     { id: 2, bauteil: 'Floor-Flex-Platten', raum: 'KG', bindung: '', zustand: [], foto: '', analog: '', bemerkung: 'unter Teppich', stufe: 20, einzelproben: 13, mischproben: 3, entnommen: 13 }]
@@ -74,6 +74,7 @@ const datei = (o = {}) => JSON.stringify(Object.assign({
   assert.deepEqual(st.proben[2].ak && [st.proben[2].ak.datei, st.proben[2].ak.einheit, st.proben[2].ak.mp, st.proben[2].ak.von], ['ak-test-1', 2, 2, 3]);
   assert.equal(st.fp.length, 1); assert.equal(st.fp[0].typ, 'asbestmat'); assert.equal(st.fp[0].id, '26.0999-AM-01');
   assert.equal(st.fp[0].kopf.objekt, 'Musterstraße 1'); assert.deepEqual(st.fp[0].kopf.schutz, ['FFP3', 'Handschuhe']); assert.equal(st.fp[0].kopf.versiegelt, true);
+  assert.deepEqual(st.fp[0].kopf.verpackung, ['PE-Beutel, doppelt', 'Einzelproben einzeln verpackt']);   // 5.10.1: Häkchen im Feldbogen
   assert.equal(st.fp[0].mp.length, 4); assert.equal(st.fp[0].mp[0].raum, 'EG Flur'); assert.equal(st.fp[0].mp[0].foto, '12');
   assert.deepEqual(st.fp[0].mp[0].zustand, ['brandbeaufschlagt']); assert.equal(st.fp[0].mp[0].probenNr, String(st.proben[0].nr));
   assert.match(st.fp[0].mp[1].anmerkung, /unter Teppich/);
@@ -91,7 +92,7 @@ const datei = (o = {}) => JSON.stringify(Object.assign({
   // Word-Protokoll
   const rtf = await page.evaluate(() => asbestKitProtokollDateien(aktiv(asbestProben)));
   assert.equal(rtf.length, 1); assert.match(rtf[0].name, /^26\.0999_Probenahmeprotokoll_Asbest_26\.0999-AM-01_\d{1,2}-\d{1,2}-\d{4}\.rtf$/);
-  assert.match(rtf[0].content, /Probenahmeprotokoll Asbest/); assert.match(rtf[0].content, /26\.0999-AM-01/); assert.match(rtf[0].content, /Gleiches Material auch in: OG Flur/);
+  assert.match(rtf[0].content, /Probenahmeprotokoll Asbest/); assert.match(rtf[0].content, /26\.0999-AM-01/); assert.match(rtf[0].content, /Gleiches Material auch in: OG Flur/); assert.match(rtf[0].content, /Einzelproben einzeln verpackt/);
   assert.equal((rtf[0].content.match(/\\row/g) || []).length > 12, true);
   assert.equal(await page.evaluate(() => asbestKitProtokollDateien([]).length), 0);   // keine dieser Proben geht hinaus → kein Protokoll
 
