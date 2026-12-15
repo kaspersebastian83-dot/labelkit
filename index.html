@@ -2436,7 +2436,16 @@ td.col-del .btn-ghost:disabled{text-decoration:none}
     <div style="overflow-y:auto;padding:20px 28px;flex:1">
     <div style="display:flex;flex-direction:column;gap:16px">
       <div style="border-left:3px solid #5469b8;padding-left:14px">
-        <div style="font-family:var(--mono);font-size:11px;color:#5469b8;margin-bottom:4px">v5.12.0 · 15.12.2026</div>
+        <div style="font-family:var(--mono);font-size:11px;color:#5469b8;margin-bottom:4px">v5.13.0 · 15.12.2026</div>
+        <div style="font-weight:600;font-size:13px;margin-bottom:6px">Asbestproben mit eigenen Nummern A1, A2 …</div>
+        <ul style="font-size:12px;color:var(--text-muted);line-height:1.8;padding-left:16px">
+          <li>Beim Übernehmen aus AsbestKit gibt es das Häkchen „Asbestproben bekommen eigene Nummern A1, A2 …“ (nie vorgewählt). Dann beginnen die Asbestproben bei A1, auch wenn das Projekt schon frühere Proben hat. Die übrigen Proben zählen wie bisher weiter.</li>
+          <li>Dieselbe Wahl steht im Dialog „Projektnummer und Startnummer“. Umstellen geht nur, solange keine Asbestprobe eine feste Nummer hat (Etikett gedruckt, ans Labor übergeben oder storniert).</li>
+          <li>Tabelle, Etiketten, Laborübergabe („Probe A5“), Feldprotokoll und Word-Protokoll zeigen die A-Nummern. Projektzentrale, BerichtKit, LagerKit, ResultKit, FotoKit und PlanKit lesen sie.</li>
+        </ul>
+      </div>
+      <div style="border-left:3px solid #5469b8;padding-left:14px">
+        <div style="font-family:var(--mono);font-size:11px;color:#5469b8;margin-bottom:4px">v5.11.0 · 15.12.2026</div>
         <div style="font-weight:600;font-size:13px;margin-bottom:6px">Asbest: Einzelproben einzeln und je Mischprobe eine Probe „Mischprobe aus Proben …“</div>
         <ul style="font-size:12px;color:var(--text-muted);line-height:1.8;padding-left:16px">
           <li>„Aus AsbestKit …“ legt je Mischprobe erst ihre Einzelproben an und dahinter eine Probe „Mischprobe aus Proben 1–3“. Die Zahl der Einzelproben kommt aus dem Beutel-Zähler in AsbestKit, sonst aus dem Plan.</li>
@@ -3868,7 +3877,7 @@ td.col-del .btn-ghost:disabled{text-decoration:none}
 <div id="flash" style="display:none" class="flash"></div>
 
 <script>
-const APP_VERSION='5.12.0';
+const APP_VERSION='5.13.0';
 // Titel und Versionsknopf folgen immer APP_VERSION (vorher von Hand gepflegt und dabei zweimal vergessen)
 document.title='LabelKit v'+APP_VERSION;
 document.querySelectorAll('button[title="Version und Änderungen anzeigen"]').forEach(b=>{b.textContent='v'+APP_VERSION;});
@@ -3991,9 +4000,9 @@ function kreisNummerieren(listen,start,schutz){
 // Spektron-Apps (asbest-nummern/plan.md): oben in der Projektdatei asbestNummern: "A" → Asbestproben eigener Nummernkreis ab 1,
 // Kennung "A"+_nr (sonst "P"+_nr); _nr bleibt eine Zahl. Laboraufträge: proben = P-Nummern wie bisher, asbest = A-Nummern.
 // Umschalten nur, solange keine Asbestprobe fest oder storniert ist. Die Wahl erscheint erst, wenn alle lesenden Apps
-// A-Nummern kennen (ASBEST_A_FREI).
+// A-Nummern kennen (ASBEST_A_FREI) – seit 5.13.0 freigegeben (Projektzentrale, BerichtKit, LagerKit, ResultKit, FotoKit, PlanKit lesen sie).
 // Schlüssel und Texte stehen im Block „NACHAUFTRAG“ (dort lesen ihn auch Projektzentrale und ResultKit nach).
-const ASBEST_A_FREI=false;
+const ASBEST_A_FREI=true;
 function asbestAFrei(){if(ASBEST_A_FREI)return true;try{return localStorage.getItem('lk-asbest-a-test')==='1';}catch(e){return false;}}   // Test-Schalter je Browser
 function nummernKreise(){
   const [pak,cl,as,so]=nummerierteListen();
