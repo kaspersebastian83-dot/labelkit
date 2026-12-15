@@ -1,5 +1,13 @@
 # Änderungen
 
+## 5.15.0 – 15. Dezember 2026 · Matrix aus AsbestKit übernehmen
+
+Anlass: Dr. S musste nach „Aus AsbestKit übernehmen“ die Matrix jeder Einheit prüfen, weil LabelKit sie nur aus Bauteil und Raum vorschlägt.
+
+- **AsbestKit 1.18.0** wählt die Matrix vor Ort (gleiche Werte wie `ASBEST_MATRICES`) und schreibt sie als Zusatzfeld `einheiten[].matrix` (voller Name, nur wenn gewählt) in die Datei. Format „asbestkit-probenahme“ bleibt Fassung 1.
+- **Übernahme-Dialog:** Eine bekannte Matrix aus der Datei ist vorgewählt, darunter „aus AsbestKit“, und über der Tabelle steht „Matrix aus AsbestKit übernommen: n von m Einheiten“. Fehlt sie oder ist sie unbekannt, kommt wie bisher der Vorschlag aus Bauteil und Raum („Vorschlag – bitte prüfen“) bzw. „bitte wählen“. Unbekannte Werte werden nie übernommen. Die Auswahl bleibt änderbar.
+- **Tests:** `tests/asbestkit-matrix-browser.cjs`.
+
 ## 5.14.0 – 15. Dezember 2026 · Mehrere Stornierungen auf einmal aufheben
 
 Anlass: Dr. S hat versehentlich alle Proben eines Projekts storniert („Ganzes Projekt zurücksetzen“ bzw. „Alle … löschen“ stornieren in einem Projekt mit festen Nummern alles außer ganz leeren Zeilen). Zurückholen ging nur Probe für Probe mit „Storno aufheben“.

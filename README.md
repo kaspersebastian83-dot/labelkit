@@ -2,7 +2,11 @@
 
 Deutschsprachige Browser-App für Probenerfassung, Etiketten und Laborübergaben – Schritt ① der Büro-App-Suite **Spektron** (Projektzentrale, LabelKit, FotoKit, PlanKit, BelegKit, SpesenKit; Übersicht im [README der Projektzentrale](https://github.com/kaspersebastian83-dot/Projektzentrale#readme)).
 
-**App öffnen:** https://kaspersebastian83-dot.github.io/labelkit/ · aktuelle Version **5.14.0** (Änderungen in `CHANGELOG.md`)
+**App öffnen:** https://kaspersebastian83-dot.github.io/labelkit/ · aktuelle Version **5.15.0** (Änderungen in `CHANGELOG.md`)
+
+## Neu in 5.15.0 · 15.12.2026 – Matrix aus AsbestKit übernehmen
+
+- AsbestKit wählt die Matrix jetzt schon vor Ort. **„Aus AsbestKit übernehmen“** setzt sie direkt, darunter steht „aus AsbestKit“. Nur Einheiten ohne Matrix bekommen wie bisher einen Vorschlag zum Prüfen.
 
 ## Neu in 5.14.0 · 15.12.2026 – Mehrere Stornierungen auf einmal aufheben
 
