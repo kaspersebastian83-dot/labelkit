@@ -2012,12 +2012,16 @@ td.col-del .btn-ghost:disabled{text-decoration:none}
   <h3 id="lk-dlg-asbestkit-t">Aus AsbestKit übernehmen</h3>
   <p class="m" id="lk-ak-info"></p>
   <div id="lk-ak-liste"></div>
+  <label class="lk-asbest-nr" id="lk-ak-nr-zeile" hidden><input type="checkbox" id="lk-ak-nr"> Asbestproben bekommen eigene Nummern A1, A2 … (beginnen bei A1, unabhängig von den übrigen Proben des Projekts)</label>
   <div id="lk-ak-fehler" class="lk-zeile lk-gelb" hidden></div>
   <div class="btns"><button type="button" class="sp-knopf" data-zu>Abbrechen</button><button type="button" class="sp-knopf sp-knopf-app" id="lk-ak-ok" onclick="asbestKitBestaetigen()">Übernehmen</button></div>
 </dialog>
 <style>
 #lk-dlg-asbestkit{max-width:640px}
 .lk-ak-tab{width:100%;border-collapse:collapse;margin:8px 0;font-size:13px}
+.lk-asbest-nr{display:flex;gap:8px;align-items:flex-start;font-size:14px;margin:8px 0;cursor:pointer;line-height:1.35}
+.lk-asbest-nr input{width:20px;height:20px;flex:none;margin:0}
+.lk-asbest-nr[hidden]{display:none}
 .lk-ak-tab th,.lk-ak-tab td{border-bottom:1px solid var(--border,#d6dfeb);padding:6px 6px;text-align:left;vertical-align:top}
 .lk-ak-tab td .m{color:var(--text-muted,#5b6b7e);font-size:12px}
 .lk-ak-tab td:first-child{color:var(--text)!important;font-size:13px!important;cursor:default!important;padding-left:6px!important}
@@ -2062,6 +2066,10 @@ td.col-del .btn-ghost:disabled{text-decoration:none}
       <input type="text" inputmode="numeric" pattern="[0-9]*" id="probe-startnr" value="1" style="width:60px" onfocus="undoSnapshot()" oninput="setProbenStartNr(this.value)" title="Startnummer für PAK-Proben">
     </div>
     <div class="lk-pjinfo"><span id="pj-info" class="pj-info" hidden></span></div>
+  </div>
+  <div class="lk-dlg-abschnitt" id="lk-asbest-nr-abschnitt" hidden><div class="lk-dlg-lbl">Asbestproben</div>
+    <label class="lk-asbest-nr"><input type="checkbox" id="lk-asbest-nr" onchange="setAsbestNummern(this.checked?'A':'')"> Eigene Nummern A1, A2 … (beginnen bei A1, unabhängig von PAK, Chlorid und Sonstigen)</label>
+    <p class="m" id="lk-asbest-nr-info"></p>
   </div>
 
   <div class="btns"><button type="button" class="sp-knopf" data-zu>Schließen</button></div>
@@ -2428,7 +2436,7 @@ td.col-del .btn-ghost:disabled{text-decoration:none}
     <div style="overflow-y:auto;padding:20px 28px;flex:1">
     <div style="display:flex;flex-direction:column;gap:16px">
       <div style="border-left:3px solid #5469b8;padding-left:14px">
-        <div style="font-family:var(--mono);font-size:11px;color:#5469b8;margin-bottom:4px">v5.11.0 · 15.12.2026</div>
+        <div style="font-family:var(--mono);font-size:11px;color:#5469b8;margin-bottom:4px">v5.12.0 · 15.12.2026</div>
         <div style="font-weight:600;font-size:13px;margin-bottom:6px">Asbest: Einzelproben einzeln und je Mischprobe eine Probe „Mischprobe aus Proben …“</div>
         <ul style="font-size:12px;color:var(--text-muted);line-height:1.8;padding-left:16px">
           <li>„Aus AsbestKit …“ legt je Mischprobe erst ihre Einzelproben an und dahinter eine Probe „Mischprobe aus Proben 1–3“. Die Zahl der Einzelproben kommt aus dem Beutel-Zähler in AsbestKit, sonst aus dem Plan.</li>
@@ -3860,7 +3868,7 @@ td.col-del .btn-ghost:disabled{text-decoration:none}
 <div id="flash" style="display:none" class="flash"></div>
 
 <script>
-const APP_VERSION='5.11.0';
+const APP_VERSION='5.12.0';
 // Titel und Versionsknopf folgen immer APP_VERSION (vorher von Hand gepflegt und dabei zweimal vergessen)
 document.title='LabelKit v'+APP_VERSION;
 document.querySelectorAll('button[title="Version und Änderungen anzeigen"]').forEach(b=>{b.textContent='v'+APP_VERSION;});
@@ -3935,7 +3943,7 @@ function getProbeNr(i){ var p=proben[i]; return (p && p._nr !== undefined) ? p._
 // Setzt voraus, dass renummerieren() vorher aufgerufen wurde.
 function probeNr(p){
   if(!p) return '?';
-  if(p._nr !== undefined && p._nr !== null) return p._nr;
+  if(p._nr !== undefined && p._nr !== null) return typeof asbestEigeneNr==='function'&&asbestEigeneNr()&&istAsbestProbe(p)?'A'+p._nr:p._nr;   // 5.12.0: „A5“ bei eigenen Asbest-Nummern
   // Fallbacks für noch nicht renummerierte Listen oder Legacy-Daten
   if(p.chloridNr !== undefined) return p.chloridNr;
   if(p.id !== undefined) return p.id;
@@ -3953,17 +3961,19 @@ function probeNr(p){
 // die höchste Nummer im Projekt (stornierte eingeschlossen) + 1; eine Nummer wird nie neu vergeben. Löschen ist dann
 // nur noch für ganz leere Zeilen möglich (probeGanzLeer), alle anderen werden storniert (loeschenWirdStorno).
 // Nummeriert die vier Listen in Reiter-Reihenfolge PAK → Chlorid → Asbest → Sonstige ab probenStartNr.
+// Ab 5.12.0 mit eigenen Asbest-Nummern (asbestNummern 'A'): zwei Nummernkreise – PAK → Chlorid → Sonstige ab probenStartNr,
+// Asbest ab 1 (Kennung A1, A2 …). Der Nummernschutz gilt je Kreis.
 // Setzt einheitlich p._nr; p.chloridNr wird aus Backwards-Compat zusätzlich gepflegt.
 // p.id wird NICHT überschrieben – das ist die interne, projektweit eindeutige Datenbank-ID.
 // Wird nach jedem Hinzufügen/Löschen/Verschieben aufgerufen.
 function renummerieren(){
-  const listen=nummerierteListen(),start=Math.max(1,parseInt(probenStartNr)||1);
-  if(!festeNummernVorhanden()){
-    let nr=start;
-    listen.forEach((l,li)=>l.forEach(p=>{p._nr=nr++;if(li===1)p.chloridNr=p._nr;}));
-    if(typeof asbestMischAktualisieren==="function")asbestMischAktualisieren();   // 5.11.0 (Node-Tests laden nur Teile)
-    return;
-  }
+  const schutz=festeNummernVorhanden();
+  nummernKreise().forEach(k=>kreisNummerieren(k.listen,Math.max(1,parseInt(k.start)||1),schutz));
+  (typeof chloridProben!=='undefined'?chloridProben:[]).forEach(p=>{p.chloridNr=p._nr;});
+  if(typeof asbestMischAktualisieren==="function")asbestMischAktualisieren();   // 5.11.0 (Node-Tests laden nur Teile)
+}
+function kreisNummerieren(listen,start,schutz){
+  if(!schutz){let nr=start;listen.forEach(l=>l.forEach(p=>{p._nr=nr++;}));return;}
   // Nummernschutz: feste zuerst, dann jede schon vergebene Nummer in Listenreihenfolge. Doppelte Nummern (nur in
   // beschädigten Daten möglich) behält die erste Probe; die andere gilt wie eine neue.
   const belegt=new Set(),neu=[];let max=start-1;
@@ -3975,8 +3985,68 @@ function renummerieren(){
     if(Number.isInteger(n)&&n>=1&&!belegt.has(n))merke(n);else neu.push(p);
   }));
   neu.forEach(p=>{p._nr=++max;});
-  listen[1].forEach(p=>{p.chloridNr=p._nr;});
-  if(typeof asbestMischAktualisieren==="function")asbestMischAktualisieren();   // 5.11.0 (Node-Tests laden nur Teile)
+}
+// ── EIGENE ASBEST-NUMMERN (5.12.0) ─────────────────────────────
+// Wunsch Dr. S 15.12.2026: Asbestproben eines Projekts sollen bei 1 beginnen können, ohne neues Projekt. Vertrag zwischen den
+// Spektron-Apps (asbest-nummern/plan.md): oben in der Projektdatei asbestNummern: "A" → Asbestproben eigener Nummernkreis ab 1,
+// Kennung "A"+_nr (sonst "P"+_nr); _nr bleibt eine Zahl. Laboraufträge: proben = P-Nummern wie bisher, asbest = A-Nummern.
+// Umschalten nur, solange keine Asbestprobe fest oder storniert ist. Die Wahl erscheint erst, wenn alle lesenden Apps
+// A-Nummern kennen (ASBEST_A_FREI).
+let asbestNummern='';            // 'A' = eigene Asbest-Nummern; '' = alle Listen fortlaufend (wie bis 5.11.0)
+const ASBEST_A_FREI=false;
+function asbestAFrei(){if(ASBEST_A_FREI)return true;try{return localStorage.getItem('lk-asbest-a-test')==='1';}catch(e){return false;}}   // Test-Schalter je Browser
+function asbestEigeneNr(){return asbestNummern==='A';}
+function istAsbestProbe(p){return !!p&&typeof asbestProben!=='undefined'&&asbestProben.includes(p);}
+function nummernKreise(){
+  const [pak,cl,as,so]=nummerierteListen();
+  return asbestEigeneNr()?[{listen:[pak,cl,so],start:probenStartNr},{listen:[as],start:1}]:[{listen:[pak,cl,as,so],start:probenStartNr}];
+}
+/** Schlüssel einer Probennummer für Vergleiche und Auftragslisten: Zahl (P-Kreis) oder 'A5' (eigene Asbest-Nummer). */
+function nrSchl(p){const n=Number(p&&p._nr);return asbestEigeneNr()&&istAsbestProbe(p)&&Number.isFinite(n)?'A'+n:n;}
+/** Kennung zum Anzeigen: „P5“ bzw. „A5“. */
+function nrKennung(p){return (asbestEigeneNr()&&istAsbestProbe(p)?'A':'P')+(p&&p._nr!==undefined&&p._nr!==null?p._nr:'');}
+/** Vorsilbe vor Asbest-Nummern ohne „P“ (Mischprobentext, Feldprotokoll): 'A' oder ''. */
+function asbestPfx(){return asbestEigeneNr()?'A':'';}
+function schlIstA(k){return typeof k==='string'&&/^A\d+$/.test(k);}
+function schlZahl(k){return schlIstA(k)?Number(k.slice(1)):Number(k);}
+/** Sortierung: erst P-Nummern, dann A-Nummern, je aufsteigend. */
+function schlSort(a,b){return (schlIstA(a)-schlIstA(b))||(schlZahl(a)-schlZahl(b));}
+/** Schlüssel aus Text/Datei: „A5“ → 'A5', sonst Zahl. */
+function schlAus(v){const t=String(v==null?'':v).trim();return /^A\d+$/i.test(t)?'A'+Number(t.slice(1)):Number(t);}
+/** Auftragsliste für die Projektdatei: {proben:[P-Zahlen]} und – nur wenn es welche gibt – asbest:[A-Zahlen]. */
+function auftragNrFelder(schl){
+  const l=[...new Set(schl||[])],o={proben:l.filter(k=>!schlIstA(k)).map(Number).sort((a,b)=>a-b)};
+  const a=l.filter(schlIstA).map(schlZahl).sort((x,y)=>x-y);if(a.length)o.asbest=a;
+  return o;
+}
+/** Umschalten: nur, solange keine Asbestprobe fest oder storniert ist. Die Asbestproben bekommen neue Nummern im gewählten Kreis. */
+function asbestNummernMoeglich(){return !(typeof asbestProben!=='undefined'?asbestProben:[]).some(nrIstFest);}
+function setAsbestNummern(wert){
+  wert=wert==='A'?'A':'';
+  if(wert===asbestNummern)return true;
+  if(!asbestNummernMoeglich()){if(typeof flash==='function')flash('🔒 Die Asbest-Nummern lassen sich nicht mehr umstellen: Asbestproben haben schon feste Nummern (Etiketten gedruckt, ans Labor übergeben oder storniert).');if(typeof asbestNummernUi==='function')asbestNummernUi();return false;}
+  if(typeof undoSnapshot==='function')undoSnapshot();
+  asbestNummern=wert;
+  asbestProben.forEach(p=>{delete p._nr;});   // neue Nummern im gewählten Kreis (keine ist fest)
+  renummerieren();
+  if(typeof markUnsaved==='function')markUnsaved();
+  if(typeof asbestNummernUi==='function')asbestNummernUi();
+  tabellenNeuZeichnen();
+  if(typeof lkNachZeichnen==='function')lkNachZeichnen();
+  if(typeof flash==='function')flash(wert==='A'?'Asbestproben haben jetzt eigene Nummern ab A1 ✓':'Asbestproben zählen wieder mit den übrigen Proben (P…) ✓');
+  return true;
+}
+/** Abschnitt „Asbestproben“ im Dialog „Projektnummer und Startnummer“ (erst sichtbar mit asbestAFrei). */
+function asbestNummernUi(){
+  if(typeof document==='undefined')return;
+  const a=document.getElementById('lk-asbest-nr-abschnitt'),c=document.getElementById('lk-asbest-nr'),i=document.getElementById('lk-asbest-nr-info');
+  if(!a||!c)return;
+  a.hidden=!(asbestAFrei()||asbestEigeneNr());
+  c.checked=asbestEigeneNr();
+  const frei=asbestNummernMoeglich();c.disabled=!frei;
+  if(i)i.textContent=frei?(asbestEigeneNr()?'Asbestproben: A1, A2 … · übrige Proben: P'+(Math.max(1,parseInt(probenStartNr)||1))+' … Umstellen geht, bis eine Asbestprobe eine feste Nummer hat.'
+      :'Ohne Haken zählen die Asbestproben hinter PAK und Chlorid mit (P…). Umstellen geht, bis eine Asbestprobe eine feste Nummer hat (Etiketten gedruckt oder ans Labor übergeben).')
+    :'🔒 Fest: Asbestproben haben schon feste Nummern'+(asbestEigeneNr()?' (A1, A2 …).':' (P…).');
 }
 function nrIstFest(p){return !!(p&&(p.nrFest||p.storniert));}
 function istStorniert(p){return !!(p&&p.storniert);}
@@ -4298,7 +4368,7 @@ const AUFTRAG_FELDER=['weitereAuftraege','auftragZaehler','auftrag1'];
 // in „ui“ ein – sie sind bekannt und werden (wie bisher) nicht zurückgeschrieben.
 const PROJEKT_FELDER=new Set(['version','gespeichertAm','nrSchutz','projekt','ui','proben','chloridProben','asbestProben','sonstigeProben',
   'brandgeruchProben','pn98Proben','nextId','sonstigeNextId','asbestNextId','probenStartNr','brandgeruchNextId','brandgeruchOrt',
-  'brandgeruchDatum','bgBlind','pn98NextId','pn98Projekt','feldprotokolle',...AUFTRAG_FELDER,
+  'brandgeruchDatum','bgBlind','pn98NextId','pn98Projekt','feldprotokolle',...AUFTRAG_FELDER,'asbestNummern',
   'format','asbestProjektNr','auftragsscheinNotiz','bohrmehlAktiv','brandgeruchProjektNr','chloridLoeschpulverparameter','chloridProjektNr',
   'eiligeProben','pakPruefberichtNr','sonstigeProjektNr','textblockBrandTabelle','textblockHeadings','textblockLabor']);
 const UEBERGABE_ANLAESSE=new Set(['Kopieren','Laborübergabe','Laborübergabe (Drucken)','Abschluss','Bestand','Nachauftrag']);
@@ -4310,10 +4380,13 @@ function versionVergleich(a,b){
   const x=String(a||'').split('.').map(n=>parseInt(n,10)||0),y=String(b||'').split('.').map(n=>parseInt(n,10)||0);
   for(let i=0;i<Math.max(x.length,y.length,3);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0?1:-1;}return 0;
 }
-/** „P1–P8, P14–P17“ */
+/** „P1–P8, P14–P17“ – 5.12.0: Schlüssel 'A3' (eigene Asbest-Nummern) als „A1–A3“ dahinter */
 function nrListeText(nrs){
-  const s=[...new Set((nrs||[]).map(Number).filter(Number.isFinite))].sort((a,b)=>a-b),teile=[];
-  for(let i=0;i<s.length;){let j=i;while(j+1<s.length&&s[j+1]===s[j]+1)j++;teile.push(j>i?'P'+s[i]+'–P'+s[j]:'P'+s[i]);i=j+1;}
+  const teile=[];
+  for(const a of [false,true]){
+    const s=[...new Set((nrs||[]).filter(k=>schlIstA(k)===a).map(schlZahl).filter(Number.isFinite))].sort((x,y)=>x-y),v=a?'A':'P';
+    for(let i=0;i<s.length;){let j=i;while(j+1<s.length&&s[j+1]===s[j]+1)j++;teile.push(j>i?v+s[i]+'–'+v+s[j]:v+s[i]);i=j+1;}
+  }
   return teile.join(', ');
 }
 function tagKurz(iso){const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso||''));return m?m[3]+'.'+m[2]+'.':'';}
@@ -4322,20 +4395,20 @@ function tagIso(d){d=d instanceof Date?d:new Date(d);return Number.isNaN(d.getTi
 
 /** Liste der Nummern eines Auftrags laut Projektdatei – null, wenn es für ihn keine Liste gibt. */
 function auftragListe(id){
-  if(id==='a1')return auftrag1&&Array.isArray(auftrag1.proben)?auftrag1.proben.map(Number):null;
-  const e=(weitereAuftraege||[]).find(a=>a&&a.id===id);
-  return e&&Array.isArray(e.proben)?e.proben.map(Number):null;
+  const e=id==='a1'?auftrag1:(weitereAuftraege||[]).find(a=>a&&a.id===id);
+  if(!e||!Array.isArray(e.proben))return null;
+  return e.proben.map(Number).concat(Array.isArray(e.asbest)?e.asbest.map(n=>'A'+Number(n)):[]);   // 5.12.0: A-Nummern als 'A5'
 }
 /** Merkmal gilt nur mit fester Nummer und wenn die Nummer in der Liste dieses Auftrags steht (sonst: neue Probe, gelbe Zeile). */
 function auftragMerkmalGilt(p){
   if(!p||!auftragNr(p.auftrag)||!nrIstFest(p))return false;
   const l=auftragListe(p.auftrag);
-  return !!l&&l.includes(Number(p._nr));
+  return !!l&&l.includes(nrSchl(p));
 }
 /** Auftrag einer Probe: gültiges Merkmal, sonst die in der Rückfrage bestätigte Zuordnung, sonst null (= neu). */
 function auftragVon(p){
   if(auftragMerkmalGilt(p))return p.auftrag;
-  if(auftragVorschlag&&nrIstFest(p)){const n=Number(p._nr),v=auftragVorschlag.find(a=>a.proben.includes(n));if(v)return v.id;}
+  if(auftragVorschlag&&nrIstFest(p)){const n=nrSchl(p),v=auftragVorschlag.find(a=>a.proben.includes(n));if(v)return v.id;}
   return null;
 }
 /** Bekannte Aufträge (aus der Projektdatei und der Rückfrage), nach Nummer. */
@@ -4347,7 +4420,7 @@ function auftraegeBekannt(){
   return [...m.values()].sort((x,y)=>auftragNr(x.id)-auftragNr(y.id));
 }
 /** Mehr als ein Auftrag steht fest (in der Datei) – dann zeigt Schritt ① „A1/A2“. */
-function mehrereAuftraege(){return (weitereAuftraege||[]).some(a=>a&&auftragNr(a.id)>=2&&Array.isArray(a.proben)&&a.proben.length);}   // über die Liste: je Zeile billig
+function mehrereAuftraege(){return (weitereAuftraege||[]).some(a=>a&&auftragNr(a.id)>=2&&Array.isArray(a.proben)&&(a.proben.length||Array.isArray(a.asbest)&&a.asbest.length));}   // über die Liste: je Zeile billig
 function neueProbenListen(){return nummerierteListen().map(l=>aktiv(l).filter(p=>!auftragVon(p)));}
 function anzahlNeu(){return neueProbenListen().reduce((n,l)=>n+l.length,0);}
 function naechsteAuftragNr(){
@@ -4404,7 +4477,7 @@ let lkEtikettWahl=null;          // 'neu' | 'alle' – null = Vorwahl (nur neue,
 function etikettGedruckt(p){return !!(p&&p.nrFest&&(p.nrFest.etikett||/^Etiketten/.test(String(p.nrFest.anlass||''))));}
 function etikettZahlen(){
   let alle=0,neu=0;const nrs=[];
-  for(const l of [proben,chloridProben,asbestProben,sonstigeProben])for(const p of auswahl(l)){if(typeof ohneEtikett==='function'&&ohneEtikett(p))continue;alle++;if(!etikettGedruckt(p)){neu++;nrs.push(p._nr);}}
+  for(const l of [proben,chloridProben,asbestProben,sonstigeProben])for(const p of auswahl(l)){if(typeof ohneEtikett==='function'&&ohneEtikett(p))continue;alle++;if(!etikettGedruckt(p)){neu++;nrs.push(nrSchl(p));}}
   return {alle,neu,gedruckt:alle-neu,nrs};
 }
 /** 'neu' nur, wenn es schon gedruckte und noch neue Etiketten gibt – sonst 'alle' (wie bis 5.9.0). */
@@ -4464,10 +4537,10 @@ function sichtWaehlen(id){
     (Set; ohne: alle aktiven Proben des Projekts). */
 function schonBeimLaborText(nur){
   const je=new Map(),dabei=p=>!istStorniert(p)&&(!nur||nur.has(p));
-  for(const p of alleNummerierten()){if(!dabei(p))continue;const a=auftragVon(p);if(a){if(!je.has(a))je.set(a,[]);je.get(a).push(p._nr);}}
+  for(const p of alleNummerierten()){if(!dabei(p))continue;const a=auftragVon(p);if(a){if(!je.has(a))je.set(a,[]);je.get(a).push(nrSchl(p));}}
   if(!je.size){
     const v=auftragBestandVorschlag();if(!v)return '';
-    const nrs=new Set(alleNummerierten().filter(dabei).map(p=>Number(p._nr))),l=v.auftraege.flatMap(a=>a.proben).filter(n=>nrs.has(n));
+    const nrs=new Set(alleNummerierten().filter(dabei).map(nrSchl)),l=v.auftraege.flatMap(a=>a.proben).filter(n=>nrs.has(n));
     return l.length?nrListeText(l)+(l.length===1?' ist':' sind')+' laut '+v.quelle+(v.unsicher?' vermutlich':'')+' schon beim Labor.':'';
   }
   const o=auftraegeBekannt(),teile=[...je].sort((a,b)=>auftragNr(a[0])-auftragNr(b[0])).map(([id,nrs])=>nrListeText(nrs)+' ('+auftragKurz(id,o)+')');
@@ -4488,9 +4561,9 @@ function nachauftragVorAusgabe(listen){
   }
   // Ein früherer Auftrag (nicht in dieser Sitzung fest geworden) ist schon beim Labor – noch einmal übergeben nur mit Rückfrage (Review 4)
   if(auftragNr(s)&&!auftraegeDieseSitzung.has(s)&&!auftragNochmalBestaetigt.has(s)){
-    const nrs=(raus||nummerierteListen().flat()).filter(p=>inSicht(p,s)).map(p=>p._nr);
+    const nrs=(raus||nummerierteListen().flat()).filter(p=>inSicht(p,s)).map(nrSchl);
     if(nrs.length){
-      if(!confirm(nrListeText(nrs)+(nrs.length===1?' ist':' sind')+' schon beim Labor ('+auftragKurz(s)+').\n\nNoch einmal ans Labor übergeben?'+(anzahlNeu()?'\n\nNeue Proben ('+nrListeText(neueProbenListen().flat().map(p=>p._nr))+') gehen nur mit „Welche Proben?“ › „Neu“ hinaus.':'')+'\n\nOK = noch einmal übergeben · Abbrechen = nichts übergeben'))return false;
+      if(!confirm(nrListeText(nrs)+(nrs.length===1?' ist':' sind')+' schon beim Labor ('+auftragKurz(s)+').\n\nNoch einmal ans Labor übergeben?'+(anzahlNeu()?'\n\nNeue Proben ('+nrListeText(neueProbenListen().flat().map(nrSchl))+') gehen nur mit „Welche Proben?“ › „Neu“ hinaus.':'')+'\n\nOK = noch einmal übergeben · Abbrechen = nichts übergeben'))return false;
       auftragNochmalBestaetigt.add(s);
     }
   }
@@ -4499,7 +4572,7 @@ function nachauftragVorAusgabe(listen){
   if(s==='neu'||s==='alle'){
     const v=(raus||nummerierteListen().flat()).filter(vermutlichBeimLabor).filter(p=>!vermutlichBestaetigt.has(p));
     if(v.length){
-      if(!confirm(nrListeText(v.map(p=>p._nr))+(v.length===1?' gehört':' gehören')+' zu keinem festgehaltenen Laborauftrag, '+(v.length===1?'ihre':'ihre')+' Nummer wurde aber schon bei einer Übergabe fest (vermutlich schon beim Labor).\n\nTrotzdem übergeben?\n\nOK = übergeben · Abbrechen = nichts übergeben'))return false;
+      if(!confirm(nrListeText(v.map(nrSchl))+(v.length===1?' gehört':' gehören')+' zu keinem festgehaltenen Laborauftrag, '+(v.length===1?'ihre':'ihre')+' Nummer wurde aber schon bei einer Übergabe fest (vermutlich schon beim Labor).\n\nTrotzdem übergeben?\n\nOK = übergeben · Abbrechen = nichts übergeben'))return false;
       v.forEach(p=>vermutlichBestaetigt.add(p));
     }
   }
@@ -4546,14 +4619,14 @@ function nachauftragFestmachen(anlass){
   const k=naechsteAuftragNr(),id='a'+k;
   // in der Rückfrage bestätigte frühere Aufträge (4.4) jetzt an die Proben schreiben – zusammen mit dem Nachauftrag
   for(const v of auftragVorschlag||[]){
-    for(const p of alleNummerierten())if(nrIstFest(p)&&v.proben.includes(Number(p._nr)))p.auftrag=v.id;
-    if(v.id==='a1')auftrag1={am:v.am||'',quelle:v.quelle||'',proben:v.proben.slice().sort((a,b)=>a-b)};
-    else (weitereAuftraege=weitereAuftraege||[]).push(Object.assign({id:v.id,am:v.am||'',von:v.von||'',proben:v.proben.slice().sort((a,b)=>a-b)},v.quelle?{quelle:v.quelle}:{}));
+    for(const p of alleNummerierten())if(nrIstFest(p)&&v.proben.includes(nrSchl(p)))p.auftrag=v.id;
+    if(v.id==='a1')auftrag1={am:v.am||'',quelle:v.quelle||'',...auftragNrFelder(v.proben)};
+    else (weitereAuftraege=weitereAuftraege||[]).push(Object.assign({id:v.id,am:v.am||'',von:v.von||'',...auftragNrFelder(v.proben)},v.quelle?{quelle:v.quelle}:{}));
   }
   auftragVorschlag=null;
-  const nrs=[];for(const l of neu)for(const p of l){p.auftrag=id;nrs.push(Number(p._nr));}
-  nrs.sort((a,b)=>a-b);
-  (weitereAuftraege=weitereAuftraege||[]).push({id,am:tagIso(new Date()),von:aktuellesKuerzel(),proben:nrs});
+  const nrs=[];for(const l of neu)for(const p of l){p.auftrag=id;nrs.push(nrSchl(p));}
+  nrs.sort(schlSort);
+  (weitereAuftraege=weitereAuftraege||[]).push({id,am:tagIso(new Date()),von:aktuellesKuerzel(),...auftragNrFelder(nrs)});   // 5.12.0: A-Nummern in „asbest“
   auftragZaehler=Math.max(Number(auftragZaehler)||0,k);
   laborTexteMerken();auftraegeDieseSitzung.add(id);
   if(typeof undoStack!=='undefined')undoStack=[];   // Rückgängig nie über das Festwerden eines Auftrags hinweg
@@ -4577,7 +4650,7 @@ async function nachauftragZuruecknehmen(id){
       geprueft=true;
     }catch(err){geprueft=false;}
   }
-  const nrs=alleNummerierten().filter(p=>p.auftrag===id).map(p=>p._nr);
+  const nrs=alleNummerierten().filter(p=>p.auftrag===id).map(nrSchl);
   if(!confirm('Auftrag '+k+(e.am?' vom '+tagLang(e.am):'')+' zurücknehmen?\n\n'+nrListeText(nrs)+' gelten dann wieder als neue Proben (Nachauftrag). Die Probennummern bleiben fest. Die Kennung „Auftrag '+k+'“ wird nicht wieder vergeben – der nächste Nachauftrag heißt Auftrag '+(naechsteAuftragNr())+'.'
     +(geprueft?'':'\n\nOb schon eine Laborübergabe-Datei gespeichert ist, ließ sich nicht prüfen (kein Projektordner).')
     +'\n\nNur zurücknehmen, wenn diese Proben nicht im Eurofins-Portal eingetragen sind.'))return false;
@@ -4597,13 +4670,13 @@ function auftraegePruefen(){
   auftragAufgebaut='';
   const mit=alleNummerierten().filter(p=>auftragNr(p&&p.auftrag)&&nrIstFest(p));
   if(!mit.length)return;
-  const je=new Map();for(const p of mit){if(!je.has(p.auftrag))je.set(p.auftrag,[]);je.get(p.auftrag).push(Number(p._nr));}
+  const je=new Map();for(const p of mit){if(!je.has(p.auftrag))je.set(p.auftrag,[]);je.get(p.auftrag).push(nrSchl(p));}
   const fehlt=[];
   const tagVon=id=>mit.filter(p=>p.auftrag===id&&p.nrFest&&p.nrFest.am).map(p=>tagIso(p.nrFest.am)).sort().pop()||'';   // spätester Tag einer festen Nummer
-  if(je.has('a1')&&!auftrag1){auftrag1={am:tagVon('a1'),quelle:'neu aufgebaut',proben:je.get('a1').sort((a,b)=>a-b)};fehlt.push('a1');}
+  if(je.has('a1')&&!auftrag1){auftrag1={am:tagVon('a1'),quelle:'neu aufgebaut',...auftragNrFelder(je.get('a1'))};fehlt.push('a1');}
   for(const [id,nrs] of je){
     if(id==='a1'||(weitereAuftraege||[]).some(a=>a&&a.id===id))continue;
-    (weitereAuftraege=weitereAuftraege||[]).push({id,am:tagVon(id),von:'',proben:nrs.sort((a,b)=>a-b),quelle:'neu aufgebaut'});fehlt.push(id);
+    (weitereAuftraege=weitereAuftraege||[]).push({id,am:tagVon(id),von:'',...auftragNrFelder(nrs),quelle:'neu aufgebaut'});fehlt.push(id);
   }
   if(weitereAuftraege)weitereAuftraege.sort((a,b)=>auftragNr(a.id)-auftragNr(b.id));
   const max=Math.max(0,...[...je.keys()].map(auftragNr),...(weitereAuftraege||[]).map(a=>auftragNr(a.id)));
@@ -4614,9 +4687,10 @@ function auftraegePruefen(){
 }
 /** Aus applyProjektData: Felder lesen, Zustand der Sitzung zurücksetzen. */
 function auftraegeAnwenden(data){
-  weitereAuftraege=Array.isArray(data.weitereAuftraege)?data.weitereAuftraege.filter(a=>a&&auftragNr(a.id)).map(a=>({...a,proben:Array.isArray(a.proben)?a.proben.map(Number):[]})):null;
+  const mitAsbest=a=>Array.isArray(a.asbest)?{asbest:a.asbest.map(Number)}:{};   // 5.12.0: A-Nummern des Auftrags
+  weitereAuftraege=Array.isArray(data.weitereAuftraege)?data.weitereAuftraege.filter(a=>a&&auftragNr(a.id)).map(a=>({...a,proben:Array.isArray(a.proben)?a.proben.map(Number):[],...mitAsbest(a)})):null;
   auftragZaehler=Number.isFinite(Number(data.auftragZaehler))&&data.auftragZaehler!==null&&data.auftragZaehler!==''?Number(data.auftragZaehler):null;
-  auftrag1=data.auftrag1&&typeof data.auftrag1==='object'?{...data.auftrag1,proben:Array.isArray(data.auftrag1.proben)?data.auftrag1.proben.map(Number):[]}:null;
+  auftrag1=data.auftrag1&&typeof data.auftrag1==='object'?{...data.auftrag1,proben:Array.isArray(data.auftrag1.proben)?data.auftrag1.proben.map(Number):[],...mitAsbest(data.auftrag1)}:null;
   projektUnbekannt={};
   for(const k of Object.keys(data))if(!PROJEKT_FELDER.has(k))projektUnbekannt[k]=data[k];
   const v=String(data.version||'');
@@ -4650,7 +4724,7 @@ async function auftragDateienLesen(lab,nr){
       const m=/_(\d{1,2})\.(\d{1,2})\.(\d{4})(?:_Auftrag-\d+)?_Laborübergabe/i.exec(name);if(!m)continue;
       const datum=m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');
       let nummern=null;
-      try{const t=await(await h.getFile()).text(),n=[...t.matchAll(/<td>\s*Probe\s+(\d+)\s*<\/td>/gi)].map(x=>Number(x[1]));if(n.length)nummern=n;}catch(e){}
+      try{const t=await(await h.getFile()).text(),n=[...t.matchAll(/<td>\s*Probe\s+(A?\d+)\s*<\/td>/gi)].map(x=>schlAus(x[1]));if(n.length)nummern=n;}catch(e){}   // 5.12.0: „Probe A5“
       out.push({name,datum,nummern});
     }
   }catch(e){}
@@ -4667,14 +4741,14 @@ function auftragBestandVorschlag(){
   if(!tage.length){
     // (3) Weder Laborübergabe-Datei noch eine Übergabe an den festen Nummern (Etiketten gedruckt, dann nur „Kopieren“ – der Anlass
     // bleibt „Etiketten“): Nummern, die beim Öffnen schon fest waren, als Vorschlag – unsicher, die Rückfrage zeigt die Haken (Review 1).
-    const f=b.festBeimLaden.filter(x=>x.tag&&alleNummerierten().some(p=>Number(p._nr)===x.nr&&nrIstFest(p)&&!istStorniert(p)));
+    const f=b.festBeimLaden.filter(x=>x.tag&&alleNummerierten().some(p=>nrSchl(p)===x.nr&&nrIstFest(p)&&!istStorniert(p)));
     if(!f.length)return null;
-    const nrs=new Set(f.map(x=>x.nr)),neu=nummerierteListen().flat().filter(p=>!istStorniert(p)&&!nrs.has(Number(p._nr)));
+    const nrs=new Set(f.map(x=>x.nr)),neu=nummerierteListen().flat().filter(p=>!istStorniert(p)&&!nrs.has(nrSchl(p)));
     if(!neu.length)return null;
     const am=f.map(x=>x.tag).sort().pop(),quelle='festen Probennummern (fest seit '+[...new Set(f.map(x=>x.tag))].sort().map(tagLang).join(', ')+')';
-    return {auftraege:[{id:'a1',am,quelle,proben:[...nrs].sort((a,b)=>a-b)}],neu:neu.map(p=>Number(p._nr)),quelle,unlesbar:[],unsicher:true};
+    return {auftraege:[{id:'a1',am,quelle,proben:[...nrs].sort(schlSort)}],neu:neu.map(nrSchl),quelle,unlesbar:[],unsicher:true};
   }
-  const vorhanden=new Map(alleNummerierten().filter(nrIstFest).map(p=>[Number(p._nr),p])),tagVon=new Map();
+  const vorhanden=new Map(alleNummerierten().filter(nrIstFest).map(p=>[nrSchl(p),p])),tagVon=new Map();
   for(const d of lesbar)for(const n of d.nummern)if(vorhanden.has(n)&&!tagVon.has(n))tagVon.set(n,d.datum);
   const zumTag=t=>tage.find(x=>x>=t);
   for(const f of b.festBeimLaden){
@@ -4683,14 +4757,14 @@ function auftragBestandVorschlag(){
     const t=f.tag&&zumTag(f.tag);if(t)tagVon.set(f.nr,t);
   }
   if(!tagVon.size)return null;
-  const neu=nummerierteListen().flat().filter(p=>!istStorniert(p)&&!tagVon.has(Number(p._nr)));
+  const neu=nummerierteListen().flat().filter(p=>!istStorniert(p)&&!tagVon.has(nrSchl(p)));
   if(!neu.length)return null;
   const jeTag=new Map();for(const [n,t] of tagVon){if(!jeTag.has(t))jeTag.set(t,[]);jeTag.get(t).push(n);}
   const quelle=lesbar.length?'Laborübergabe'+(new Set(lesbar.map(d=>d.datum)).size>1||lesbar.length>1?'n':'')+' vom '+[...new Set(lesbar.map(d=>tagLang(d.datum)))].join(', ')
     :b.dateien.length?'Laborübergabe vom '+[...new Set(b.dateien.map(d=>tagLang(d.datum)))].join(', ')+' (Inhalt nicht lesbar) und festen Probennummern'
     :'festen Probennummern (übergeben am '+[...new Set(uebergabeTage)].sort().map(tagLang).join(', ')+')';
-  const auftraege=[...jeTag].sort((a,b)=>a[0]<b[0]?-1:1).map(([t,nrs],i)=>({id:'a'+(i+1),am:t,quelle,proben:nrs.sort((a,b)=>a-b)}));
-  return {auftraege,neu:neu.map(p=>Number(p._nr)),quelle,unlesbar:b.dateien.filter(d=>!d.nummern).map(d=>d.name)};
+  const auftraege=[...jeTag].sort((a,b)=>a[0]<b[0]?-1:1).map(([t,nrs],i)=>({id:'a'+(i+1),am:t,quelle,proben:nrs.sort(schlSort)}));
+  return {auftraege,neu:neu.map(nrSchl),quelle,unlesbar:b.dateien.filter(d=>!d.nummern).map(d=>d.name)};
 }
 /** Nach einem vollständigen „Laborauftrag speichern“ (alle Arten): Was jetzt fest ist und in „Laboraufträge“ liegt, ist ab hier ein
     früherer Auftrag – kommen in derselben Sitzung neue Proben dazu, fragt LabelKit wieder (vorher erst nach dem nächsten Öffnen). */
@@ -4700,7 +4774,7 @@ function nachauftragNachAbschluss(){
 }
 /** „Übernehmen“: bestätigte Zuordnung merken – geschrieben wird sie erst mit dem Nachauftrag (N2). */
 function auftragVorschlagUebernehmen(auftraege){
-  auftragVorschlag=(auftraege||[]).filter(a=>a&&a.proben&&a.proben.length).map(a=>({...a,proben:a.proben.map(Number)}));
+  auftragVorschlag=(auftraege||[]).filter(a=>a&&a.proben&&a.proben.length).map(a=>({...a,proben:a.proben.map(schlAus)}));   // 5.12.0: 'A5' bleibt Schlüssel
   if(!auftragVorschlag.length)auftragVorschlag=null;
   lkSichtWahl=null;lkEtikettWahl=null;alleBestaetigt=false;
   tabellenNeuZeichnen();if(typeof lkNachZeichnen==='function')lkNachZeichnen();
@@ -4716,7 +4790,7 @@ function eurofinsZeile(p,art){
 /** Am Ende von applyProjektData (nach der Übernahme älterer Dateien): welche Nummern beim Laden schon fest waren – nur sie können
     zu einem früheren Laborauftrag gehören; was in dieser Sitzung fest wird, ist derselbe Auftrag (Art für Art kopiert). */
 function festBeimLadenMerken(){
-  auftragBefund.festBeimLaden=alleNummerierten().filter(p=>p&&p.nrFest&&!istStorniert(p)).map(p=>({nr:Number(p._nr),tag:tagIso(p.nrFest.am),anlass:String(p.nrFest.anlass||'')}));
+  auftragBefund.festBeimLaden=alleNummerierten().filter(p=>p&&p.nrFest&&!istStorniert(p)).map(p=>({nr:nrSchl(p),tag:tagIso(p.nrFest.am),anlass:String(p.nrFest.anlass||'')}));
 }
 function laborTexteMerken(neuAnfangen){
   if(neuAnfangen)laborTexte=new Map();
@@ -4730,7 +4804,7 @@ function geaenderteLaborProben(art){
 /** Nummer steht in der Liste eines Auftrags, das Merkmal an der Probe fehlt (z. B. ein älteres Fenster hat überschrieben) – gilt als neu. */
 function listeOhneMerkmal(art){
   const l=nummerierteListen()[AUFTRAG_ART.indexOf(art)]||[],ids=auftraegeBekannt().filter(a=>!(auftragVorschlag||[]).some(v=>v.id===a.id));
-  return aktiv(l).filter(p=>!auftragVon(p)).map(p=>{const a=ids.find(x=>(auftragListe(x.id)||[]).includes(Number(p._nr)));return a?{p,id:a.id}:null;}).filter(Boolean);
+  return aktiv(l).filter(p=>!auftragVon(p)).map(p=>{const a=ids.find(x=>(auftragListe(x.id)||[]).includes(nrSchl(p)));return a?{p,id:a.id}:null;}).filter(Boolean);
 }
 /** Merkmal da, gilt aber nicht (ohne feste Nummer – z. B. mit einer älteren Fassung kopiert – oder nicht in der Liste). */
 function ungueltigeMerkmale(art){
@@ -6007,6 +6081,7 @@ function applyProjektData(data,fallbackNr,optionen){
   asbestNextId=data.asbestNextId||nextFrom(asbestProben);
   sonstigeNextId=data.sonstigeNextId||nextFrom(sonstigeProben);
   probenStartNr=data.probenStartNr||1;
+  asbestNummern=data.asbestNummern==='A'?'A':'';   // 5.12.0: eigene Asbest-Nummern
   brandgeruchNextId=data.brandgeruchNextId||((brandgeruchProben.length?Math.max(...brandgeruchProben.map(p=>p.id||0)):0)+1);
   brandgeruchOrt=data.brandgeruchOrt||'';
   brandgeruchDatum=data.brandgeruchDatum||'';
@@ -6027,7 +6102,7 @@ function applyProjektData(data,fallbackNr,optionen){
   document.getElementById('probe-startnr').value=probenStartNr;
   const bgDatEl=document.getElementById('bg-datum');if(bgDatEl)bgDatEl.value=brandgeruchDatum;
   setPn98ProjektFelderUi();
-  updateProjekt();renummerieren();
+  updateProjekt();renummerieren();if(typeof asbestNummernUi==='function')asbestNummernUi();
   if(typeof laborTexteMerken==='function'){laborTexteMerken(true);festBeimLadenMerken();}   // 5.5.0 (N10, 4.4): Eurofins-Zeilen der Proben, die schon beim Labor sind
   renderTable();renderChloridTable();renderAsbestTable();renderSonstigeTable();
   renderBrandgeruchTable();renderBrandgeruchExport();
@@ -7402,6 +7477,7 @@ function buildProjektSaveData(){
     brandgeruchNextId, brandgeruchOrt, brandgeruchDatum, bgBlind,
     pn98NextId, pn98Projekt,
     feldprotokolle,
+    ...(asbestNummern==='A'?{asbestNummern:'A'}:{}),   // 5.12.0: nur mit eigenen Asbest-Nummern – sonst bleibt die Datei wie bisher
     ...(typeof auftraegeFuerDatei==='function'?auftraegeFuerDatei():{})   // 5.5.0: weitereAuftraege, auftragZaehler, auftrag1 – nur, wenn es einen zweiten Auftrag gibt
   };
   // 5.5.0: Felder, die diese Fassung nicht kennt (spätere LabelKit-Fassungen), bleiben beim Speichern erhalten – hinten angehängt
@@ -7521,10 +7597,10 @@ function pruefeAbschlussKonsistenz(){
   if(ohneOrt.length)    kritisch.push({titel:'Raum/Ort bzw. BK-Bezeichnung fehlt ('+ohneOrt.length+')', refs:ohneOrt});
   // Kritisch (Sicherheitsnetz): doppelte Probennummern
   const alleG=[['pak',proben],['chlorid',chloridProben],['asbest',asbestProben],['sonstige',sonstigeProben]];
-  const nrAlle=[]; alleG.forEach(gr=>gr[1].forEach(p=>nrAlle.push(p._nr)));
+  const nrAlle=[]; alleG.forEach(gr=>gr[1].forEach(p=>nrAlle.push(nrSchl(p))));   // 5.12.0: A5 und P5 sind verschieden
   const dupNr=[...new Set(nrAlle.filter((n,i)=>nrAlle.indexOf(n)!==i))];
   if(dupNr.length){
-    const refs=[]; alleG.forEach(gr=>gr[1].forEach((p,i)=>{ if(dupNr.indexOf(p._nr)!==-1) refs.push({typ:gr[0], idx:i, nr:probeNr(p)}); }));
+    const refs=[]; alleG.forEach(gr=>gr[1].forEach((p,i)=>{ if(dupNr.indexOf(nrSchl(p))!==-1) refs.push({typ:gr[0], idx:i, nr:probeNr(p)}); }));
     kritisch.push({titel:'Doppelte Probennummern', refs:refs, detail:'Nr. '+dupNr.join(', ')+' — bitte App neu laden bzw. Daten prüfen.'});
   }
   // Warnung: mögliche Duplikate (gleiche Eckdaten)
@@ -7948,18 +8024,19 @@ function asbestMischMatrixAngleichen(p,alt){
       if(!String(m.notiz||'').trim()||m.notiz===parAlt&&parAlt||m.notiz===par)m.notiz=par;}
     else if(q.notiz!==ASBEST_RUECKSTELLUNG&&(!String(q.notiz||'').trim()||q.notiz===asbestParameter(vor)||q.notiz===asbestParameter(p.matrix)))q.notiz=ASBEST_RUECKSTELLUNG;
   });
-  if(n&&typeof flash==='function')flash('Matrix „'+p.matrix+'“ gilt für die ganze '+asbestMischText(m).replace(/^Mischprobe/,'Mischprobe '+m._nr)+' ✓');
+  if(n&&typeof flash==='function')flash('Matrix „'+p.matrix+'“ gilt für die ganze '+asbestMischText(m).replace(/^Mischprobe/,'Mischprobe '+probeNr(m))+' ✓');
   return m;
 }
 function asbestNotiz(p,matrix){return asbestMischprobeVon(p)?ASBEST_RUECKSTELLUNG:asbestParameter(matrix);}
-/** [1,2,3,5] → „1–3, 5“ */
-function nrBereiche(nrs){
+/** [1,2,3,5] → „1–3, 5“ (5.12.0: mit Vorsilbe v, z. B. „A1–A3, A5“) */
+function nrBereiche(nrs,v){
+  v=v||'';
   const a=[...new Set(nrs.filter(n=>Number.isFinite(n)))].sort((x,y)=>x-y),t=[];
-  for(let i=0;i<a.length;){let j=i;while(j+1<a.length&&a[j+1]===a[j]+1)j++;t.push(j>i+1?a[i]+'–'+a[j]:j===i+1?a[i]+', '+a[j]:String(a[i]));i=j+1;}
+  for(let i=0;i<a.length;){let j=i;while(j+1<a.length&&a[j+1]===a[j]+1)j++;t.push(j>i+1?v+a[i]+'–'+v+a[j]:j===i+1?v+a[i]+', '+v+a[j]:v+a[i]);i=j+1;}
   return t.join(', ');
 }
 function asbestMischNrs(m){return (m.mischAus||[]).map(id=>asbestProben.find(p=>p.id===id)).filter(p=>p&&!istStorniert(p)).map(p=>Number(p._nr));}
-function asbestMischText(m){const n=asbestMischNrs(m);return 'Mischprobe aus Probe'+(n.length===1?' ':'n ')+nrBereiche(n);}
+function asbestMischText(m){const n=asbestMischNrs(m);return 'Mischprobe aus Probe'+(n.length===1?' ':'n ')+nrBereiche(n,asbestPfx());}
 const ASBEST_MISCH_RE=/^Mischprobe aus Proben? /;
 /** Nach jeder Neunummerierung: Text der Mischproben („aus Proben 1–3“) und Parameter der Einzelproben nachziehen.
    Nur LabelKits eigene Texte werden ersetzt – was von Hand geändert wurde, bleibt. */
@@ -8209,9 +8286,10 @@ function asbestKitFeldprotokoll(d){
   }
   proben.forEach((p,i)=>{const w=rec.mp[i].w,a=p.asbestKit;
     const ep=istAsbestMischprobe(p)?asbestMischNrs(p):[];
-    w.probenNr=ep.length?nrBereiche(ep)+' → '+(p._nr||''):String(p._nr||'');w.foto=a.foto||'';w.raum=p.z2||'';w.bauteil=(ep.length&&a.bauteil)||p.z3||'';w.bindung=ASBEST_BINDUNG_VORSCHLAEGE.includes(p.z4)?p.z4:'';
+    const v=asbestPfx(),eigene=v+(p._nr||'');   // 5.12.0: „A1–A3 → A4“ bei eigenen Asbest-Nummern
+    w.probenNr=ep.length?nrBereiche(ep,v)+' → '+eigene:eigene;w.foto=a.foto||'';w.raum=p.z2||'';w.bauteil=(ep.length&&a.bauteil)||p.z3||'';w.bindung=ASBEST_BINDUNG_VORSCHLAEGE.includes(p.z4)?p.z4:'';
     w.zustand=String(p.zustand||'').split(',').map(t=>t.trim()).filter(Boolean);w.analog=a.analog||'';
-    w.anmerkung=[a.stufe?'Trefferwahrscheinlichkeit '+a.stufe+' %':'',ep.length?'Einzelproben '+nrBereiche(ep)+' einzeln verpackt, Mischprobe '+(p._nr||'')+' bildet das Labor'+(a.von>1?' ('+a.mp+'/'+a.von+')':''):a.ep?a.ep+' Einzelproben je Einheit, Mischprobe '+a.mp+'/'+a.von:'',a.bem].filter(Boolean).join(' · ');});
+    w.anmerkung=[a.stufe?'Trefferwahrscheinlichkeit '+a.stufe+' %':'',ep.length?'Einzelproben '+nrBereiche(ep,v)+' einzeln verpackt, Mischprobe '+eigene+' bildet das Labor'+(a.von>1?' ('+a.mp+'/'+a.von+')':''):a.ep?a.ep+' Einzelproben je Einheit, Mischprobe '+a.mp+'/'+a.von:'',a.bem].filter(Boolean).join(' · ');});
   rec.asbestKit={datei:String(d.id),erstellt:String(d.erstellt||''),app:String(d.app||''),objekt:String(K.objekt||'')};
   if(vorh>=0){rec.id=feldprotokolle[vorh].id;rec.aenderungen=(feldprotokolle[vorh].aenderungen||[]);feldprotokolle[vorh]=rec;}else feldprotokolle.push(rec);
   return formularId;
@@ -8244,6 +8322,8 @@ function asbestKitOeffnen(text,dateiname){
   $('lk-ak-liste').innerHTML=h+'</tbody></table>';
   if(lk&&lk!==String(K.projektNr).trim()){F.textContent='Die Datei gehört zu Projekt '+K.projektNr+', geöffnet ist '+lk+'. Bitte das richtige Projekt öffnen.';F.hidden=false;$('lk-ak-ok').disabled=true;}
   else if(lkVersionSperre){F.textContent='Nur ansehen – diese Projektdatei stammt von einer neueren LabelKit-Fassung.';F.hidden=false;$('lk-ak-ok').disabled=true;}
+  // 5.12.0: eigene Asbest-Nummern gleich hier wählen – nur, solange keine Asbestprobe fest ist (nie vorgewählt)
+  const nz=$('lk-ak-nr-zeile');if(nz){nz.hidden=!(asbestAFrei()&&!asbestEigeneNr()&&asbestNummernMoeglich());$('lk-ak-nr').checked=false;}
   try{dlg.showModal();}catch(e){dlg.setAttribute('open','');}
 }
 function asbestKitBestaetigen(){
@@ -8253,6 +8333,8 @@ function asbestKitBestaetigen(){
   if(fehlt){F.textContent='Bitte für jede Einheit die Matrix wählen – sie setzt den Untersuchungsparameter.';F.hidden=false;return;}
   // Schlüssel der Einheiten sind Zahlen in der Datei, Strings im Dialog
   const m={};d.einheiten.forEach(e=>{m[e.id]=matrix[String(e.id)];});
+  const nrA=document.getElementById('lk-ak-nr');
+  if(nrA&&nrA.checked&&!document.getElementById('lk-ak-nr-zeile').hidden&&!setAsbestNummern('A'))return;   // 5.12.0: vor der Übernahme umstellen
   const s=asbestKitUebernehmen(d,m);
   if(s.fehler){F.textContent=s.fehler;F.hidden=false;return;}
   document.getElementById('lk-dlg-asbestkit').close();asbestKitAktuell=null;
@@ -8302,9 +8384,9 @@ function asbestKitProtokollRtf(rec,proben){
     // nach der aktuellen Zugehörigkeit, nicht nach der Rolle beim Import (Codex #88: Mischprobe storniert → Einzelprobe wird untersucht)
     const info=asbestMischprobeVon(p)?'Einzelprobe '+a.epNr+'/'+a.epVon+(a.von>1?' zu MP '+a.mp+'/'+a.von:'')+' · zurückgestellt'
       :a.rolle==='ep'?'Einzelprobe '+a.epNr+'/'+a.epVon+' · wird einzeln untersucht'
-      :istAsbestMischprobe(p)?(a.stufe?a.stufe+' % · ':'')+'Mischprobe aus P'+nrBereiche(asbestMischNrs(p))+' · wird untersucht'
+      :istAsbestMischprobe(p)?(a.stufe?a.stufe+' % · ':'')+'Mischprobe aus '+(asbestEigeneNr()?nrBereiche(asbestMischNrs(p),'A'):'P'+nrBereiche(asbestMischNrs(p)))+' · wird untersucht'
       :a.stufe?a.stufe+' % · '+(a.ep||'?')+' EP → MP '+a.mp+'/'+a.von:'';
-    b+=zeile(['P'+(p._nr||''),p.z2,istAsbestMischprobe(p)&&a.bauteil?a.bauteil:p.z3,p.z4,p.zustand,[ASBEST_MATRIX_KURZ[p.matrix]||p.matrix,info].filter(Boolean).join('\n')],br);
+    b+=zeile([nrKennung(p),p.z2,istAsbestMischprobe(p)&&a.bauteil?a.bauteil:p.z3,p.z4,p.zustand,[ASBEST_MATRIX_KURZ[p.matrix]||p.matrix,info].filter(Boolean).join('\n')],br);
     const zus=a.rolle==='ep'?'':[a.foto?'Foto '+a.foto:'',a.analog?'Gleiches Material auch in: '+a.analog:'',a.bem].filter(Boolean).join(' · ');
     if(zus)b+=zeile(['',zus],[650,8989]);
   });
@@ -8771,7 +8853,7 @@ function fokusMatrixOptionen(p){
 function ladeInFokusPanell(){
   const liste=fokusListe();
   const p=liste[fokusIdx];if(!p)return;
-  const nr=fokusTyp==='pak'?getProbeNr(fokusIdx):(p._nr||p.id||p.chloridNr||fokusIdx+1);
+  const nr=fokusTyp==='pak'?getProbeNr(fokusIdx):p._nr!==undefined&&p._nr!==null?probeNr(p):(p.id||p.chloridNr||fokusIdx+1);   // 5.12.0: „A5“
   document.getElementById('fokus-titel').textContent='Probe '+nr+' bearbeiten';
   document.getElementById('fokus-untertitel').textContent=fokusTyp==='pak'
     ? ['PAK',p.z2,p.matrix].filter(Boolean).join(' · ')
@@ -9136,7 +9218,7 @@ function undoSnapshot(){
     ui:projektUiState(),
     proben,chloridProben,asbestProben,sonstigeProben,brandgeruchProben,pn98Proben,
     nextId,sonstigeNextId,asbestNextId,probenStartNr,brandgeruchNextId,brandgeruchOrt,brandgeruchDatum,bgBlind,
-    pn98NextId,pn98Projekt,feldprotokolle
+    pn98NextId,pn98Projekt,feldprotokolle,asbestNummern
   }));
   if(undoStack.length>20) undoStack.shift();
 }
@@ -9150,6 +9232,7 @@ function undoLetzteAktion(){
   asbestNextId=snap.asbestNextId||1;probenStartNr=snap.probenStartNr||1;brandgeruchNextId=snap.brandgeruchNextId||1;brandgeruchOrt=snap.brandgeruchOrt||'';brandgeruchDatum=snap.brandgeruchDatum||'';bgBlind=!!snap.bgBlind;
   pn98NextId=snap.pn98NextId||1;pn98Projekt=snap.pn98Projekt||{schaden:'',schadendatum:'',pndatum:'',ort:'',grund:'',probenehmer:'',labor:''};
   feldprotokolle=snap.feldprotokolle||[];if(typeof fbeRender==='function')fbeRender();
+  asbestNummern=snap.asbestNummern==='A'?'A':'';if(typeof asbestNummernUi==='function')asbestNummernUi();
   syncProbeStartNrInput();
   if(snap.ui||snap.projektNr!==undefined) projektUiStateAnwenden({projekt:{nr:snap.projektNr||''},ui:snap.ui||{}});
   const bgDatEl=document.getElementById('bg-datum');if(bgDatEl)bgDatEl.value=brandgeruchDatum;
@@ -9334,7 +9417,7 @@ function verlustSchluessel(p){
 function verlustEintraege(d){
   const r=[];if(!d)return r;
   for(const [k,art] of VERLUST_LISTEN)for(const p of(Array.isArray(d[k])?d[k]:[]))if(p&&typeof p==='object')
-    r.push({p,art,nr:Number(p._nr),fest:!!(p.nrFest||p.storniert),inhalt:verlustSchluessel(p)});
+    r.push({p,art,nr:Number(p._nr),pfx:d.asbestNummern==='A'&&k==='asbestProben'?'A':'P',fest:!!(p.nrFest||p.storniert),inhalt:verlustSchluessel(p)});   // 5.12.0: eigene Asbest-Nummern
   return r;
 }
 /** Liste dessen, was beim Überschreiben verloren ginge: Proben {nr, art, ort, status, fest, fehlt} und Bereiche {bereich} – leer = nichts.
@@ -9356,7 +9439,7 @@ function verloreneProben(platte,content,basis){
     const p=x.p,a=String(p.nrFest&&p.nrFest.anlass||'');
     const status=p.storniert?'storniert':!p.nrFest?'':/^Etiketten/.test(a)?'Etiketten gedruckt':VERLUST_LABOR.has(a)?'ans Labor übergeben':'Nummer fest';
     const ort=p.matrix==='Bohrkern'?String(p.bkId||p.bkBez||''):[p.z2,p.z3,p.z4].map(v=>String(v??'').trim()).filter(Boolean).join(', ');
-    r.push({nr:Number.isFinite(x.nr)?x.nr:'?',art:x.art,ort,status,fest:x.fest,fehlt:!hier.some(h=>h.art===x.art&&h.nr===x.nr)});   // andere Probenart unter derselben Nummer = andere Probe
+    r.push({nr:Number.isFinite(x.nr)?x.nr:'?',...(x.pfx==='A'?{pfx:'A'}:{}),art:x.art,ort,status,fest:x.fest,fehlt:!hier.some(h=>h.art===x.art&&h.nr===x.nr)});   // andere Probenart unter derselben Nummer = andere Probe
   }
   r.sort((a,b)=>(a.nr==='?'?1e9:a.nr)-(b.nr==='?'?1e9:b.nr));
   if(D&&VERLUST_LISTEN.some(([k])=>Array.isArray(D[k]))){   // Bereiche: dort seit dem Lesen geändert und hier nicht genauso (nur bei einer echten Projektdatei)
@@ -9369,7 +9452,7 @@ function verloreneProben(platte,content,basis){
   }
   return r;
 }
-function verlustZeile(v){return 'P'+v.nr+' ('+[v.ort,v.art,v.status].filter(Boolean).join(' · ')+')';}
+function verlustZeile(v){return (v.pfx||'P')+v.nr+' ('+[v.ort,v.art,v.status].filter(Boolean).join(' · ')+')';}
 /** Text der Rückfrage (auch für confirm ohne Dialog): Abschnitte {titel, zeilen}, dazu der Rat bei festen Nummern. */
 function verlustAbschnitte(verlust,ausFenster){
   const teil=(liste,titel)=>{if(!liste.length)return null;const z=liste.slice(0,VERLUST_ZEIGEN).map(verlustZeile);if(liste.length>VERLUST_ZEIGEN)z.push('… und '+(liste.length-VERLUST_ZEIGEN)+' weitere');return {titel,zeilen:z};};
@@ -9704,7 +9787,7 @@ function projektZuruecksetzen(){
   const festBleibt=festeNummernVorhanden(); // Projektnummer und Startnummer gehören dann weiter zu den festen Proben
   proben=listeLeeren(proben,'Projekt zurückgesetzt');chloridProben=listeLeeren(chloridProben,'Projekt zurückgesetzt');asbestProben=listeLeeren(asbestProben,'Projekt zurückgesetzt');sonstigeProben=listeLeeren(sonstigeProben,'Projekt zurückgesetzt');
   brandgeruchProben=[];pn98Proben=[];feldprotokolle=[];if(typeof fbeRender==='function')fbeRender();
-  nextId=naechsteId(proben);sonstigeNextId=naechsteId(sonstigeProben);asbestNextId=naechsteId(asbestProben);if(!festBleibt)probenStartNr=1;brandgeruchNextId=1;brandgeruchOrt='';brandgeruchDatum='';bgBlind=true;bgUnlocked=new Set();
+  nextId=naechsteId(proben);sonstigeNextId=naechsteId(sonstigeProben);asbestNextId=naechsteId(asbestProben);if(!festBleibt){probenStartNr=1;asbestNummern='';}brandgeruchNextId=1;brandgeruchOrt='';brandgeruchDatum='';bgBlind=true;bgUnlocked=new Set();
   pn98NextId=1;pn98Projekt={schaden:'',schadendatum:'',pndatum:'',ort:'',grund:'',probenehmer:'',labor:''};
   if(!festBleibt){
   document.getElementById('proj-nr').value='';
@@ -9719,7 +9802,7 @@ function projektZuruecksetzen(){
   textbausteinAltwerte={pakPruefberichtNr:'',textblockLabor:'',textblockHeadings:false,textblockBrandTabelle:false};
   resetEiligeProben();
   setPn98ProjektFelderUi();
-  updateProjekt();renummerieren();
+  updateProjekt();renummerieren();if(typeof asbestNummernUi==='function')asbestNummernUi();
   renderTable();renderChloridTable();renderAsbestTable();renderSonstigeTable();renderBrandgeruchTable();renderBrandgeruchExport();renderPn98Cards();renderPn98Export();
   markUnsaved();
   flash('Projekt zurückgesetzt ✓');
@@ -14110,6 +14193,7 @@ MosaikLeiste.start('label', { version: APP_VERSION, kopfband: true, kompakt: tru
     if(schritt()!==1){clearTimeout(sichtTimer);sichtTimer=setTimeout(()=>{if(schritt()===2)schritt2();else if(schritt()===3)schritt3();zeichnen();},120);}
   };
   function dlgAuf(d){
+    if(d&&d.id==='lk-dlg-projekt'&&typeof asbestNummernUi==='function')asbestNummernUi();   // 5.12.0
     if(!d||d.open)return;
     d.showModal();
     const f=$('flash');if(f){d.appendChild(f);d.addEventListener('close',()=>document.body.appendChild(f),{once:true});}
@@ -14343,7 +14427,7 @@ MosaikLeiste.start('label', { version: APP_VERSION, kopfband: true, kompakt: tru
       const box=$('lk-s'+n+'-auftrag');if(!box)continue;
       let html='';
       if(o){
-        const neuNrs=neueProbenListen().flat().map(p=>p._nr);
+        const neuNrs=neueProbenListen().flat().map(nrSchl);
         const knopf=(id,text)=>'<button type="button" class="sp-kachel flach" data-sicht="'+id+'" aria-pressed="'+(s===id)+'">'+esc(text)+'</button>';
         const mehr=o.auftraege.length>=2;
         html+='<span><b>Welche Proben?</b></span>'
@@ -14357,7 +14441,7 @@ MosaikLeiste.start('label', { version: APP_VERSION, kopfband: true, kompakt: tru
       // Satz zur gewählten Ansicht (nur Schritt ③, über der Hauptaktion)
       let satz='';
       if(n===3&&o){
-        const nrs=nummerierteListen().flat().filter(p=>inSicht(p,s)).map(p=>p._nr);
+        const nrs=nummerierteListen().flat().filter(p=>inSicht(p,s)).map(nrSchl);
         if(s==='neu')satz='<span><b>Nachauftrag:</b> '+nrs.length+(nrs.length===1?' neue Probe':' neue Proben')+' ('+esc(nrListeText(nrs))+'). Er wird fest beim ersten „Kopieren (für Eurofins)“, „Excel“, „Drucken“ oder „Laborauftrag speichern“ – für alle neuen Proben, nicht nur die einer Art.</span>';
         else if(auftragNr(s)){const a=o.auftraege.find(x=>x.id===s);satz='<span><b>'+esc(sichtName(s,o.auftraege))+':</b> '+esc(nrListeText(nrs))+(auftragNr(s)>=2?' – die Laborübergaben heißen „…_Auftrag-'+auftragNr(s)+'_Laborübergabe.xls“.':'.')+(a&&a.quelle==='neu aufgebaut'?' (Liste neu aufgebaut)':'')+'</span>';}
         else{const t=schonBeimLaborText();if(t)satz='<span><b>Alle Proben:</b> '+esc(t)+' „Kopieren“, „Excel“, „Drucken“ und „Laborauftrag speichern“ fragen deshalb vorher nach.</span>';}
@@ -14369,7 +14453,7 @@ MosaikLeiste.start('label', { version: APP_VERSION, kopfband: true, kompakt: tru
       const neu=neueProbenListen().flat();
       if(n===3){
         const letzter=mehrereAuftraege()?bekannt.filter(a=>(weitereAuftraege||[]).some(w=>w.id===a.id)).pop():null;
-        setzeZeile(box,'lk-z-dazu-3',letzter&&neu.length&&s!=='neu'?'<span><b>Nach '+esc(auftragKurz(letzter.id,bekannt))+' dazugekommen: '+esc(nrListeText(neu.map(p=>p._nr)))+'</b> – eigener Nachauftrag (Auftrag '+naechsteAuftragNr()+') oder versehentlich?</span><button type="button" class="sp-knopf" data-sicht="neu">Nur die neuen zeigen</button>':'','lk-gelb');
+        setzeZeile(box,'lk-z-dazu-3',letzter&&neu.length&&s!=='neu'?'<span><b>Nach '+esc(auftragKurz(letzter.id,bekannt))+' dazugekommen: '+esc(nrListeText(neu.map(nrSchl)))+'</b> – eigener Nachauftrag (Auftrag '+naechsteAuftragNr()+') oder versehentlich?</span><button type="button" class="sp-knopf" data-sicht="neu">Nur die neuen zeigen</button>':'','lk-gelb');
       }
     }
   }
@@ -14381,12 +14465,12 @@ MosaikLeiste.start('label', { version: APP_VERSION, kopfband: true, kompakt: tru
       // 5.6.0 (L6): Proben aus dem Lager tragen das ursprüngliche Datum – die Zeile sagt dazu, dass es so bleiben soll
       const lagerAlle=ohne.length&&ohne.every(p=>p.ausLager);
       setzeZeile(box,'lk-z-termin-'+k,ohne.length?'<span><b>Probenahmedatum passt zu keinem Ortstermin</b> ('+esc(t.map(tagKurz).join(', ').replace(/\.$/,'')+'.'+t[t.length-1].slice(0,4))+'): '
-        +esc(ohne.slice(0,8).map(p=>'P'+p._nr+' '+fmtDatum(p.datum)+(p.ausLager?' (aus dem Lager – ursprüngliches Datum, nicht auf den Termin ändern)':'')).join(', '))+(ohne.length>8?' und '+(ohne.length-8)+' weitere':'')+(lagerAlle?'.</span>':'. Bitte prüfen – Termine stehen in der Projektzentrale.</span>'):'','lk-gelb');
+        +esc(ohne.slice(0,8).map(p=>nrKennung(p)+' '+fmtDatum(p.datum)+(p.ausLager?' (aus dem Lager – ursprüngliches Datum, nicht auf den Termin ändern)':'')).join(', '))+(ohne.length>8?' und '+(ohne.length-8)+' weitere':'')+(lagerAlle?'.</span>':'. Bitte prüfen – Termine stehen in der Projektzentrale.</span>'):'','lk-gelb');
       const ge=geaenderteLaborProben(k);
-      setzeZeile(box,'lk-z-labortext-'+k,ge.length?'<span><b>Schon beim Labor – im Eurofins-Portal steht der alte Text:</b> '+esc(ge.map(p=>'P'+p._nr+' ('+auftragKurz(auftragVon(p))+')').join(', '))+' – nach dem Auftrag geändert. Bitte im Portal angleichen oder hier zurückändern; der Prüfbericht nennt sonst den alten Text.</span>':'','lk-gelb');
+      setzeZeile(box,'lk-z-labortext-'+k,ge.length?'<span><b>Schon beim Labor – im Eurofins-Portal steht der alte Text:</b> '+esc(ge.map(p=>nrKennung(p)+' ('+auftragKurz(auftragVon(p))+')').join(', '))+' – nach dem Auftrag geändert. Bitte im Portal angleichen oder hier zurückändern; der Prüfbericht nennt sonst den alten Text.</span>':'','lk-gelb');
       const ug=ungueltigeMerkmale(k),lo=listeOhneMerkmal(k).filter(x=>!ug.includes(x.p));
-      setzeZeile(box,'lk-z-liste-'+k,lo.length?'<span><b>Gilt als neue Probe:</b> '+esc(lo.map(x=>'P'+x.p._nr+' (steht in '+auftragKurz(x.id)+')').join(', '))+' – das Merkmal an der Probe fehlt (vermutlich hat ein älteres LabelKit-Fenster gespeichert). Sie geht mit dem nächsten Nachauftrag hinaus; war sie schon beim Labor, in Schritt ③ „Welche Proben?“ auf den Auftrag stellen und nicht noch einmal übergeben.</span>':'','lk-gelb');
-      setzeZeile(box,'lk-z-merkmal-'+k,ug.length?'<span><b>Gilt als neue Probe:</b> '+esc(ug.map(p=>'P'+p._nr+(nrIstFest(p)?'':' (keine feste Nummer – vermutlich mit einer älteren LabelKit-Fassung kopiert)')).join(', '))+' trägt ein Auftrags-Merkmal, das nicht zur Liste der Aufträge passt. Sie geht mit dem nächsten Nachauftrag hinaus.</span>':'','lk-gelb');
+      setzeZeile(box,'lk-z-liste-'+k,lo.length?'<span><b>Gilt als neue Probe:</b> '+esc(lo.map(x=>nrKennung(x.p)+' (steht in '+auftragKurz(x.id)+')').join(', '))+' – das Merkmal an der Probe fehlt (vermutlich hat ein älteres LabelKit-Fenster gespeichert). Sie geht mit dem nächsten Nachauftrag hinaus; war sie schon beim Labor, in Schritt ③ „Welche Proben?“ auf den Auftrag stellen und nicht noch einmal übergeben.</span>':'','lk-gelb');
+      setzeZeile(box,'lk-z-merkmal-'+k,ug.length?'<span><b>Gilt als neue Probe:</b> '+esc(ug.map(p=>nrKennung(p)+(nrIstFest(p)?'':' (keine feste Nummer – vermutlich mit einer älteren LabelKit-Fassung kopiert)')).join(', '))+' trägt ein Auftrags-Merkmal, das nicht zur Liste der Aufträge passt. Sie geht mit dem nächsten Nachauftrag hinaus.</span>':'','lk-gelb');
     }
     // oben unter dem Kopfband: Liste neu aufgebaut (R3), Versionssperre (N8)
     const w=$('lk-warnungen');
@@ -14400,24 +14484,24 @@ MosaikLeiste.start('label', { version: APP_VERSION, kopfband: true, kompakt: tru
     const d=$('lk-dlg-auftrag1');if(!d||d.open)return;
     auftragRueckfrageGezeigt=true;
     const festNrs=new Map();
-    for(const [i,l] of nummerierteListen().entries())for(const p of l)if(nrIstFest(p))festNrs.set(Number(p._nr),{p,art:NAME[['pak','chlorid','asbest','sonstige'][i]]});
+    for(const [i,l] of nummerierteListen().entries())for(const p of l)if(nrIstFest(p))festNrs.set(nrSchl(p),{p,art:NAME[['pak','chlorid','asbest','sonstige'][i]]});   // 5.12.0: Schlüssel 5 oder 'A5'
     const zuAuftrag=new Map();v.auftraege.forEach(a=>a.proben.forEach(n=>zuAuftrag.set(n,a.id)));
     $('lk-a1-quelle').textContent=v.quelle;
     const uns=$('lk-a1-unsicher');if(uns)uns.hidden=!v.unsicher;
     $('lk-a1-vorschlag').innerHTML=v.auftraege.map(a=>'<div class="lk-zeile lk-blau"><span><b>Schon beim Labor'+(v.auftraege.length>1?' – Auftrag '+auftragNr(a.id):'')+' ('+esc(tagLang(a.am))+'):</b> '+esc(nrListeText(a.proben))+'</span></div>').join('')
       +'<div class="lk-zeile"><span><b>Neu für den Nachauftrag:</b> '+esc(nrListeText(v.neu))+'</span></div>'
       +(v.unlesbar.length?'<div class="lk-zeile lk-gelb"><span>Nicht lesbar (vermutlich in Excel umgespeichert): '+esc(v.unlesbar.join(', '))+' – bitte unter „ändern …“ prüfen.</span></div>':'');
-    $('lk-a1-liste').innerHTML=[...festNrs].sort((a,b)=>a[0]-b[0]).map(([n,{p,art}])=>'<label class="lk-a1-probe"><input type="checkbox" data-nr="'+n+'"'+(zuAuftrag.has(n)?' checked':'')+'> <b>P'+n+'</b> '+esc(art)+' · '+esc([p.z2,p.z3,p.z4].filter(Boolean).join(', ')||'–')+(p.datum?' · '+esc(fmtDatum(p.datum)):'')+(istStorniert(p)?' · storniert':'')+(zuAuftrag.has(n)&&v.auftraege.length>1?' · Auftrag '+auftragNr(zuAuftrag.get(n)):'')+'</label>').join('');
+    $('lk-a1-liste').innerHTML=[...festNrs].sort((a,b)=>schlSort(a[0],b[0])).map(([n,{p,art}])=>'<label class="lk-a1-probe"><input type="checkbox" data-nr="'+n+'"'+(zuAuftrag.has(n)?' checked':'')+'> <b>'+esc(nrKennung(p))+'</b> '+esc(art)+' · '+esc([p.z2,p.z3,p.z4].filter(Boolean).join(', ')||'–')+(p.datum?' · '+esc(fmtDatum(p.datum)):'')+(istStorniert(p)?' · storniert':'')+(zuAuftrag.has(n)&&v.auftraege.length>1?' · Auftrag '+auftragNr(zuAuftrag.get(n)):'')+'</label>').join('');
     const auf=$('lk-a1-aendern');if(auf)auf.open=!!v.unsicher;   // unsicher: Haken gleich zeigen
     $('lk-a1-keine').onclick=()=>{auftragBestandAus=true;d.close();zeichnen();flash('Festgehalten: noch keine Probe ist beim Labor – alle gelten als neu');};
     $('lk-a1-ok').onclick=()=>{
-      const an=new Set([...d.querySelectorAll('#lk-a1-liste input:checked')].map(i=>Number(i.dataset.nr)));
+      const an=new Set([...d.querySelectorAll('#lk-a1-liste input:checked')].map(i=>schlAus(i.dataset.nr)));
       const auftraege=v.auftraege.map(a=>({...a,proben:a.proben.filter(n=>an.has(n))}));
       const letzter=auftraege[auftraege.length-1];
       for(const n of an)if(!zuAuftrag.has(n)&&letzter)letzter.proben.push(n);
       if(![...an].length){auftragBestandAus=true;d.close();zeichnen();flash('Festgehalten: keine Probe ist schon beim Labor – alle gelten als neu');return;}
       d.close();
-      auftragVorschlagUebernehmen(auftraege.filter(a=>a.proben.length).map((a,i)=>({...a,id:'a'+(i+1),proben:a.proben.sort((x,y)=>x-y)})));
+      auftragVorschlagUebernehmen(auftraege.filter(a=>a.proben.length).map((a,i)=>({...a,id:'a'+(i+1),proben:a.proben.sort(schlSort)})));
       flash('Festgehalten (wird mit dem Nachauftrag gespeichert): '+auftraegeBekannt().map(a=>sichtName(a.id)+' '+nrListeText(a.proben)).join(' · '));
     };
     dlgAuf(d);
@@ -14754,7 +14838,7 @@ function lagerProbeDaten(art,e,f){
     const e=L.eintraege.find(x=>x.id===id);
     if(!e){flash('Diese Übergabe aus dem Lager gibt es hier nicht.');return;}
     const schon=lagerUebernommenAls(id,listen());
-    if(schon){L.hinweis='Die Rückstellprobe '+lagerTitel(e)+' ist schon übernommen als P'+schon._nr+(schon.storniert?' (storniert)':'')+'.';zeichnen();flash(L.hinweis);return;}
+    if(schon){L.hinweis='Die Rückstellprobe '+lagerTitel(e)+' ist schon übernommen als '+nrKennung(schon)+(schon.storniert?' (storniert)':'')+'.';zeichnen();flash(L.hinweis);return;}
     if(e.aufgehoben){L.hinweis='Die Übergabe von '+lagerTitel(e)+' wurde in LagerKit zurückgenommen.';zeichnen();flash(L.hinweis);return;}
     L.aktuell=e;
     const v=lagerVorbelegung(e),t=e.texte||{};
@@ -14825,7 +14909,7 @@ function lagerProbeDaten(art,e,f){
     const jetzt=L.eintraege.find(x=>x.id===e.id);
     if(!jetzt||jetzt.aufgehoben){$i('lk-dlg-lager').close();L.hinweis='Die Übergabe von '+lagerTitel(e)+' wurde in LagerKit zurückgenommen – nichts angelegt.';zeichnen();return;}
     const schon=lagerUebernommenAls(e.id,listen());
-    if(schon){$i('lk-dlg-lager').close();L.hinweis='Schon übernommen als P'+schon._nr+' – nichts angelegt.';zeichnen();return;}
+    if(schon){$i('lk-dlg-lager').close();L.hinweis='Schon übernommen als '+nrKennung(schon)+' – nichts angelegt.';zeichnen();return;}
     // auch in der Projektdatei auf der Platte: hat ein anderes Fenster / ein anderer PC sie inzwischen übernommen? (Review 5.6.0)
     try{
       const p=proj();
@@ -14842,7 +14926,7 @@ function lagerProbeDaten(art,e,f){
     $i('lk-dlg-lager').close();L.aktuell=null;
     try{window.lkArtWaehlen&&window.lkArtWaehlen(art);}catch(x){}
     zeichnen();if(typeof lkNachZeichnen==='function')lkNachZeichnen();
-    flash('P'+(neu?neu._nr:'?')+' aus dem Lager angelegt ('+lagerTitel(e)+') – weiter wie bei jeder neuen Probe');
+    flash((neu?nrKennung(neu):'P?')+' aus dem Lager angelegt ('+lagerTitel(e)+') – weiter wie bei jeder neuen Probe');
     // gleich in die Projektdatei: dann sieht LagerKit „in LabelKit“, und ein zweites Fenster bietet sie nicht noch einmal an
     if(proj()&&typeof schnellSpeichern==='function'){try{await schnellSpeichern();}catch(x){}}
   }
