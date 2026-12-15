@@ -1,5 +1,15 @@
 # Änderungen
 
+## 5.13.0 – 15. Dezember 2026 · Eigene Asbest-Nummern A1, A2 … freigegeben
+
+Alle lesenden Spektron-Apps kennen jetzt A-Nummern (Projektzentrale 1.69.1, BerichtKit 1.34.0, LagerKit 0.5.1, ResultKit 2.9.0, FotoKit 2.10.0, PlanKit 2.12.0). Darum ist die Wahl aus 5.12.0 jetzt sichtbar (`ASBEST_A_FREI = true`).
+
+- **Aus AsbestKit übernehmen:** Häkchen „Asbestproben bekommen eigene Nummern A1, A2 …“ (nie vorgewählt).
+- **Projektnummer und Startnummer:** Abschnitt „Asbestproben“ mit derselben Wahl, gesperrt, sobald eine Asbestprobe fest ist.
+- Ohne Häkchen bleibt alles wie bisher.
+- In-App-Änderungsliste: der Eintrag zu Einzel-/Mischproben heißt wieder v5.11.0.
+- **Tests:** `tests/asbest-nummern-browser.cjs` prüft „ohne Freigabe“ mit einer Kopie, in der `ASBEST_A_FREI` aus ist, und dass die echte Datei freigegeben ist.
+
 ## 5.12.0 – 15. Dezember 2026 · Asbestproben mit eigenen Nummern A1, A2 … (vorbereitet, Wahl noch versteckt)
 
 Anlass: Dr. S übernimmt eine AsbestKit-Datei in ein Projekt mit früheren Proben – LabelKit zählt dahinter weiter (P21 …). Gewünscht: Asbestproben beginnen bei 1, ohne neues Projekt. Entscheidung 15.12.2026: eigene Nummern A1, A2 … in allen Spektron-Apps, Schritt für Schritt; die Wahl erscheint erst, wenn alle lesenden Apps A-Nummern kennen (`ASBEST_A_FREI`). Bis dahin ändert sich nichts.

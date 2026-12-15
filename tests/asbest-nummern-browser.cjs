@@ -18,11 +18,14 @@ const datei = JSON.stringify({
     { id: 2, bauteil: 'Fliesenkleber', raum: 'EG Bad', bindung: '', zustand: [], foto: '', analog: '', bemerkung: '', stufe: 98, einzelproben: 2, mischproben: 1, entnommen: 2, jeMischprobe: [2] }]
 });
 
+// 5.13.0: freigegeben. „Ohne Freigabe“ prüft eine Kopie mit ASBEST_A_FREI=false (so sah es bis 5.12.0 aus).
+assert.ok(html.includes('const ASBEST_A_FREI=true;'), 'A-Nummern freigegeben');
+const htmlAus = html.replace('const ASBEST_A_FREI=true;', 'const ASBEST_A_FREI=false;');
 (async () => {
   const server = http.createServer((req, res) => {
     const u = req.url.split('?')[0];
     if (u.endsWith('/spektron-ordner.js')) { res.writeHead(200, { 'content-type': 'application/javascript; charset=utf-8' }); res.end(fs.readFileSync(path.join(__dirname, '..', 'spektron-ordner.js'))); return; }
-    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); res.end(html);
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); res.end(req.url.includes('?aus') ? htmlAus : html);
   });
   await new Promise(r => server.listen(0, '127.0.0.1', r));
   const url = `http://127.0.0.1:${server.address().port}/index.html`;
@@ -30,12 +33,12 @@ const datei = JSON.stringify({
   const errors = [];
   const neueSeite = async (frei) => {
     const ctx = await browser.newContext({ viewport: { width: 1300, height: 900 }, acceptDownloads: true });
-    await ctx.addInitScript(f => { try { localStorage.setItem('willkommen-gelesen', '1'); localStorage.setItem('druckprofil-skip', '1'); if (f) localStorage.setItem('lk-asbest-a-test', '1'); } catch (e) {} }, frei);
+    await ctx.addInitScript(f => { try { localStorage.setItem('willkommen-gelesen', '1'); localStorage.setItem('druckprofil-skip', '1'); } catch (e) {} }, frei);
     const page = await ctx.newPage();
     page.on('pageerror', e => errors.push(e.message));
     page.on('console', m => { if (m.type() === 'error' && !/favicon|404/.test(m.text())) errors.push('console: ' + m.text()); });
     page.on('dialog', d => d.accept());
-    await page.goto(url);
+    await page.goto(frei ? url : url + '?aus');
     await page.evaluate(() => { document.querySelectorAll('.modal-overlay.open').forEach(m => m.classList.remove('open')); document.querySelectorAll('dialog[open]').forEach(d => d.close()); });
     return { ctx, page };
   };
