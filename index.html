@@ -332,6 +332,9 @@ const PROJEKT_URL = (() => {
   tr.storno-row .probe-num{text-decoration:line-through;color:#999}
   .storno-info{display:block;margin-top:3px;font-size:11px;color:#a33;white-space:normal;line-height:1.35}
   .storno-info button{margin-left:4px;font-size:11px;padding:1px 6px;text-decoration:none;opacity:1}
+  .storno-alle-gruppe{border:1px solid var(--border);border-radius:6px;padding:8px 10px;margin:0 0 8px}
+  .storno-alle-kopf{display:block;font-weight:600;margin-bottom:4px;cursor:pointer}
+  .storno-alle-probe{display:block;padding:2px 0 2px 22px;font-size:13px;cursor:pointer}
   .dup-row td.col-del{background:#FFF3E0!important}
   .dup-badge{font-size:9px;background:#FB8C00;color:white;border-radius:3px;padding:1px 4px;margin-left:4px;vertical-align:middle;font-weight:700}
   .btn-von-oben{display:inline-flex;align-items:center;justify-content:center;background:transparent;border:1px solid #dce8f5;border-radius:3px;color:#5a93d0;font-size:10px;padding:1px 4px;cursor:pointer;margin-left:3px;opacity:.75;transition:opacity .15s;vertical-align:middle;line-height:1}
@@ -2245,6 +2248,22 @@ td.col-del .btn-ghost:disabled{text-decoration:none}
   </div>
 </dialog>
 
+<!-- 5.14.0: MEHRERE STORNIERUNGEN AUFHEBEN -->
+<dialog class="modal" id="modal-storno-alle" aria-labelledby="storno-alle-titel" aria-describedby="storno-alle-text" style="margin:auto;width:600px;max-height:85vh;overflow-y:auto;color:var(--text)">
+  <h2 id="storno-alle-titel" style="font-size:20px;margin-bottom:12px">Stornierungen aufheben</h2>
+  <p id="storno-alle-text" style="margin-bottom:10px"></p>
+  <div style="display:flex;gap:8px;margin-bottom:10px">
+    <button type="button" class="btn btn-secondary btn-sm" id="storno-alle-alle" onclick="stornoAlleSetzen(true)">Alle wählen</button>
+    <button type="button" class="btn btn-secondary btn-sm" id="storno-alle-keine" onclick="stornoAlleSetzen(false)">Keine</button>
+  </div>
+  <div id="storno-alle-liste" onchange="stornoAlleWahl(event)"></div>
+  <p style="margin:12px 0 16px;font-size:12px;color:var(--text-muted)">Die Proben kommen mit ihrer bisherigen Nummer zurück und zählen wieder auf Etiketten, in der Laborübergabe und in den Zählungen. Ein Strg+Z macht alles auf einmal rückgängig.</p>
+  <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end">
+    <button class="btn btn-secondary" id="storno-alle-abbrechen" onclick="document.getElementById('modal-storno-alle').close()">Abbrechen</button>
+    <button class="btn btn-primary" id="storno-alle-ok" onclick="stornoAlleBestaetigen()">Stornierungen aufheben</button>
+  </div>
+</dialog>
+
 <!-- 5.7.3 (F3): ANDERER STAND IM ORDNER – WAS GEHT BEIM ÜBERSCHREIBEN VERLOREN -->
 <dialog class="modal" id="lk-dlg-verlust" aria-labelledby="verlust-titel" aria-describedby="verlust-text" style="margin:auto;width:560px;max-height:85vh;overflow-y:auto;color:var(--text)">
   <h2 id="verlust-titel" style="font-size:20px;margin-bottom:12px">Projektdatei überschreiben?</h2>
@@ -2435,6 +2454,14 @@ td.col-del .btn-ghost:disabled{text-decoration:none}
     </div>
     <div style="overflow-y:auto;padding:20px 28px;flex:1">
     <div style="display:flex;flex-direction:column;gap:16px">
+      <div style="border-left:3px solid #5469b8;padding-left:14px">
+        <div style="font-family:var(--mono);font-size:11px;color:#5469b8;margin-bottom:4px">v5.14.0 · 15.12.2026</div>
+        <div style="font-weight:600;font-size:13px;margin-bottom:6px">Mehrere Stornierungen auf einmal aufheben</div>
+        <ul style="font-size:12px;color:var(--text-muted);line-height:1.8;padding-left:16px">
+          <li>„Mehr …“ › „Stornierungen aufheben …“ und der Knopf „Mehrere aufheben …“ an jeder stornierten Zeile öffnen eine Liste aller stornierten Proben (PAK, Chlorid, Asbest, Sonstige), gruppiert nach Vorgang, z. B. „Projekt zurückgesetzt“.</li>
+          <li>Vorgewählt ist der letzte Vorgang. Einzelne Proben oder ganze Vorgänge lassen sich an- und abwählen. Die Proben behalten ihre Nummer; Strg+Z macht alles auf einmal rückgängig.</li>
+        </ul>
+      </div>
       <div style="border-left:3px solid #5469b8;padding-left:14px">
         <div style="font-family:var(--mono);font-size:11px;color:#5469b8;margin-bottom:4px">v5.13.0 · 15.12.2026</div>
         <div style="font-weight:600;font-size:13px;margin-bottom:6px">Asbestproben mit eigenen Nummern A1, A2 …</div>
@@ -3877,7 +3904,7 @@ td.col-del .btn-ghost:disabled{text-decoration:none}
 <div id="flash" style="display:none" class="flash"></div>
 
 <script>
-const APP_VERSION='5.13.0';
+const APP_VERSION='5.14.0';
 // Titel und Versionsknopf folgen immer APP_VERSION (vorher von Hand gepflegt und dabei zweimal vergessen)
 document.title='LabelKit v'+APP_VERSION;
 document.querySelectorAll('button[title="Version und Änderungen anzeigen"]').forEach(b=>{b.textContent='v'+APP_VERSION;});
@@ -4177,6 +4204,12 @@ function zeileNrStatus(tr,p,typ,i){
   const b=document.createElement('button');b.type='button';b.className='btn btn-secondary btn-sm';b.textContent='Storno aufheben';
   b.onclick=ev=>{ev.stopPropagation();stornoAufhebenKlick(typ,i);};
   info.append(b);
+  if(stornierteProben().length>1){   // 5.14.0
+    const m=document.createElement('button');m.type='button';m.className='btn btn-secondary btn-sm storno-mehrere';m.textContent='Mehrere aufheben …';
+    m.title='Mehrere oder alle Stornierungen im Projekt auf einmal aufheben (mit Auswahl)';
+    m.onclick=ev=>{ev.stopPropagation();stornoAlleOeffnen();};
+    info.append(m);
+  }
   (num?num.parentElement:tr.cells[1]||tr.cells[0]).append(info);
 }
 /** 5.5.0 (4.5): klein in der Nummernspalte, mit welchem Laborauftrag die Probe hinausging – nur bei mehr als einem Auftrag. */
@@ -4223,6 +4256,81 @@ function stornoAufhebenKlick(typ,i){
   const p=NR_LISTEN[typ]&&NR_LISTEN[typ]()[i];if(!p||!istStorniert(p))return;
   undoSnapshot();stornoAufheben(p);tabellenNeuZeichnen();markUnsaved();
   flash('Storno für Probe '+probeNr(p)+' aufgehoben ✓');
+}
+
+// ── 5.14.0: Mehrere Stornierungen auf einmal aufheben ──
+// Anlass: „Projekt zurücksetzen“ bzw. „Alle … löschen“ storniert in einem Projekt mit festen Nummern alle Proben –
+// versehentlich ausgelöst, musste man danach jede Probe einzeln zurückholen. Der Dialog listet alle stornierten
+// Proben (PAK, Chlorid, Asbest, Sonstige), gruppiert nach Vorgang (gleiche Minute, Grund und Kürzel = ein Klick).
+// Vorgewählt ist der jüngste Vorgang; ältere, gewollte Stornos bleiben, wenn man sie nicht anhakt.
+// Wirkung je Probe wie „Storno aufheben“ (stornoAufheben): Nummer bleibt, wie sie ist. Ein Strg+Z macht alles zurück.
+const STORNO_ART_NAME={pak:'PAK',chlorid:'Chlorid',asbest:'Asbest',sonstige:'Sonstige'};
+function stornierteProben(){
+  const r=[];
+  for(const typ of Object.keys(NR_LISTEN))(NR_LISTEN[typ]()||[]).forEach((p,i)=>{if(istStorniert(p))r.push({typ,i,p});});
+  return r;
+}
+function stornoVorgaenge(liste){
+  const m=new Map();
+  for(const e of liste||[]){
+    const st=e.p.storniert||{},k=String(st.am||'').slice(0,16)+'|'+(st.grund||'')+'|'+(st.kuerzel||'');
+    if(!m.has(k))m.set(k,{schl:k,am:st.am||'',grund:st.grund||'',kuerzel:st.kuerzel||'',proben:[]});
+    m.get(k).proben.push(e);
+  }
+  return [...m.values()].sort((a,b)=>String(b.am).localeCompare(String(a.am)));   // jüngster zuerst
+}
+function stornoVorgangText(g){
+  const d=new Date(g.am),zeit=Number.isNaN(d.getTime())?'':d.toLocaleDateString('de-DE')+', '+d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
+  return [zeit||'ohne Datum',g.grund||'ohne Grund',g.kuerzel].filter(Boolean).join(' · ')+' ('+g.proben.length+(g.proben.length===1?' Probe)':' Proben)');
+}
+function stornoAlleOeffnen(){
+  const liste=stornierteProben();
+  if(!liste.length){flash('Keine stornierten Proben in diesem Projekt');return;}
+  const gruppen=stornoVorgaenge(liste),box=document.getElementById('storno-alle-liste');
+  box.textContent='';
+  gruppen.forEach((g,gi)=>{
+    const fs=document.createElement('fieldset');fs.className='storno-alle-gruppe';fs.dataset.gruppe=String(gi);
+    const kopf=document.createElement('label');kopf.className='storno-alle-kopf';
+    const kb=document.createElement('input');kb.type='checkbox';kb.className='storno-alle-gruppe-cb';kb.checked=gi===0;
+    kopf.append(kb,' '+stornoVorgangText(g));fs.append(kopf);
+    for(const e of g.proben){
+      const l=document.createElement('label');l.className='storno-alle-probe';
+      const cb=document.createElement('input');cb.type='checkbox';cb.className='storno-alle-cb';cb.dataset.typ=e.typ;cb.dataset.i=String(e.i);cb.checked=gi===0;
+      const text=['Probe '+probeNr(e.p),STORNO_ART_NAME[e.typ]||e.typ,e.p.z2||''].filter(Boolean).join(' · ');
+      l.append(cb,' '+text);fs.append(l);
+    }
+    box.append(fs);
+  });
+  document.getElementById('storno-alle-text').textContent=liste.length+(liste.length===1?' Probe ist':' Proben sind')+' storniert'
+    +(gruppen.length>1?', in '+gruppen.length+' Vorgängen. Vorgewählt ist der letzte Vorgang – ältere Stornos bleiben, wenn du sie nicht anhakst.':'.');
+  stornoAlleZaehlen();
+  document.getElementById('modal-storno-alle').showModal();
+  document.getElementById('storno-alle-ok').focus();
+}
+function stornoAlleZaehlen(){
+  const box=document.getElementById('storno-alle-liste');
+  box.querySelectorAll('fieldset.storno-alle-gruppe').forEach(fs=>{
+    const cbs=[...fs.querySelectorAll('.storno-alle-cb')],n=cbs.filter(c=>c.checked).length,kb=fs.querySelector('.storno-alle-gruppe-cb');
+    kb.checked=n===cbs.length;kb.indeterminate=n>0&&n<cbs.length;
+  });
+  const n=box.querySelectorAll('.storno-alle-cb:checked').length,ok=document.getElementById('storno-alle-ok');
+  ok.disabled=!n;ok.textContent=n?(n===1?'1 Storno aufheben':n+' Stornierungen aufheben'):'Nichts gewählt';
+}
+function stornoAlleWahl(ev){
+  const t=ev.target;if(!t||t.type!=='checkbox')return;
+  if(t.classList.contains('storno-alle-gruppe-cb'))t.closest('fieldset').querySelectorAll('.storno-alle-cb').forEach(c=>{c.checked=t.checked;});
+  stornoAlleZaehlen();
+}
+function stornoAlleSetzen(an){document.querySelectorAll('#storno-alle-liste .storno-alle-cb').forEach(c=>{c.checked=an;});stornoAlleZaehlen();}
+function stornoAlleBestaetigen(){
+  const d=document.getElementById('modal-storno-alle');if(!d.open)return;
+  const ziele=[...d.querySelectorAll('.storno-alle-cb:checked')].map(c=>{const l=NR_LISTEN[c.dataset.typ];return l&&l()[Number(c.dataset.i)];}).filter(istStorniert);
+  d.close();
+  if(!ziele.length)return;
+  undoSnapshot();
+  ziele.forEach(stornoAufheben);
+  tabellenNeuZeichnen();markUnsaved();
+  flash((ziele.length===1?'Storno für Probe '+probeNr(ziele[0])+' aufgehoben':ziele.length+' Stornierungen aufgehoben')+' ✓ – mit Strg+S in der Projektdatei sichern (Strg+Z macht es rückgängig)');
 }
 
 // Ältere Projektdatei (vor 4.49.0, ohne nrSchutz): Die Proben gelten als fest, wenn es schon eine Laborübergabe gibt.
@@ -14423,6 +14531,7 @@ MosaikLeiste.start('label', { version: APP_VERSION, kopfband: true, kompakt: tru
       {id:'lk-m-vorlagen',text:'Vorlagen …',hidden:!pak,onclick:()=>openVorlagen(),title:'Gespeicherte Auftrags-Vorlagen laden'},
       {id:'lk-m-als-vorlage',text:'Als Vorlage speichern …',hidden:!pak,onclick:()=>saveVorlage()},
       {id:'lk-m-loeschen',text:LOESCH?'Alle '+LOESCH[0]+' löschen …':'',hidden:!LOESCH||s!==1,disabled:a==='pak'&&!!$('btn-pak-reset')?.disabled,onclick:()=>{ruf(LOESCH[1]);},title:'Mit Rückfrage; Proben mit fester Nummer werden storniert, nicht gelöscht'},
+      {id:'lk-m-storno-alle',text:'Stornierungen aufheben … ('+stornierteProben().length+')',hidden:!stornierteProben().length,onclick:()=>stornoAlleOeffnen(),title:'Mehrere oder alle stornierten Proben aller Probenarten auf einmal zurückholen (mit Auswahl)'},
       {trenner:true},
       {id:'lk-m-projnr',text:'Projektnummer und Startnummer …',onclick:()=>dlgAuf($('lk-dlg-projekt'))},
       {id:'lk-m-nr-alle',text:'Projektnummer in alle Proben übernehmen',onclick:()=>projektNrInProbenUebernehmen(),title:'Aktuelle Projektnummer in alle vorhandenen Proben und Projektfelder übernehmen'},

@@ -2,7 +2,11 @@
 
 Deutschsprachige Browser-App für Probenerfassung, Etiketten und Laborübergaben – Schritt ① der Büro-App-Suite **Spektron** (Projektzentrale, LabelKit, FotoKit, PlanKit, BelegKit, SpesenKit; Übersicht im [README der Projektzentrale](https://github.com/kaspersebastian83-dot/Projektzentrale#readme)).
 
-**App öffnen:** https://kaspersebastian83-dot.github.io/labelkit/ · aktuelle Version **5.13.0** (Änderungen in `CHANGELOG.md`)
+**App öffnen:** https://kaspersebastian83-dot.github.io/labelkit/ · aktuelle Version **5.14.0** (Änderungen in `CHANGELOG.md`)
+
+## Neu in 5.14.0 · 15.12.2026 – Mehrere Stornierungen auf einmal aufheben
+
+- Versehentlich „Ganzes Projekt zurücksetzen“ oder „Alle … löschen“ in einem Projekt mit festen Nummern? Dann sind alle Proben storniert. **„Mehr …“ › „Stornierungen aufheben …“** (oder **„Mehrere aufheben …“** an einer stornierten Zeile) zeigt alle stornierten Proben aller Probenarten, nach Vorgang gruppiert. Vorgewählt ist der letzte Vorgang; ein Klick holt alle gewählten zurück, mit ihren bisherigen Nummern. Strg+Z macht es in einem Schritt rückgängig.
 
 ## Neu in 5.10.0 · 10.12.2026 – Nur neue Etiketten drucken
 
