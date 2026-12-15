@@ -170,6 +170,22 @@ const datei = (o = {}) => JSON.stringify(Object.assign({
   assert.deepEqual(st.p.map(x => x.slice(0, 3)), [[17, 'DG', 'Deckenputz'], [18, 'DG', 'Deckenputz'], [19, 'DG', 'Deckenputz'], [20, 'DG', 'Mischprobe aus Proben 17–19']]);
   assert.match(st.p[0][3], /^Rückstellung/); assert.match(st.p[3][3], /VDI 3866-5/); assert.deepEqual(st.et, [17, 18, 19]); assert.equal(st.dups, 0);
   assert.match(await page.textContent('#flash'), /Mischprobe aus Proben 17–19 angelegt/);
+  // Codex #88: Matrix einer Einzelprobe ändern → gilt für die ganze Mischprobe; zurück auf Putz → wieder wie vorher
+  st = await page.evaluate(() => {
+    const setze = (i, m) => { const alt = asbestProben[i].matrix; setAsbestVal(i, 'matrix', m); autoFillAsbestNachweisgrenze(i, m, alt); };
+    const n = asbestProben.length, FZ = 'Faserzementprodukte (z.B. Eternit)';
+    setze(n - 3, FZ); const fl = document.getElementById('flash').textContent;
+    const a = asbestProben.slice(-4).map(p => [p.matrix, p.notiz]), parFZ = asbestParameter(FZ);
+    setze(n - 1, 'Putze / Spachtelmassen');   // an der Mischprobe zurück
+    const b = asbestProben.slice(-4).map(p => [p.matrix, p.notiz]);
+    return { fl, a, parFZ, b, par: asbestParameter('Putze / Spachtelmassen'), mitEt: auswahlMitEtikett(asbestProben).slice(-3).map(p => p._nr) };
+  });
+  assert.match(st.fl, /gilt für die ganze Mischprobe 20 aus Proben 17–19/);
+  assert.deepEqual(st.a.map(x => x[0]), Array(4).fill('Faserzementprodukte (z.B. Eternit)'));
+  assert.deepEqual(st.a.slice(0, 3).map(x => /^Rückstellung/.test(x[1])), [true, true, true]); assert.equal(st.a[3][1], st.parFZ);
+  assert.deepEqual(st.b.map(x => x[0]), Array(4).fill('Putze / Spachtelmassen')); assert.equal(st.b[3][1], st.par);
+  assert.deepEqual(st.b.slice(0, 3).map(x => /^Rückstellung/.test(x[1])), [true, true, true]);
+  assert.deepEqual(st.mitEt, [17, 18, 19]);   // „fest“/„gedruckt“ nach dem Etikettendruck: ohne Mischprobe (Codex #88)
   // Mischprobe storniert (im Projekt sind Nummern fest) → Einzelproben bekommen wieder den Parameter
   await page.evaluate(() => { probeStornieren(asbestProben[asbestProben.length - 1], { grund: 'Test' }); renderAsbestTable(); });
   assert.deepEqual(await page.evaluate(() => asbestProben.slice(-4, -1).map(p => /VDI 3866-5/.test(p.notiz))), [true, true, true]);   // die drei Einzelproben (Codex #88)

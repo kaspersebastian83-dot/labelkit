@@ -4393,6 +4393,8 @@ function inSicht(p,s){
 }
 /** Etiketten, Eurofins-Kopie, Excel, Drucken, Auftragsübersicht, Projektprüfung: aktive Proben der gewählten Ansicht. */
 function auswahl(liste){const s=sicht();return (liste||[]).filter(p=>inSicht(p,s));}
+/** Proben der Ansicht, die ein Etikett bekommen (5.11.0: ohne Mischproben) – für „fest“/„gedruckt“ nach dem Etikettendruck. */
+function auswahlMitEtikett(liste){return auswahl(liste).filter(p=>!(typeof ohneEtikett==='function'&&ohneEtikett(p)));}
 
 /* ---------- Nur neue Etiketten (5.10.0) ----------
    Gedruckt = das Etikett hat LabelKit schon verlassen (Druckfenster, „Als PDF“, Etiketten-PDF/-Datei). Gemerkt in der festen
@@ -5406,7 +5408,7 @@ function druckenAlleEtiketten(){
 </style></head><body>${html}
 <script>window.onload=function(){setTimeout(function(){window.print()},400)};<\/script></body></html>`);
   win.document.close();
-  const festNeu=nummernFestlegen([proben,chloridProben,asbestProben,sonstigeProben].map(auswahl),'Etiketten');etikettenGedrucktMerken([proben,chloridProben,asbestProben,sonstigeProben].map(auswahl));bogenNachDruck();if(festNeu)flash('Etiketten geöffnet'+festHinweisText(festNeu));
+  const festNeu=nummernFestlegen([proben,chloridProben,asbestProben,sonstigeProben].map(auswahlMitEtikett),'Etiketten');etikettenGedrucktMerken([proben,chloridProben,asbestProben,sonstigeProben].map(auswahlMitEtikett));bogenNachDruck();if(festNeu)flash('Etiketten geöffnet'+festHinweisText(festNeu));
 }
 
 function exportPDF(){
@@ -7932,6 +7934,23 @@ function asbestMischprobeVon(p){
 /** Kein Etikett: die „leere“ Mischprobe (gibt es erst im Labor) */
 function ohneEtikett(p){return istAsbestMischprobe(p);}
 /** Untersuchungsparameter je Probe: Einzelproben einer Mischprobe werden zurückgestellt */
+/** Eine Mischprobe ist ein Material: ändert sich die Matrix einer Einzelprobe oder der Mischprobe, gilt sie für die ganze
+   Mischprobe (Codex #88). Parameter der Mischprobe zieht mit, wenn er noch LabelKits eigener war. Rückgabe: Mischprobe oder null. */
+function asbestMischMatrixAngleichen(p,alt){
+  if(typeof asbestProben==='undefined'||!p||!p.matrix)return null;
+  const m=istAsbestMischprobe(p)&&!istStorniert(p)?p:asbestMischprobeVon(p);if(!m)return null;
+  const ids=new Set(m.mischAus);let n=0;
+  [m,...asbestProben.filter(q=>ids.has(q.id)&&!istStorniert(q))].forEach(q=>{
+    if(q.matrix===p.matrix&&q!==m)return;
+    const vor=q===p?alt:q.matrix;
+    if(q!==p&&q.matrix!==p.matrix){q.matrix=p.matrix;n++;}
+    if(q===m){const par=asbestParameter(p.matrix),parAlt=asbestParameter(vor);
+      if(!String(m.notiz||'').trim()||m.notiz===parAlt&&parAlt||m.notiz===par)m.notiz=par;}
+    else if(q.notiz!==ASBEST_RUECKSTELLUNG&&(!String(q.notiz||'').trim()||q.notiz===asbestParameter(vor)||q.notiz===asbestParameter(p.matrix)))q.notiz=ASBEST_RUECKSTELLUNG;
+  });
+  if(n&&typeof flash==='function')flash('Matrix „'+p.matrix+'“ gilt für die ganze '+asbestMischText(m).replace(/^Mischprobe/,'Mischprobe '+m._nr)+' ✓');
+  return m;
+}
 function asbestNotiz(p,matrix){return asbestMischprobeVon(p)?ASBEST_RUECKSTELLUNG:asbestParameter(matrix);}
 /** [1,2,3,5] → „1–3, 5“ */
 function nrBereiche(nrs){
@@ -8330,7 +8349,7 @@ function renderAsbestTable(){
         ${i>0?`<button class="btn-von-oben" onclick="uebernehmeFeldVonObenAsbest(${i},'zustand')" tabindex="-1" title="Von oben übernehmen">↑</button>`:''}
       </td>`}
 
-      <td><select title="${esc(p.matrix||'')}" onchange="setAsbestVal(${i},'matrix',this.value);autoFillAsbestNachweisgrenze(${i},this.value);renderAsbestTable()">
+      <td><select title="${esc(p.matrix||'')}" onchange="const alt=asbestProben[${i}].matrix;setAsbestVal(${i},'matrix',this.value);autoFillAsbestNachweisgrenze(${i},this.value,alt);renderAsbestTable()">
         ${asbestMatrixOptionen(p.matrix)}
       </select></td>
       <td><textarea placeholder="Untersuchungsparameter…" onchange="setAsbestVal(${i},'notiz',this.value)">${esc(p.notiz||'')}</textarea></td>
@@ -8402,7 +8421,7 @@ function druckenAsbest(){
     +'</style></head><body>'+html
     +'<scr'+'ipt>window.onload=function(){setTimeout(function(){window.print()},400)}<\/scr'+'ipt></body></html>');
   win.document.close();
-  const festNeu=nummernFestlegen([auswahl(asbestProben)],'Etiketten');etikettenGedrucktMerken([auswahl(asbestProben)]);bogenNachDruck();if(festNeu)flash('Etiketten geöffnet'+festHinweisText(festNeu));
+  const festNeu=nummernFestlegen([auswahlMitEtikett(asbestProben)],'Etiketten');etikettenGedrucktMerken([auswahlMitEtikett(asbestProben)]);bogenNachDruck();if(festNeu)flash('Etiketten geöffnet'+festHinweisText(festNeu));
 }
 
 function exportAsbestPDF(){
@@ -8429,7 +8448,7 @@ function exportAsbestPDF(){
     {type:'text/html;charset=utf-8'});
   if(!window.open(URL.createObjectURL(blob),'_blank')){alert('Popup wurde blockiert – bitte Popups für diese Seite erlauben.');return}
   flash('Asbest PDF-Fenster geöffnet ✓');
-  const festNeu=nummernFestlegen([auswahl(asbestProben)],'Etiketten-PDF');etikettenGedrucktMerken([auswahl(asbestProben)]);bogenNachDruck();if(festNeu)flash('Etiketten-Seite geöffnet'+festHinweisText(festNeu));
+  const festNeu=nummernFestlegen([auswahlMitEtikett(asbestProben)],'Etiketten-PDF');etikettenGedrucktMerken([auswahlMitEtikett(asbestProben)]);bogenNachDruck();if(festNeu)flash('Etiketten-Seite geöffnet'+festHinweisText(festNeu));
 }
 
 // ── ASBEST ÜBERGABE ──────────────────────────────────
@@ -8472,9 +8491,10 @@ function printAsbestUebergabe(){if(!nachauftragVorAusgabe([auswahl(asbestProben)
 function importAsbestJSON(){document.getElementById('import-asbest-file').click();}
 function doImportAsbest(e){importProjektJSON(e)}
 
-function autoFillAsbestNachweisgrenze(i,matrix){
-  if(!asbestProben[i]) return;
-  asbestProben[i].notiz=asbestNotiz(asbestProben[i],matrix);
+function autoFillAsbestNachweisgrenze(i,matrix,alt){
+  const p=asbestProben[i];if(!p) return;
+  p.notiz=asbestNotiz(p,matrix);
+  if(typeof asbestMischMatrixAngleichen==='function')asbestMischMatrixAngleichen(p,alt);   // 5.11.0: eine Mischprobe = ein Material
 }
 
 function flash(msg){
@@ -8784,8 +8804,9 @@ function fokusAktualisieren(){
     p.z4=document.getElementById('fp-z4').value;
   }
   p.cm2=document.getElementById('fp-cm2').value;
-  {const fpM=document.getElementById('fp-matrix').value;if(fpM)p.matrix=fpM;} // Matrix nie mit leerem Wert überschreiben
+  const mxAlt=p.matrix;{const fpM=document.getElementById('fp-matrix').value;if(fpM)p.matrix=fpM;} // Matrix nie mit leerem Wert überschreiben
   p.notiz=document.getElementById('fp-notiz').value;
+  if(fokusTyp==='asbest'&&p.matrix!==mxAlt&&typeof asbestMischMatrixAngleichen==='function'&&asbestMischMatrixAngleichen(p,mxAlt))document.getElementById('fp-notiz').value=p.notiz||'';   // 5.11.0
   document.getElementById('fp-cm2-wrap').style.display=p.matrix==='Wischprobe'?'':'none';
   fokusAmpelStatus(p);
 }
