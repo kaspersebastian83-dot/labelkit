@@ -1,5 +1,19 @@
 # Änderungen
 
+## 5.11.0 – 15. Dezember 2026 · Asbest: Einzelproben einzeln, je Mischprobe eine Probe „Mischprobe aus Proben …“
+
+Anlass: Dr. S legt Asbestproben für den Auftrag so an: Probe 1–3 Wandputz (Einzelproben), Probe 4 „Mischprobe aus Proben 1 bis 3“ als „leere“ Probe. Entscheidung 15.12.2026 (Variante A): untersucht wird nur die Mischprobe, die Einzelproben werden zurückgestellt, Etiketten nur für die Einzelproben. Gegenstück: AsbestKit 1.15.0.
+
+- **Neu an der Probe:** `mischAus` (ids der Einzelproben) macht eine Asbestprobe zur Mischprobe. Ihr Bauteil-Text „Mischprobe aus Proben 1–3“ folgt nach jeder Neunummerierung den aktuellen Nummern (`asbestMischAktualisieren`, nur solange der Text LabelKits eigener ist). Kopien verlieren `mischAus`.
+- **Untersuchungsparameter:** Mischprobe wie bisher nach Matrix (`asbestParameter`), Einzelproben „Rückstellung – einzeln nur bei positivem Befund der Mischprobe“ (`asbestNotiz`). Wird die Mischprobe storniert, bekommen ihre Einzelproben den Parameter zurück.
+- **Etiketten:** Mischproben bekommen keins (`ohneEtikett` in `etikettAuswahl`, `etikettZahlen`, Rolle). Sie stehen im Laborauftrag und bekommen ihre Nummer wie jede Probe.
+- **Duplikat-Hinweis:** Einzelproben einer Mischprobe sind absichtlich gleich und zählen nicht als Duplikat.
+- **„+ Mischprobe“** in der Asbest-Leiste: aus den Einzelproben seit der letzten Mischprobe (höchstens 5), dahinter eingefügt. Raum, Bindung und Zustand, wenn bei allen gleich, sonst leer; Matrix und Datum der ersten.
+- **Aus AsbestKit übernehmen:** je Mischprobe ihre Einzelproben, dann die Mischprobe. Anzahl je Mischprobe aus dem neuen Zusatzfeld `jeMischprobe` (AsbestKit 1.15.0, Fassung 1 bleibt; Beutel ohne Zählung und ältere Dateien: Planzahl, gleichmäßig verteilt wie in AsbestKit, der Dialog sagt das). `asbestKit` an der Probe: `rolle` 'ep'/'mp', `epNr`, `epVon`, `bauteil`. Schlüssel der Mischprobe wie bisher Datei|Einheit|Mischprobe (Proben älterer Übernahmen gelten als Mischprobe), Einzelprobe zusätzlich |e<Nr>.
+- **Feldprotokoll** `asbestmat`: eine Zeile je Mischprobe (Proben-Nr. „1–3 → 4“, Bauteil, Anmerkung „Einzelproben 1–3 einzeln verpackt, Mischprobe 4 bildet das Labor“). Die Grenze von 40 Zeilen gilt damit je Mischprobe wie bisher.
+- **Word-Protokoll** „Probenahmeprotokoll Asbest“: alle Proben, Einzelproben „Einzelprobe 2/3 … zurückgestellt“, Mischprobe „Mischprobe aus P1–3 · wird untersucht“, Erklärung unter der Tabelle.
+- **Tests:** `tests/asbestkit-uebernahme-browser.cjs` neu gefasst (Übernahme, Etiketten, Parameter, zweite Übernahme mit festen Nummern, „+ Mischprobe“).
+
 ## 5.10.1 – 15. Dezember 2026 · Feldbogen „Materialprobe Asbest“: Häkchen „Einzelproben einzeln verpackt“
 
 Anlass: Dr. S möchte, dass im Protokoll deutlich wird, dass Asbest-Einzelproben einzeln verpackt werden und die Mischprobe erst im Labor entsteht (so kann das Labor bei positivem Befund die Einzelproben nachuntersuchen). AsbestKit 1.13.0 hat dasselbe Häkchen im Protokollkopf.

@@ -1,7 +1,8 @@
 // LabelKit 5.9.0 – Aus AsbestKit übernehmen (Datei <Nr>_AsbestKit_Probenahme.json, Format asbestkit-probenahme, Fassung 1):
 // node tests/asbestkit-uebernahme-browser.cjs [chromium]
-// Dialog mit Matrix-Vorschlag, je Mischprobe eine Asbestprobe, Feldprotokoll „Materialprobe Asbest“, zweite Übernahme ersetzt nur Proben
-// ohne feste Nummer, falsches Projekt / falsches Format gesperrt, Kopie ohne asbestKit, Word-Protokoll beim Laborauftrag.
+// Dialog mit Matrix-Vorschlag, 5.11.0: je Mischprobe ihre Einzelproben (zurückgestellt, Etikett) und eine „leere“ Probe
+// „Mischprobe aus Proben …“ (Parameter, ohne Etikett), Feldprotokoll „Materialprobe Asbest“ (eine Zeile je Mischprobe), zweite Übernahme
+// ersetzt nur Proben ohne feste Nummer, falsches Projekt / falsches Format gesperrt, Kopie ohne asbestKit, Word-Protokoll, „+ Mischprobe“ von Hand.
 'use strict';
 const assert = require('node:assert/strict'), fs = require('node:fs'), http = require('node:http'), path = require('node:path');
 const playwright = require('playwright');
@@ -13,8 +14,8 @@ const datei = (o = {}) => JSON.stringify(Object.assign({
     anlass: ['nach Brandereignis'], anlassSonstiges: '', baujahr: '1972', baujahrUnbekannt: false, schutz: ['FFP3', 'Handschuhe'], entnahme: ['Bruchstück'],
     entnahmeSonstiges: '', verpackung: ['PE-Beutel, doppelt', 'Einzelproben einzeln verpackt'], versiegelt: true, lage: ['Fotos'] },
   einheiten: [
-    { id: 1, bauteil: 'Wandputz', raum: 'EG Flur', bindung: 'fest gebunden', zustand: ['brandbeaufschlagt'], foto: '12', analog: 'OG Flur', bemerkung: '', stufe: 80, einzelproben: 4, mischproben: 1, entnommen: 4 },
-    { id: 2, bauteil: 'Floor-Flex-Platten', raum: 'KG', bindung: '', zustand: [], foto: '', analog: '', bemerkung: 'unter Teppich', stufe: 20, einzelproben: 13, mischproben: 3, entnommen: 13 }]
+    { id: 1, bauteil: 'Wandputz', raum: 'EG Flur', bindung: 'fest gebunden', zustand: ['brandbeaufschlagt'], foto: '12', analog: 'OG Flur', bemerkung: '', stufe: 80, einzelproben: 3, mischproben: 1, entnommen: 0 },
+    { id: 2, bauteil: 'Floor-Flex-Platten', raum: 'KG', bindung: '', zustand: [], foto: '', analog: '', bemerkung: 'unter Teppich', stufe: 50, einzelproben: 8, mischproben: 2, entnommen: 7, jeMischprobe: [4, 3] }]
 }, o));
 
 (async () => {
@@ -57,75 +58,105 @@ const datei = (o = {}) => JSON.stringify(Object.assign({
   await page.evaluate(() => { document.getElementById('proj-nr').value = '26.0999'; });
   await page.evaluate(t => asbestKitOeffnen(t, 'x.json'), datei());
   assert.ok(await page.isEnabled('#lk-ak-ok'));
-  assert.match(await page.textContent('#lk-ak-info'), /4 Asbestproben/);
+  const info = await page.textContent('#lk-ak-info');
+  assert.match(info, /10 Einzelproben und 3 Mischproben/); assert.match(info, /Planzahl/);   // Wandputz ohne Zählung → Plan
+  assert.deepEqual(await page.$$eval('#lk-ak-liste tbody tr td:nth-child(2)', t => t.map(x => x.textContent)), ['3 EP → 1 MP (Plan)80 %', '4 + 3 EP → 2 MP50 %']);
   const sel = await page.$$eval('#lk-ak-liste select', s => s.map(x => x.value));
   assert.deepEqual(sel, ['Putze / Spachtelmassen', 'Fußbodenplatten (Flexplatten)']);
   await page.click('#lk-ak-ok');
   assert.ok(!(await page.evaluate(() => document.getElementById('lk-dlg-asbestkit').open)));
-  let st = await page.evaluate(() => ({
-    proben: asbestProben.map(p => ({ nr: p._nr, datum: p.datum, z1: p.z1, z2: p.z2, z3: p.z3, z4: p.z4, zustand: p.zustand, matrix: p.matrix, notiz: p.notiz, ak: p.asbestKit })),
-    fp: feldprotokolle.map(r => ({ typ: r.typ, id: r.formularId, kopf: r.kopf, mp: r.mp.map(m => m.w), ak: r.asbestKit }))
+  const stand = () => page.evaluate(() => ({
+    proben: asbestProben.map(p => ({ nr: p._nr, datum: p.datum, z1: p.z1, z2: p.z2, z3: p.z3, z4: p.z4, zustand: p.zustand, matrix: p.matrix, notiz: p.notiz, ak: p.asbestKit, aus: p.mischAus, sto: !!p.storniert })),
+    fp: feldprotokolle.map(r => ({ typ: r.typ, id: r.formularId, kopf: r.kopf, mp: r.mp.map(m => m.w), ak: r.asbestKit })),
+    etiketten: etikettAuswahl(asbestProben).map(p => p._nr), dups: pruefeAufDuplikate(asbestProben).size
   }));
-  assert.equal(st.proben.length, 4);
-  assert.deepEqual(st.proben.map(p => p.z3), ['Wandputz', 'Floor-Flex-Platten (Mischprobe 1/3)', 'Floor-Flex-Platten (Mischprobe 2/3)', 'Floor-Flex-Platten (Mischprobe 3/3)']);
+  let st = await stand();
+  assert.deepEqual(st.proben.map(p => [p.nr, p.z3]), [[1, 'Wandputz'], [2, 'Wandputz'], [3, 'Wandputz'], [4, 'Mischprobe aus Proben 1–3'],
+    [5, 'Floor-Flex-Platten'], [6, 'Floor-Flex-Platten'], [7, 'Floor-Flex-Platten'], [8, 'Floor-Flex-Platten'], [9, 'Mischprobe aus Proben 5–8'],
+    [10, 'Floor-Flex-Platten'], [11, 'Floor-Flex-Platten'], [12, 'Floor-Flex-Platten'], [13, 'Mischprobe aus Proben 10–12']]);
   assert.equal(st.proben[0].datum, '2026-12-08'); assert.equal(st.proben[0].z1, '26.0999'); assert.equal(st.proben[0].z2, 'EG Flur');
-  assert.equal(st.proben[0].z4, 'fest gebunden'); assert.equal(st.proben[0].zustand, 'brandbeaufschlagt');
-  assert.match(st.proben[0].notiz, /VDI 3866-5/); assert.equal(st.proben[1].matrix, 'Fußbodenplatten (Flexplatten)');
-  assert.deepEqual(st.proben[2].ak && [st.proben[2].ak.datei, st.proben[2].ak.einheit, st.proben[2].ak.mp, st.proben[2].ak.von], ['ak-test-1', 2, 2, 3]);
+  assert.equal(st.proben[3].z2, 'EG Flur'); assert.equal(st.proben[3].z4, 'fest gebunden'); assert.equal(st.proben[3].zustand, 'brandbeaufschlagt');
+  // Parameter nur an der Mischprobe, Einzelproben zurückgestellt; Etikett nur für Einzelproben; keine DUP-Hinweise
+  assert.match(st.proben[0].notiz, /^Rückstellung/); assert.match(st.proben[3].notiz, /VDI 3866-5/); assert.equal(st.proben[4].matrix, 'Fußbodenplatten (Flexplatten)');
+  assert.deepEqual(st.etiketten, [1, 2, 3, 5, 6, 7, 8, 10, 11, 12]); assert.equal(st.dups, 0);
+  assert.deepEqual([st.proben[12].ak.datei, st.proben[12].ak.einheit, st.proben[12].ak.mp, st.proben[12].ak.von, st.proben[12].ak.rolle], ['ak-test-1', 2, 2, 2, 'mp']);
+  assert.deepEqual([st.proben[10].ak.rolle, st.proben[10].ak.epNr, st.proben[10].ak.epVon], ['ep', 2, 3]);
   assert.equal(st.fp.length, 1); assert.equal(st.fp[0].typ, 'asbestmat'); assert.equal(st.fp[0].id, '26.0999-AM-01');
   assert.equal(st.fp[0].kopf.objekt, 'Musterstraße 1'); assert.deepEqual(st.fp[0].kopf.schutz, ['FFP3', 'Handschuhe']); assert.equal(st.fp[0].kopf.versiegelt, true);
   assert.deepEqual(st.fp[0].kopf.verpackung, ['PE-Beutel, doppelt', 'Einzelproben einzeln verpackt']);   // 5.10.1: Häkchen im Feldbogen
-  assert.equal(st.fp[0].mp.length, 4); assert.equal(st.fp[0].mp[0].raum, 'EG Flur'); assert.equal(st.fp[0].mp[0].foto, '12');
-  assert.deepEqual(st.fp[0].mp[0].zustand, ['brandbeaufschlagt']); assert.equal(st.fp[0].mp[0].probenNr, String(st.proben[0].nr));
+  // Feldprotokoll: eine Zeile je Mischprobe, Proben-Nr. „Einzelproben → Mischprobe“
+  assert.deepEqual(st.fp[0].mp.map(w => [w.probenNr, w.bauteil]), [['1–3 → 4', 'Wandputz'], ['5–8 → 9', 'Floor-Flex-Platten'], ['10–12 → 13', 'Floor-Flex-Platten']]);
+  assert.equal(st.fp[0].mp[0].raum, 'EG Flur'); assert.equal(st.fp[0].mp[0].foto, '12'); assert.deepEqual(st.fp[0].mp[0].zustand, ['brandbeaufschlagt']);
+  assert.match(st.fp[0].mp[0].anmerkung, /Einzelproben 1–3 einzeln verpackt, Mischprobe 4 bildet das Labor/);
   assert.match(st.fp[0].mp[1].anmerkung, /unter Teppich/);
 
   // ohne feste Nummern: zweite Übernahme mit weniger Mischproben entfernt die überzähligen, die erste stellt sie wieder her
-  const d1 = JSON.parse(datei()); d1.einheiten[1].mischproben = 1;
+  const d1 = JSON.parse(datei()); d1.einheiten[1].mischproben = 1; d1.einheiten[1].einzelproben = 4; d1.einheiten[1].jeMischprobe = [4];
   await page.evaluate(t => asbestKitOeffnen(t, 'x.json'), JSON.stringify(d1)); await page.click('#lk-ak-ok');
-  assert.match(await page.textContent('#flash'), /2 entfernt/);
-  assert.deepEqual(await page.evaluate(() => asbestProben.map(p => [p._nr, p.z3])), [[1, 'Wandputz'], [2, 'Floor-Flex-Platten']]);
+  assert.match(await page.textContent('#flash'), /4 entfernt/);
+  assert.equal(await page.evaluate(() => asbestProben.length), 9);
   await page.evaluate(t => asbestKitOeffnen(t, 'x.json'), datei()); await page.click('#lk-ak-ok');
-  assert.equal(await page.evaluate(() => asbestProben.length), 4);
-  // Kopie (Duplizieren) ohne asbestKit
+  assert.equal(await page.evaluate(() => asbestProben.length), 13);
+  assert.equal(await page.evaluate(() => asbestProben[12].z3), 'Mischprobe aus Proben 10–12');
+  // Kopie (Duplizieren) ohne asbestKit und ohne Mischproben-Bezug
   assert.equal(await page.evaluate(() => 'asbestKit' in ohneNrStatus(asbestProben[0])), false);
+  assert.equal(await page.evaluate(() => 'mischAus' in ohneNrStatus(asbestProben[3])), false);
 
   // Word-Protokoll
   const rtf = await page.evaluate(() => asbestKitProtokollDateien(aktiv(asbestProben)));
   assert.equal(rtf.length, 1); assert.match(rtf[0].name, /^26\.0999_Probenahmeprotokoll_Asbest_26\.0999-AM-01_\d{1,2}-\d{1,2}-\d{4}\.rtf$/);
   assert.match(rtf[0].content, /Probenahmeprotokoll Asbest/); assert.match(rtf[0].content, /26\.0999-AM-01/); assert.match(rtf[0].content, /Gleiches Material auch in: OG Flur/); assert.match(rtf[0].content, /Einzelproben einzeln verpackt/);
+  assert.match(rtf[0].content, /Mischprobe aus P1\\u8211\?3 \\u183\? wird untersucht/); assert.match(rtf[0].content, /Einzelprobe 2\/3 zu MP 2\/2 \\u183\? zur\\u252\?ckgestellt/);
   assert.equal((rtf[0].content.match(/\\row/g) || []).length > 12, true);
   assert.equal(await page.evaluate(() => asbestKitProtokollDateien([]).length), 0);   // keine dieser Proben geht hinaus → kein Protokoll
 
-  // P1 (Wandputz) und P2 fest (Etiketten gedruckt); zweite Übernahme: Wandputz umbenannt, Floor-Flex nur noch 1 Mischprobe, neue Einheit 3
-  await page.evaluate(() => { const am = new Date().toISOString(); asbestProben[0].nrFest = { am, anlass: 'Etiketten' }; asbestProben[1].nrFest = { am, anlass: 'Etiketten' }; });
-  const d2 = JSON.parse(datei()); d2.einheiten[0].bauteil = 'Wandputz neu'; d2.einheiten[1].mischproben = 1; d2.einheiten[1].stufe = 98; d2.einheiten[1].einzelproben = 2;
+  // P1–P4 (Wandputz) fest (Etiketten gedruckt); zweite Übernahme: Wandputz umbenannt, Floor-Flex nur noch 1 Mischprobe aus 2, neue Einheit 3
+  await page.evaluate(() => { const am = new Date().toISOString(); asbestProben.slice(0, 4).forEach(p => { p.nrFest = { am, anlass: 'Etiketten' }; }); });
+  const d2 = JSON.parse(datei()); d2.einheiten[0].bauteil = 'Wandputz neu'; Object.assign(d2.einheiten[1], { mischproben: 1, stufe: 98, einzelproben: 2, jeMischprobe: [2] });
   d2.einheiten.push({ id: 3, bauteil: 'Fensterkitt', raum: 'OG', bindung: 'unklar', zustand: [], foto: '', analog: '', bemerkung: '', stufe: 98, einzelproben: 2, mischproben: 1, entnommen: 0 });
   await page.evaluate(t => asbestKitOeffnen(t, 'x.json'), JSON.stringify(d2));
-  assert.match(await page.textContent('#lk-ak-info'), /schon einmal übernommen \(4 Proben\)/);
+  assert.match(await page.textContent('#lk-ak-info'), /schon einmal übernommen \(13 Proben\)/);
   assert.equal(await page.$eval('#lk-ak-liste select[data-ak-einheit="3"]', s => s.value), 'Kitte');
   await page.click('#lk-ak-ok');
-  st = await page.evaluate(() => ({ p: aktiv(asbestProben).map(p => [p._nr, p.z3, !!p.nrFest]), sto: asbestProben.filter(istStorniert).map(p => [p._nr, p.storniert.grund]), fp: feldprotokolle.length, fpId: feldprotokolle[0].formularId, mp: feldprotokolle[0].mp.length, flash: document.getElementById('flash').textContent }));
-  // fest: P1 bleibt „Wandputz“, P2 (Floor-Flex MP 1/3) bleibt mit altem Text; MP 2/3, 3/3 nicht fest, aber im Projekt sind Nummern fest →
-  // storniert wie beim Löschen (Nummer bleibt vergeben, 5.1.0); Fensterkitt neu mit P5
-  assert.deepEqual(st.p.map(x => x[1]), ['Wandputz', 'Floor-Flex-Platten (Mischprobe 1/3)', 'Fensterkitt']);
-  assert.deepEqual(st.p.map(x => x[0]), [1, 2, 5]);   // feste Nummern im Projekt: neue Probe bekommt höchste vergebene + 1, nie eine alte
-  assert.equal(st.fp, 1); assert.equal(st.fpId, '26.0999-AM-01'); assert.equal(st.mp, 3);
-  assert.deepEqual(st.sto, [[3, 'nicht mehr in der AsbestKit-Datei'], [4, 'nicht mehr in der AsbestKit-Datei']]);
-  assert.match(st.flash, /1 neu/); assert.match(st.flash, /2 storniert/); assert.match(st.flash, /2 mit Etikett unverändert/);
+  st = await page.evaluate(() => ({ p: aktiv(asbestProben).map(p => [p._nr, p.z3]), sto: asbestProben.filter(istStorniert).map(p => p._nr), fp: feldprotokolle.length, fpId: feldprotokolle[0].formularId, mp: feldprotokolle[0].mp.map(m => m.w.probenNr), flash: document.getElementById('flash').textContent }));
+  // fest: P1–P4 bleiben; Floor-Flex: P5, P6 und Mischprobe P9 aktualisiert, der Rest storniert wie beim Löschen (Nummer bleibt vergeben, 5.1.0);
+  // Fensterkitt neu mit P14–P16 (höchste vergebene + 1, nie eine alte)
+  assert.deepEqual(st.p, [[1, 'Wandputz'], [2, 'Wandputz'], [3, 'Wandputz'], [4, 'Mischprobe aus Proben 1–3'], [5, 'Floor-Flex-Platten'], [6, 'Floor-Flex-Platten'],
+    [9, 'Mischprobe aus Proben 5, 6'], [14, 'Fensterkitt'], [15, 'Fensterkitt'], [16, 'Mischprobe aus Proben 14, 15']]);
+  assert.deepEqual(st.sto, [7, 8, 10, 11, 12, 13]);
+  assert.equal(st.fp, 1); assert.equal(st.fpId, '26.0999-AM-01'); assert.deepEqual(st.mp, ['1–3 → 4', '5, 6 → 9', '14, 15 → 16']);
+  assert.match(st.flash, /3 neu/); assert.match(st.flash, /3 aktualisiert/); assert.match(st.flash, /6 storniert/); assert.match(st.flash, /4 mit Etikett unverändert/);
 
   // falsches Format zeigt den Fehler im Dialog, nichts geändert
   await page.evaluate(() => asbestKitOeffnen('kein json', 'x.json'));
   assert.ok(await page.isDisabled('#lk-ak-ok')); assert.match(await page.textContent('#lk-ak-fehler'), /kein gültiges JSON/);
   await page.locator('#lk-dlg-asbestkit [data-zu]').click();
-  assert.equal(await page.evaluate(() => aktiv(asbestProben).length), 3);
+  assert.equal(await page.evaluate(() => aktiv(asbestProben).length), 10);
 
-  // mehr als 40 Laborproben: Fehler im Dialog, vorher nichts geändert (Feldprotokoll fasst höchstens 40)
+  // mehr als 40 Mischproben: Fehler im Dialog, vorher nichts geändert (Feldprotokoll fasst höchstens 40 Zeilen, eine je Mischprobe)
   const vorher = await page.evaluate(() => JSON.stringify([asbestProben, feldprotokolle]));
   const d3 = JSON.parse(datei()); d3.id = 'ak-test-gross'; d3.einheiten = [{ id: 1, bauteil: 'Wandputz', raum: 'EG', bindung: '', zustand: [], foto: '', analog: '', bemerkung: '', stufe: 20, einzelproben: 205, mischproben: 41, entnommen: 0 }];
   await page.evaluate(t => asbestKitOeffnen(t, 'x.json'), JSON.stringify(d3)); await page.click('#lk-ak-ok');
-  assert.match(await page.textContent('#lk-ak-fehler'), /41 Laborproben.*höchstens 40/);
+  assert.match(await page.textContent('#lk-ak-fehler'), /41 Mischproben.*höchstens 40/);
   assert.equal(await page.evaluate(() => JSON.stringify([asbestProben, feldprotokolle])), vorher);
   await page.locator('#lk-dlg-asbestkit [data-zu]').click();
+
+  // „+ Mischprobe“ von Hand: aus den Einzelproben seit der letzten Mischprobe, höchstens 5
+  await page.evaluate(() => window.lkArtWaehlen && window.lkArtWaehlen('asbest'));
+  const plusMp = () => page.locator('#tab-asbest .lk-artknoepfe button', { hasText: '+ Mischprobe' }).click();
+  await plusMp(); assert.match(await page.textContent('#flash'), /Erst die Einzelproben anlegen/);
+  await page.evaluate(() => { for (let i = 0; i < 3; i++) { addAsbest(); const p = asbestProben[asbestProben.length - 1]; p.z2 = 'DG'; p.z3 = 'Deckenputz'; p.matrix = 'Putze / Spachtelmassen'; autoFillAsbestNachweisgrenze(asbestProben.length - 1, p.matrix); } renderAsbestTable(); });
+  assert.equal(await page.evaluate(() => pruefeAufDuplikate(asbestProben).size), 3);   // vor der Mischprobe: gleiche Proben fallen auf
+  await plusMp();
+  st = await page.evaluate(() => ({ p: asbestProben.slice(-4).map(p => [p._nr, p.z2, p.z3, p.notiz]), et: etikettAuswahl(asbestProben).map(p => p._nr).slice(-3), dups: pruefeAufDuplikate(asbestProben).size }));
+  assert.deepEqual(st.p.map(x => x.slice(0, 3)), [[17, 'DG', 'Deckenputz'], [18, 'DG', 'Deckenputz'], [19, 'DG', 'Deckenputz'], [20, 'DG', 'Mischprobe aus Proben 17–19']]);
+  assert.match(st.p[0][3], /^Rückstellung/); assert.match(st.p[3][3], /VDI 3866-5/); assert.deepEqual(st.et, [17, 18, 19]); assert.equal(st.dups, 0);
+  assert.match(await page.textContent('#flash'), /Mischprobe aus Proben 17–19 angelegt/);
+  // Mischprobe storniert (im Projekt sind Nummern fest) → Einzelproben bekommen wieder den Parameter
+  await page.evaluate(() => { probeStornieren(asbestProben[asbestProben.length - 1], { grund: 'Test' }); renderAsbestTable(); });
+  assert.match(await page.evaluate(() => asbestProben[asbestProben.length - 1].notiz), /VDI 3866-5/);
+  await page.evaluate(() => { for (let i = 0; i < 3; i++) addAsbest(); });
+  await plusMp(); assert.match(await page.textContent('#flash'), /höchstens 5 Einzelproben – seit der letzten Mischprobe sind es 6/);
 
   // Knopf in der Asbest-Leiste
   assert.equal(await page.locator('#tab-asbest .lk-artknoepfe button', { hasText: 'Aus AsbestKit' }).count(), 1);
