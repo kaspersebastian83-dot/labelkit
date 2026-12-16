@@ -146,6 +146,28 @@ const datei = (o = {}) => JSON.stringify(Object.assign({
     assert.deepEqual(st5.p[8].aus, [1, 2, 3, 4, 5, 6, 7, 8]); assert.deepEqual(st5.fp[0].map(w => w.probenNr), ['1–8 → 9']);
     assert.equal(await page.evaluate(() => pruefeAufDuplikate(asbestProben).size), 0);
 
+    // Codex #93: 21 Einheiten je 2 Einzelproben, Etiketten gedruckt, dann nur noch Einheit 1 in der Datei – die 40 Einzelproben mit Etikett
+    // stehen danach für sich (ihre Mischproben gehen): 41 Zeilen passen nicht ins Feldprotokoll → abgelehnt, bevor sich etwas ändert
+    await page.evaluate(() => { asbestProben = []; feldprotokolle = []; renummerieren(); });
+    const lang = JSON.parse(datei()); delete lang.laborproben; lang.einheiten = Array.from({ length: 21 }, (_, i) => E(i + 1, 'Wandputz', 'Raum ' + (i + 1), PUTZ));
+    await page.evaluate(t => asbestKitOeffnen(t, 'x.json'), JSON.stringify(lang)); await page.click('#lk-ak-ok');
+    assert.equal(await page.evaluate(() => aktiv(asbestProben).length), 63);
+    await page.evaluate(() => { const am = new Date().toISOString(); aktiv(asbestProben).filter(p => p.asbestKit && p.asbestKit.rolle === 'ep').forEach(p => { p.nrFest = { am, anlass: 'Etiketten' }; }); });
+    const davor = await page.evaluate(() => JSON.stringify([asbestProben, feldprotokolle]));
+    lang.einheiten = lang.einheiten.slice(0, 1);
+    await page.evaluate(t => asbestKitOeffnen(t, 'x.json'), JSON.stringify(lang)); await page.click('#lk-ak-ok');
+    assert.match(await page.textContent('#lk-ak-fehler'), /Die Datei ergibt 41 Mischproben \(Laborproben\) – ein Feldprotokoll fasst höchstens 40/);
+    assert.equal(await page.evaluate(() => JSON.stringify([asbestProben, feldprotokolle])), davor, 'nichts geändert');
+    await page.locator('#lk-dlg-asbestkit [data-zu]').click();
+    // mit 20 Einheiten (38 Einzelproben für sich + 1 Mischprobe = 39 Zeilen) geht es
+    lang.einheiten = Array.from({ length: 20 }, (_, i) => E(i + 1, 'Wandputz', 'Raum ' + (i + 1), PUTZ));
+    await page.evaluate(() => { asbestProben = []; feldprotokolle = []; renummerieren(); });
+    await page.evaluate(t => asbestKitOeffnen(t, 'x.json'), JSON.stringify(lang)); await page.click('#lk-ak-ok');
+    await page.evaluate(() => { const am = new Date().toISOString(); aktiv(asbestProben).filter(p => p.asbestKit && p.asbestKit.rolle === 'ep').forEach(p => { p.nrFest = { am, anlass: 'Etiketten' }; }); });
+    lang.einheiten = lang.einheiten.slice(0, 1);
+    await page.evaluate(t => asbestKitOeffnen(t, 'x.json'), JSON.stringify(lang)); await page.click('#lk-ak-ok');
+    assert.equal(await page.evaluate(() => feldprotokolle[0].mp.length), 39);
+
     // Matrix-Prüfung: Laborprobe aus Einheiten mit verschiedener Matrix wird nicht übernommen
     await page.evaluate(() => { asbestProben = []; feldprotokolle = []; renummerieren(); });
     const bunt = JSON.parse(datei()); bunt.laborproben = [{ nr: 1, aus: [{ einheit: 1, ep: 1 }, { einheit: 3, ep: 1 }] }];

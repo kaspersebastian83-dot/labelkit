@@ -8438,7 +8438,11 @@ function asbestKitUebernehmen(d,matrix){
   asbestProben.forEach(p=>{if(p.asbestKit&&p.asbestKit.datei===String(d.id)&&!istStorniert(p))alt.set(asbestKitSchluessel(p),p);});   // stornierte zählen nicht: ihre Einheit kommt als neue Probe
   // Vorab prüfen, bevor etwas geändert wird: Das Feldprotokoll fasst höchstens ASBESTKIT_MAX_PROBEN Zeilen
   const neueK=new Set(daten.map(asbestKitSchluessel));
-  let imProtokoll=daten.filter(asbestKitZeile).length;for(const [k,p] of alt)if(!neueK.has(k)&&nrIstFest(p)&&asbestKitZeile(p))imProtokoll++;   // 5.16.0: auch einzeln untersuchte Einzelproben (von Hand)
+  // 5.16.0: auch einzeln untersuchte Einzelproben. Für Proben mit Etikett, die nicht mehr in der Datei stehen, zählt die Zugehörigkeit NACH
+  // der Übernahme (Codex #93): Ihre Mischprobe ohne feste Nummer wird entfernt oder neu zusammengestellt, dann stehen sie für sich.
+  const altSet=new Set(alt.values()),bleibt=asbestProben.filter(m=>!istStorniert(m)&&istAsbestMischprobe(m)&&(nrIstFest(m)||!altSet.has(m)));
+  let imProtokoll=daten.filter(asbestKitZeile).length;
+  for(const [k,p] of alt)if(!neueK.has(k)&&nrIstFest(p)&&(!asbestKitIstEp(p)||!bleibt.some(m=>m.mischAus.includes(p.id))))imProtokoll++;
   if(imProtokoll>ASBESTKIT_MAX_PROBEN)return {fehler:'Die Datei ergibt '+imProtokoll+' Mischproben (Laborproben) – ein Feldprotokoll fasst höchstens '+ASBESTKIT_MAX_PROBEN+'. Bitte in AsbestKit auf mehrere Listen (z. B. je Geschoss) aufteilen.'};
   // 5.16.0 (Codex #93): Einzelproben mit Etikett behalten ihre Matrix – passen die festen Glieder einer Laborprobe nicht zusammen, nichts ändern
   for(const x of daten){if(!x._aus||!x.asbestKit||!x.asbestKit.vonHand)continue;
