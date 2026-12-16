@@ -1,5 +1,17 @@
 # Änderungen
 
+## 5.18.0 – 16. Dezember 2026 · Asbest: Laborproben per Häkchen zusammenstellen
+
+Wunsch Dr. S (16.12.2026): Die Laborproben-Bildung aus AsbestKit soll es auch in LabelKit geben, Mischproben sollen aber nicht automatisch entstehen.
+
+- **„Laborproben zusammenstellen“** in der Asbest-Leiste schaltet die Häkchen ein (nur Oberfläche, nicht gespeichert): je Probe ein Häkchen statt des Griffs, darüber eine Leiste, die beim Rollen stehen bleibt („3 gewählt · Proben 1, 3, 4“, „→ Laborprobe“, „zu Mischprobe …“, „wieder einzeln“, „Fertig“). Darunter die vorhandenen Laborproben mit „auflösen“.
+- **„→ Laborprobe“** legt am Ende der Tabelle die Probe „Mischprobe aus Proben …“ an (`mischAus`, ohne Etikett, Untersuchungsparameter). Die angekreuzten Proben werden zurückgestellt und tragen in ihrer Zeile „→ <Nr>“. Räume aufgezählt, Bindung und Zustand, wenn bei allen gleich.
+- **Regeln:** mindestens zwei Proben, nur gleiche Matrix (Proben ohne Matrix bekommen die der Mischprobe), keine Raumluft- und Kontaktproben. Mehr als 5 Einzelproben: nur Hinweis. Eine Mischprobe mit fester Nummer lässt sich nicht mehr anders zusammenstellen. Bleibt einer Mischprobe weniger als zwei Proben, geht sie (storniert, wenn im Projekt Nummern fest sind).
+- **„+ Mischprobe“ entfällt** (`addAsbestMischprobe`): Es nahm die Proben seit der letzten Mischprobe von selbst zusammen.
+- **Proben aus AsbestKit:** Eine in LabelKit zusammengestellte Mischprobe hat kein eigenes `asbestKit`; ihre Angaben (Bauteile, Fotos, „gleiches Material auch in“, Bemerkungen, Stufe) ergeben sich aus ihren Proben (`asbestKitAngaben`). Feldprotokoll (Zeilen neu, Kopf bleibt) und Word-Protokoll ziehen nach, Anmerkung „in LabelKit zusammengestellt“. Eine Laborprobe aus der Datei, die in LabelKit umgestellt wird, ist ab dann eine aus LabelKit.
+- **Erneute Übernahme derselben Datei:** Mischproben aus LabelKit bleiben, wie sie sind, und zählen als Zeile im Feldprotokoll. Ordnet die Datei eine ihrer Proben einer eigenen Laborprobe zu, wird nichts übernommen (Hinweis: erst in LabelKit auflösen).
+- **Tests:** `tests/laborproben-haekchen-browser.cjs` (neu), `tests/asbestkit-uebernahme-browser.cjs` (statt „+ Mischprobe“).
+
 ## 5.17.0 – 16. Dezember 2026 · Aus AsbestKit: keine Mischproben mehr von selbst
 
 Rückmeldung Dr. S (16.12.2026): Bei einer Probe je Einheit legte LabelKit je Einheit zusätzlich eine „Mischprobe aus Probe …“ an (21 Einheiten → 24 Einzelproben und 21 Mischproben). Übernommen werden soll nur, was in AsbestKit angelegt ist; Mischproben nur noch für Laborproben, die in AsbestKit zusammengestellt wurden.
@@ -10,7 +22,7 @@ Rückmeldung Dr. S (16.12.2026): Bei einer Probe je Einheit legte LabelKit je Ei
 - **Dialog:** zählt, was angelegt wird („21 Einheiten → 21 Proben“ bzw. „5 Proben ohne Laborprobe, 3 Einzelproben, 1 Laborprobe“), Spalte „1 Probe“ / „4 Proben einzeln“ / „2 EP → LP 1“.
 - **Feldprotokoll und Word-Protokoll:** eine Zeile je untersuchter Probe mit Foto, „gleiches Material auch in“ und Bemerkung ihrer Einheit; bei mehreren Proben einer Einheit „Probe 2/4 der Einheit – wird einzeln untersucht“. Ein Feldprotokoll fasst weiter höchstens 40 Zeilen; die Meldung verweist jetzt auf Laborproben in AsbestKit.
 - **Schon übernommene Projekte:** Erneute Übernahme derselben Datei entfernt die Mischproben, die die Datei nicht mehr bildet (bzw. storniert sie, wenn im Projekt schon Nummern fest sind); eine Mischprobe mit fester Nummer bleibt, wie sie ist. Eine Probe mit fester Nummer aus einer Übernahme vor 5.11.0 steht weiter für ihren Beutel, es kommen keine Proben daneben. Die Zugehörigkeit der Einzelproben wird erst bestimmt, wenn die alten Mischproben weg sind.
-- **„+ Mischprobe“** in LabelKit bleibt unverändert.
+- **„+ Mischprobe“** in LabelKit bleibt unverändert (ab 5.18.0 „Laborproben zusammenstellen“).
 - **Tests:** `tests/asbestkit-eine-probe-browser.cjs` (neu). `tests/asbestkit-bis-516.cjs` stellt für die Tests des Bestands aus 5.11.0 bis 5.16.0 (feste Nummern, zweite Übernahme, Storno, A-Nummern) die alte Bildung in der Seite her.
 
 ## 5.16.0 – 16. Dezember 2026 · Laborproben von Hand aus AsbestKit

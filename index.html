@@ -1005,6 +1005,29 @@ body .pj-warning{top:var(--lk-kopf)}
 .lk-artzeilen{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
 .lk-zeile{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;padding:9px 14px;border-radius:var(--sp-radius-k);background:var(--sp-panel2);border:1px solid var(--sp-line);font-size:14px}
 .lk-zeile[hidden]{display:none}
+/* 5.18.0 Laborproben zusammenstellen: Leiste über der Asbest-Tabelle, bleibt beim Rollen oben stehen */
+.lk-lp-leiste{position:sticky;top:calc(var(--lk-kopf) + 6px);z-index:30;display:flex;flex-direction:column;gap:8px;margin-bottom:10px;padding:10px 14px;border-radius:var(--sp-radius-k);background:#eef0f9;border:1px solid #c4cbe8;box-shadow:0 2px 8px rgba(0,0,0,.08);font-size:14px}
+.lk-lp-leiste[hidden]{display:none}
+.lk-lp-reihe{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px}
+.lk-lp-text{flex:1 1 260px;min-width:0;line-height:1.45}
+@media (max-width:700px){ .lk-lp-lang{display:none} .lk-lp-text{flex-basis:120px} .lk-lp-leiste{padding:8px 10px} }   /* am Handy bleibt die Leiste klein: sie rollt mit */
+.lk-lp-reihe .sp-knopf{font-size:15px}
+.lk-lp-reihe .sp-knopf small{font-weight:400;opacity:.8}
+.lk-lp-meld{padding:7px 10px;border-radius:6px;background:var(--lk-gelb-bg);border:1px solid var(--lk-gelb);color:var(--lk-gelb-text)}
+.lk-lp-pools{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin-bottom:10px;padding:8px 14px;border-radius:var(--sp-radius-k);background:var(--sp-panel2);border:1px solid var(--sp-line);font-size:14px}
+.lk-lp-pools[hidden]{display:none}
+.lk-lp-pools .lk-lp-text{flex:0 0 auto}
+.lk-lp-chip{display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px 8px;padding:4px 10px;border-radius:999px;background:#fff;border:1px solid #c4cbe8}
+.lk-lp-viel{color:#8a5a00}
+.lk-lp-chip.lk-lp-viel{border-color:var(--lk-gelb)}
+.lk-lp-weg{border:0;background:none;color:#5469b8;font:inherit;cursor:pointer;padding:2px 0;text-decoration:underline}
+#lk-lp-knopf.lk-lp-aktiv{background:#eef0f9;border-color:#5469b8;color:#2f3f86}
+.lk-lp-zelle{text-align:center;padding:0!important}
+.lk-lp-cb{width:22px;height:22px;margin:8px 4px;cursor:pointer;accent-color:#5469b8}
+.lk-lp-cb:disabled{cursor:not-allowed;opacity:.45}
+table.lk-lp-modus th:first-child{width:38px!important}
+tr.lk-lp-gew>td{background:#e3e7f6!important}
+.dup-badge.lk-lp-in{background:#eef0f9;color:#5469b8;border:1px solid #c4cbe8;font-size:11px;padding:1px 5px}
 .lk-zeile.lk-gelb{background:var(--lk-gelb-bg);border-color:var(--lk-gelb);color:var(--lk-gelb-text)}
 .lk-zeile.lk-orange{background:#fdf0e6;border-color:#e3b58f;color:#6b3f12}
 .lk-zeile.lk-blau{background:#eef0f9;border-color:#c4cbe8}
@@ -1377,7 +1400,7 @@ td.col-del .btn-ghost:disabled{text-decoration:none}
 
     <div class="lk-artkopf" data-art="asbest">
       <div class="lk-arttitel"><h2>Asbestproben</h2><span class="lk-reihe">Material · Raumluft · Kontaktprobe – die Matrix setzt den Untersuchungsparameter (Nachweisgrenze)</span></div>
-      <div class="lk-artknoepfe"><button type="button" class="sp-knopf sp-knopf-app" onclick="addAsbest()">+ Probe</button><button type="button" class="sp-knopf" onclick="addAsbestN(5)">+ 5</button><button type="button" class="sp-knopf" onclick="addAsbestMischprobe()" title="Probe „Mischprobe aus Proben …“ aus den Einzelproben seit der letzten Mischprobe (höchstens 5) anlegen – ohne Etikett, wird untersucht; die Einzelproben werden zurückgestellt">+ Mischprobe</button><button type="button" class="sp-knopf" onclick="lkVorbelegung('asbest')" title="Mehrere Asbestproben mit Datum und Matrix anlegen">Vorbelegung …</button><button type="button" class="sp-knopf" onclick="asbestKitWaehlen()" title="Probenahme aus AsbestKit übernehmen (Datei …_AsbestKit_Probenahme.json): Asbestproben und Feldprotokoll">Aus AsbestKit …</button></div>
+      <div class="lk-artknoepfe"><button type="button" class="sp-knopf sp-knopf-app" onclick="addAsbest()">+ Probe</button><button type="button" class="sp-knopf" onclick="addAsbestN(5)">+ 5</button><button type="button" class="sp-knopf" id="lk-lp-knopf" aria-pressed="false" onclick="asbestLpUmschalten()" title="Proben ankreuzen, die das Labor zusammen als eine Probe untersucht: daraus wird am Ende der Tabelle eine „Mischprobe aus Proben …“ – ohne Etikett, wird untersucht; die angekreuzten Proben werden zurückgestellt">Laborproben zusammenstellen</button><button type="button" class="sp-knopf" onclick="lkVorbelegung('asbest')" title="Mehrere Asbestproben mit Datum und Matrix anlegen">Vorbelegung …</button><button type="button" class="sp-knopf" onclick="asbestKitWaehlen()" title="Probenahme aus AsbestKit übernehmen (Datei …_AsbestKit_Probenahme.json): Asbestproben und Feldprotokoll">Aus AsbestKit …</button></div>
     </div>
     <div class="lk-artzeilen" id="lk-zeilen-asbest"></div>
     <div class="lk-stash" hidden>
@@ -1385,6 +1408,8 @@ td.col-del .btn-ghost:disabled{text-decoration:none}
       <input type="file" id="import-asbestkit-file" accept=".json,application/json" style="display:none" onchange="asbestKitDatei(event)">
       <span id="stat-asbest-total">0</span><span id="stat-asbest-complete">0</span><span id="asbest-save-path"></span>
     </div>
+    <div id="lk-lp-leiste" class="lk-lp-leiste" role="region" aria-label="Laborproben zusammenstellen" hidden></div>
+    <div id="lk-lp-pools" class="lk-lp-pools" hidden></div>
     <div class="table-wrap">
       <table>
         <thead><tr>
@@ -2454,6 +2479,16 @@ td.col-del .btn-ghost:disabled{text-decoration:none}
     </div>
     <div style="overflow-y:auto;padding:20px 28px;flex:1">
     <div style="display:flex;flex-direction:column;gap:16px">
+      <div style="border-left:3px solid #5469b8;padding-left:14px">
+        <div style="font-family:var(--mono);font-size:11px;color:#5469b8;margin-bottom:4px">v5.18.0 · 16.12.2026</div>
+        <div style="font-weight:600;font-size:13px;margin-bottom:6px">Asbest: Laborproben per Häkchen zusammenstellen</div>
+        <ul style="font-size:12px;color:var(--text-muted);line-height:1.8;padding-left:16px">
+          <li>„Laborproben zusammenstellen“ bei den Asbestproben: Proben in der Tabelle ankreuzen, dann „→ Laborprobe“. Am Ende der Tabelle steht die Probe „Mischprobe aus Proben …“ (ohne Etikett, wird untersucht); die angekreuzten Proben werden zurückgestellt.</li>
+          <li>Ändern geht genauso: Proben ankreuzen und „zu Mischprobe …“ oder „wieder einzeln“ wählen, eine Laborprobe ganz „auflösen“. Nur gleiche Matrix; bei mehr als 5 Einzelproben kommt ein Hinweis.</li>
+          <li>LabelKit bildet keine Mischprobe von selbst. „+ Mischprobe“ entfällt, die Häkchen ersetzen es.</li>
+          <li>Proben aus AsbestKit: Das Feldprotokoll und das Word-Protokoll ziehen nach, die Laborprobe trägt Fotos und Bemerkungen ihrer Einheiten.</li>
+        </ul>
+      </div>
       <div style="border-left:3px solid #5469b8;padding-left:14px">
         <div style="font-family:var(--mono);font-size:11px;color:#5469b8;margin-bottom:4px">v5.17.0 · 16.12.2026</div>
         <div style="font-weight:600;font-size:13px;margin-bottom:6px">Aus AsbestKit: keine Mischproben mehr von selbst</div>
@@ -3931,7 +3966,7 @@ td.col-del .btn-ghost:disabled{text-decoration:none}
 <div id="flash" style="display:none" class="flash"></div>
 
 <script>
-const APP_VERSION='5.17.0';
+const APP_VERSION='5.18.0';
 // Titel und Versionsknopf folgen immer APP_VERSION (vorher von Hand gepflegt und dabei zweimal vergessen)
 document.title='LabelKit v'+APP_VERSION;
 document.querySelectorAll('button[title="Version und Änderungen anzeigen"]').forEach(b=>{b.textContent='v'+APP_VERSION;});
@@ -4069,7 +4104,7 @@ function setAsbestNummern(wert){
   if(wert===asbestNummern)return true;
   if(!asbestNummernMoeglich()){if(typeof flash==='function')flash('🔒 Die Asbest-Nummern lassen sich nicht mehr umstellen: Asbestproben haben schon feste Nummern (Etiketten gedruckt, ans Labor übergeben oder storniert).');if(typeof asbestNummernUi==='function')asbestNummernUi();return false;}
   if(typeof undoSnapshot==='function')undoSnapshot();
-  const fpVorher=typeof asbestKitNrTexte==='function'?new Map(asbestProben.filter(p=>p.asbestKit&&!istStorniert(p)).map(p=>[p,asbestKitNrTexte(p)])):null;
+  const fpVorher=typeof asbestKitNrTexte==='function'?new Map(asbestProben.filter(p=>!istStorniert(p)&&(typeof asbestKitAngaben==='function'?asbestKitAngaben(p):p.asbestKit)).map(p=>[p,asbestKitNrTexte(p)])):null;
   asbestNummern=wert;
   asbestProben.forEach(p=>{delete p._nr;});   // neue Nummern im gewählten Kreis (keine ist fest)
   renummerieren();
@@ -6224,6 +6259,7 @@ function applyProjektData(data,fallbackNr,optionen){
     p.loeschpulverparameter=p.matrix==='Wischprobe'&&!!(hatEinzelauswahl?p.loeschpulverparameter:alteGlobaleLoeschpulverauswahl);
   });
   asbestProben=Array.isArray(data.asbestProben)?data.asbestProben:[];
+  try{asbestLp.an=false;asbestLp.sel.clear();asbestLp.ziele=false;asbestLp.meld='';}catch(e){}   // 5.18.0: anderes Projekt – Häkchen „Laborproben zusammenstellen“ aus
   sonstigeProben=Array.isArray(data.sonstigeProben)?data.sonstigeProben:[];
   brandgeruchProben=Array.isArray(data.brandgeruchProben)?data.brandgeruchProben:[];
 
@@ -8208,21 +8244,174 @@ function asbestMischAktualisieren(){
     else if(!inM&&p.notiz===ASBEST_RUECKSTELLUNG)p.notiz=par;
   });
 }
-/** „+ Mischprobe“: aus den Einzelproben seit der letzten Mischprobe (höchstens 5), dahinter eingefügt */
-function addAsbestMischprobe(){
-  let start=0;asbestProben.forEach((p,i)=>{if(!istStorniert(p)&&istAsbestMischprobe(p))start=i+1;});
-  const ep=asbestProben.slice(start).filter(p=>!istStorniert(p)&&!istAsbestMischprobe(p)&&!asbestMischprobeVon(p));
-  if(!ep.length){flash('Erst die Einzelproben anlegen, dann „+ Mischprobe“.');return;}
-  if(ep.length>ASBEST_MP_MAX_EP){flash('Eine Mischprobe fasst höchstens '+ASBEST_MP_MAX_EP+' Einzelproben – seit der letzten Mischprobe sind es '+ep.length+'.');return;}
-  const mx=[...new Set(ep.map(p=>p.matrix).filter(Boolean))];   // Codex #88: eine Mischprobe nur aus gleicher Matrix (sonst passt der Parameter nicht)
-  if(mx.length>1){flash('Die Einzelproben seit der letzten Mischprobe haben verschiedene Matrix ('+mx.map(m=>ASBEST_MATRIX_KURZ[m]||m).join(', ')+') – eine Mischprobe nur aus gleichem Material.');return;}
-  undoSnapshot();
-  const a=ep[0],gleich=k=>ep.every(p=>String(p[k]||'')===String(a[k]||''))?a[k]||'':'';
-  const m={id:asbestNextId++,datum:a.datum||lastDatum,z1:a.z1||'',z2:gleich('z2'),z3:'',z4:gleich('z4'),zustand:gleich('zustand'),matrix:mx[0]||'',cm2:'',notiz:asbestParameter(mx[0]||''),mischAus:ep.map(p=>p.id)};
-  asbestProben.splice(asbestProben.indexOf(ep[ep.length-1])+1,0,m);
-  renummerieren();renderAsbestTable();markUnsaved();
-  flash(m.z3+' angelegt ✓ (ohne Etikett, die Einzelproben werden zurückgestellt)');
+/* 5.18.0 Laborproben zusammenstellen (Wunsch Dr. S 16.12.2026: „Die Laborproben-Bildung aus AsbestKit soll es auch in LabelKit geben,
+   aber keine Mischproben automatisch“). „Laborproben zusammenstellen“ zeigt in der Tabelle je Probe ein Häkchen; „→ Laborprobe“ legt aus den
+   angekreuzten Proben am Ende der Tabelle die Probe „Mischprobe aus Proben …“ an (ohne Etikett, wird untersucht – die angekreuzten werden
+   zurückgestellt). Ersetzt „+ Mischprobe“ (5.11.0), das die Proben seit der letzten Mischprobe von selbst zusammennahm.
+   asbestLp ist nur Oberfläche und wird nicht gespeichert. Mehr als ASBEST_MP_MAX_EP Proben: nur Hinweis (Wahl Dr. S 16.12.2026). */
+const asbestLp={an:false,sel:new Set(),ziele:false,meld:''};
+const asbestLpGlieder=m=>{const ids=new Set((m&&m.mischAus)||[]);return asbestProben.filter(p=>ids.has(p.id)&&!istStorniert(p)&&!istAsbestMischprobe(p));};
+const asbestLpPools=()=>asbestProben.filter(m=>!istStorniert(m)&&istAsbestMischprobe(m));
+/** Warum sich eine Probe nicht ankreuzen lässt ('' = sie lässt sich ankreuzen) */
+function asbestLpGrund(p){
+  if(!p||istStorniert(p))return 'storniert';
+  if(istAsbestMischprobe(p))return 'ist selbst eine Mischprobe';
+  if(ASBEST_IST_LUFT(p))return 'Raumluft- und Kontaktproben sind keine Materialproben';
+  const m=asbestMischprobeVon(p);
+  if(m&&nrIstFest(m))return 'gehört zur Mischprobe '+probeNr(m)+' mit fester Nummer – sie lässt sich nicht mehr anders zusammenstellen';
+  return '';
 }
+/** Passen die Proben sel in die Mischprobe ziel (null = neue)? Fehlertext oder '' */
+function asbestLpPasst(ziel,sel){
+  if(!sel.length)return 'Erst Proben ankreuzen.';
+  if(ziel&&nrIstFest(ziel))return 'Mischprobe '+probeNr(ziel)+' hat eine feste Nummer – sie lässt sich nicht mehr anders zusammenstellen.';
+  const alle=[...(ziel?asbestLpGlieder(ziel).filter(p=>!sel.includes(p)):[]),...sel];
+  if(alle.length<2)return 'Mindestens zwei Proben ankreuzen – eine Probe allein wird ohnehin für sich untersucht.';
+  const mx=[...new Set(alle.map(p=>p.matrix).filter(Boolean))];   // Codex #88: eine Mischprobe nur aus gleicher Matrix (sonst passt der Parameter nicht)
+  if(mx.length>1)return 'Eine Laborprobe nur aus gleicher Matrix ('+mx.map(m=>ASBEST_MATRIX_KURZ[m]||m).join(', ')+').';
+  return '';
+}
+/** Felder der Mischprobe, die sich aus ihren Proben ergeben: Räume aufgezählt, Bindung und Zustand, wenn bei allen gleich */
+function asbestLpFelder(g){
+  const eins=k=>g.length&&g.every(p=>String(p[k]||'')===String(g[0][k]||''))?g[0][k]||'':'';
+  return {z2:[...new Set(g.map(p=>String(p.z2||'').trim()).filter(Boolean))].join(', '),z4:eins('z4'),zustand:eins('zustand')};
+}
+/** Proben aus ihren Mischproben nehmen (außer aus behalte). Eine Mischprobe, der danach weniger als zwei Proben bleiben, ist keine mehr:
+   sie geht – storniert, wenn im Projekt Nummern fest sind, sonst entfernt. Die Felder der übrigen ziehen nach, solange sie noch die erzeugten sind. */
+function asbestLpHerausnehmen(sel,behalte){
+  const ids=new Set(sel.map(p=>p.id));
+  asbestLpPools().forEach(m=>{
+    if(m===behalte||nrIstFest(m)||!m.mischAus.some(id=>ids.has(id)))return;
+    const vor=asbestLpFelder(asbestLpGlieder(m));
+    m.mischAus=m.mischAus.filter(id=>!ids.has(id));asbestLpEigene(m);
+    const g=asbestLpGlieder(m);
+    if(g.length<2){asbestLpWeg(m);return;}
+    const nach=asbestLpFelder(g);for(const k of Object.keys(nach))if(String(m[k]||'')===String(vor[k]||''))m[k]=nach[k];
+  });
+}
+/** Eine Laborprobe aus der AsbestKit-Datei, die hier anders zusammengestellt wird, ist ab dann eine aus LabelKit: Ihre Angaben (Bauteile,
+   Fotos, Bemerkungen) ergeben sich aus ihren Proben (asbestKitAngaben), und eine erneute Übernahme der Datei stellt sie nicht still zurück. */
+function asbestLpEigene(m){if(m&&m.asbestKit&&!nrIstFest(m)){delete m.asbestKit;if(!String(m.z3||'').trim()||ASBEST_MISCH_RE.test(m.z3))m.z3='';}}
+function asbestLpWeg(m){
+  if(loeschenWirdStorno(m))probeStornieren(m,{grund:'Laborprobe aufgelöst'});
+  else{const i=asbestProben.indexOf(m);if(i>=0)asbestProben.splice(i,1);}
+}
+/** Nach jedem Umstellen: neu nummerieren (zieht Texte und Parameter nach), Feldprotokolle aus AsbestKit, Tabelle */
+function asbestLpFertig(dateien,text){
+  renummerieren();
+  if(typeof asbestKitNachLaborproben==='function')asbestKitNachLaborproben(dateien);
+  asbestLp.sel.clear();asbestLp.ziele=false;asbestLp.meld='';
+  renderAsbestTable();markUnsaved();if(text)flash(text);
+}
+const asbestLpDateien=ps=>new Set(ps.flatMap(p=>[p,...(istAsbestMischprobe(p)?asbestLpGlieder(p):[]),asbestMischprobeVon(p)]).filter(p=>p&&p.asbestKit).map(p=>p.asbestKit.datei));
+/** Die Proben mit den ids zu einer Laborprobe: ziel = vorhandene Mischprobe oder null (neue, am Ende der Tabelle). Rückgabe: Fehlertext oder ''. */
+function asbestLpZuweisen(ziel,ids){
+  const wahl=new Set(ids),sel=asbestProben.filter(p=>wahl.has(p.id)&&!asbestLpGrund(p));
+  const f=asbestLpPasst(ziel,sel);if(f)return f;
+  undoSnapshot();
+  const dateien=asbestLpDateien(ziel?[...sel,ziel]:sel);
+  asbestLpHerausnehmen(sel,ziel);
+  let m=ziel;
+  if(m){
+    const vor=asbestLpFelder(asbestLpGlieder(m)),neu=new Set([...m.mischAus,...sel.map(p=>p.id)]);
+    m.mischAus=asbestProben.filter(p=>neu.has(p.id)).map(p=>p.id);asbestLpEigene(m);
+    const nach=asbestLpFelder(asbestLpGlieder(m));for(const k of Object.keys(nach))if(String(m[k]||'')===String(vor[k]||''))m[k]=nach[k];
+    if(!m.matrix){const mx=sel.map(p=>p.matrix).find(Boolean)||'';if(mx){m.matrix=mx;if(!String(m.notiz||'').trim())m.notiz=asbestParameter(mx);}}
+  }else{
+    const a=sel[0],mx=sel.map(p=>p.matrix).find(Boolean)||'';
+    m={id:asbestNextId++,datum:a.datum||lastDatum,z1:a.z1||'',...asbestLpFelder(sel),z3:'',matrix:mx,cm2:'',notiz:asbestParameter(mx),mischAus:sel.map(p=>p.id)};
+    asbestProben.push(m);
+  }
+  // eine Mischprobe ist ein Material: Proben noch ohne Matrix bekommen die der Mischprobe
+  if(m.matrix)asbestLpGlieder(m).forEach(p=>{if(!p.matrix)p.matrix=m.matrix;});
+  asbestLpFertig(dateien);
+  const n=asbestLpGlieder(m).length;
+  flash('Probe '+probeNr(m)+' „'+m.z3+'“ '+(ziel?'ergänzt':'am Ende der Tabelle angelegt')+' ✓ (ohne Etikett, wird untersucht – die Einzelproben werden zurückgestellt)'
+    +(n>ASBEST_MP_MAX_EP?' · mehr als '+ASBEST_MP_MAX_EP+' Einzelproben, üblich sind höchstens '+ASBEST_MP_MAX_EP:''));
+  return '';
+}
+/** Angekreuzte Proben wieder für sich untersuchen (aus ihrer Mischprobe nehmen). Rückgabe: Fehlertext oder ''. */
+function asbestLpLoesen(ids){
+  const wahl=new Set(ids),sel=asbestProben.filter(p=>wahl.has(p.id)&&!asbestLpGrund(p)&&asbestMischprobeVon(p));
+  if(!sel.length)return 'Keine der angekreuzten Proben gehört zu einer Mischprobe.';
+  undoSnapshot();
+  const dateien=asbestLpDateien(sel);
+  asbestLpHerausnehmen(sel,null);
+  asbestLpFertig(dateien,sel.length===1?'Probe '+probeNr(sel[0])+' wird wieder für sich untersucht ✓':sel.length+' Proben werden wieder für sich untersucht ✓');
+  return '';
+}
+/** Eine Mischprobe auflösen: ihre Proben werden wieder für sich untersucht */
+function asbestLpAufloesen(id){
+  const m=asbestLpPools().find(x=>x.id===id);if(!m)return;
+  if(nrIstFest(m)){flash('🔒 Mischprobe '+probeNr(m)+' hat eine feste Nummer – bei Bedarf in ihrer Zeile stornieren.');return;}
+  undoSnapshot();
+  const dateien=asbestLpDateien([m]),nr=probeNr(m);
+  asbestLpWeg(m);
+  asbestLpFertig(dateien,'Mischprobe '+nr+' aufgelöst ✓ – ihre Proben werden wieder für sich untersucht');
+}
+/* Oberfläche */
+function asbestLpUmschalten(an){
+  asbestLp.an=an==null?!asbestLp.an:!!an;asbestLp.sel.clear();asbestLp.ziele=false;asbestLp.meld='';
+  renderAsbestTable();
+}
+function asbestLpTipp(id,an){
+  if(an)asbestLp.sel.add(id);else asbestLp.sel.delete(id);
+  asbestLp.meld='';asbestLp.ziele=asbestLp.ziele&&asbestLp.sel.size>0;
+  const tr=document.querySelector('#asbest-tbody input.lk-lp-cb[data-lp-id="'+id+'"]')?.closest('tr');if(tr)tr.classList.toggle('lk-lp-gew',!!an);
+  asbestLpLeiste();
+}
+function asbestLpAktion(a,id){
+  const ids=[...asbestLp.sel];let f='';
+  if(a==='neu')f=asbestLpZuweisen(null,ids);
+  else if(a==='ziel')f=asbestLpZuweisen(asbestLpPools().find(m=>m.id===id)||null,ids);
+  else if(a==='loesen')f=asbestLpLoesen(ids);
+  else if(a==='ziele'){asbestLp.ziele=!asbestLp.ziele;asbestLp.meld='';}
+  else if(a==='abwahl'){asbestLp.sel.clear();asbestLp.ziele=false;asbestLp.meld='';renderAsbestTable();return;}
+  else if(a==='weg'){asbestLpAufloesen(id);return;}
+  else if(a==='zu'){asbestLpUmschalten(false);return;}
+  if(f){asbestLp.meld=f;}
+  asbestLpLeiste();
+}
+/** Leiste über der Tabelle, solange die Häkchen an sind: was gewählt ist, wohin damit, die vorhandenen Laborproben */
+function asbestLpLeiste(){
+  const L=document.getElementById('lk-lp-leiste'),K=document.getElementById('lk-lp-knopf'),T=document.getElementById('asbest-tbody')?.closest('table');
+  if(K){K.setAttribute('aria-pressed',String(asbestLp.an));K.classList.toggle('lk-lp-aktiv',asbestLp.an);}
+  if(T)T.classList.toggle('lk-lp-modus',asbestLp.an);
+  const P=document.getElementById('lk-lp-pools');
+  if(!L||!P)return;
+  L.hidden=!asbestLp.an;if(!asbestLp.an){L.innerHTML='';P.innerHTML='';P.hidden=true;return;}
+  [...asbestLp.sel].forEach(id=>{const p=asbestProben.find(x=>x.id===id);if(!p||asbestLpGrund(p))asbestLp.sel.delete(id);});
+  const sel=asbestProben.filter(p=>asbestLp.sel.has(p.id)),pools=asbestLpPools(),v=asbestPfx();
+  const knopf=(a,t,o)=>'<button type="button" class="sp-knopf'+(o&&o.haupt?' sp-knopf-app':'')+'" data-lp-akt="'+a+'"'+(o&&o.id!=null?' data-lp-id="'+o.id+'"':'')+(o&&o.aus?' disabled title="'+escAll(o.aus)+'"':o&&o.titel?' title="'+escAll(o.titel)+'"':'')+(o&&o.attr?' '+o.attr:'')+'>'+t+'</button>';
+  let h='<div class="lk-lp-reihe">',grund='';
+  if(!sel.length)h+='<span class="lk-lp-text"><b>Proben ankreuzen</b><span class="lk-lp-lang">, die das Labor zusammen als eine Probe untersucht – dann „→ Laborprobe“. Nur gleiche Matrix. Ohne Häkchen wird jede Probe für sich untersucht.</span></span>';
+  else{
+    const fNeu=asbestLpPasst(null,sel),inMp=sel.some(p=>asbestMischprobeVon(p)),ziele=pools.filter(m=>!nrIstFest(m));
+    h+='<span class="lk-lp-text"><b>'+sel.length+' gewählt</b> · Probe'+(sel.length===1?' ':'n ')+escAll(nrBereiche(sel.map(p=>Number(p._nr)),v))
+      +(sel.length===1?' · für eine neue Laborprobe mindestens zwei':'')
+      +(sel.length>ASBEST_MP_MAX_EP?' <span class="lk-lp-viel">· mehr als '+ASBEST_MP_MAX_EP+' Einzelproben – üblich sind höchstens '+ASBEST_MP_MAX_EP+'</span>':'')+'</span>'
+      +knopf('abwahl','✕',{titel:'Auswahl aufheben',attr:'aria-label="Auswahl aufheben"'})
+      +(inMp?knopf('loesen','wieder einzeln',{titel:'Die angekreuzten Proben aus ihrer Mischprobe nehmen – sie werden wieder für sich untersucht'}):'')
+      +(ziele.length?knopf('ziele','zu Mischprobe …',{attr:'aria-expanded="'+asbestLp.ziele+'"'}):'')
+      +knopf('neu','→ Laborprobe',{haupt:true,aus:fNeu,titel:'Aus den angekreuzten Proben eine Mischprobe am Ende der Tabelle anlegen'});
+    if(fNeu&&sel.length>1)grund=fNeu;   // ein gesperrter Knopf sagt am Handy nicht, warum – der Grund steht darunter
+  }
+  h+=knopf('zu','Fertig',{titel:'Häkchen wieder ausblenden'})+'</div>';
+  if(asbestLp.meld||grund)h+='<div class="lk-lp-meld" role="alert">'+escAll(asbestLp.meld||grund)+'</div>';
+  if(asbestLp.ziele&&sel.length)h+='<div class="lk-lp-reihe" role="group" aria-label="Zu welcher Mischprobe?">'+pools.filter(m=>!nrIstFest(m)).map(m=>
+    knopf('ziel','Mischprobe '+escAll(probeNr(m))+' <small>aus '+escAll(nrBereiche(asbestMischNrs(m),v))+'</small>',{id:m.id,aus:asbestLpPasst(m,sel)})).join('')+'</div>';
+  L.innerHTML=h;
+  // darunter, nicht mitrollend: die vorhandenen Laborproben
+  P.hidden=!pools.length;
+  P.innerHTML=!pools.length?'':'<span class="lk-lp-text">Laborproben ('+pools.length+'):</span>'+pools.map(m=>{const n=asbestLpGlieder(m).length;
+    return '<span class="lk-lp-chip'+(n>ASBEST_MP_MAX_EP?' lk-lp-viel':'')+'" data-lp-pool="'+m.id+'"><b>Probe '+escAll(probeNr(m))+'</b> aus '+escAll(nrBereiche(asbestMischNrs(m),v))
+      +(n>ASBEST_MP_MAX_EP?' · mehr als '+ASBEST_MP_MAX_EP+' Einzelproben':'')
+      +(nrIstFest(m)?' <span title="Nummer fest – bei Bedarf in der Zeile stornieren">🔒</span>':' <button type="button" class="lk-lp-weg" data-lp-akt="weg" data-lp-id="'+m.id+'" aria-label="Mischprobe '+escAll(probeNr(m))+' auflösen">auflösen ✕</button>')+'</span>';}).join('');
+}
+if(typeof document!=='undefined')document.addEventListener('click',e=>{   // (die Node-Tests laden Teile des Skripts ohne document)
+  const b=e.target&&e.target.closest&&e.target.closest('#lk-lp-leiste [data-lp-akt],#lk-lp-pools [data-lp-akt]');if(!b||b.disabled)return;
+  asbestLpAktion(b.dataset.lpAkt,b.dataset.lpId!=null?Number(b.dataset.lpId):null);
+});
 /** Raumluft und Kontaktprobe: keine Materialprobe, Bindung und Zustand entfallen. */
 const ASBEST_IST_LUFT=p=>p&&(p.matrix==='Luft (Raumluft)'||p.matrix==='Kontaktprobe');
 /* Asbestproben: z3 = Bauteil / Material, z4 = Bindung, zustand = Zustand (nach Brand).
@@ -8356,7 +8545,7 @@ function asbestKitLesen(text){
    ep = n-te Einzelprobe der Einheit (1 … Summe von jeMischprobe). AsbestKit fasst ganze Einheiten zusammen. Einheiten in einer Laborprobe:
    ihre Einzelproben an ihrer Stelle, die Mischprobe je Laborprobe am Ende der Tabelle. Einheiten ohne Laborprobe: bis 5.16.0 je Beutel
    eine Mischprobe direkt dahinter, ab 5.17.0 jede Probe für sich (keine Mischprobe von selbst). Einzelproben einer Einheit, die nur teilweise zugeordnet ist, werden einzeln untersucht. Ohne das Feld wie bisher.
-   Eine Laborprobe von Hand darf mehr als 5 Einzelproben haben (nur Hinweis im Dialog); „+ Mischprobe“ in LabelKit bleibt bei höchstens 5.
+   Eine Laborprobe von Hand darf mehr als 5 Einzelproben haben (nur Hinweis im Dialog); Auch „Laborproben zusammenstellen“ in LabelKit (5.18.0, vorher „+ Mischprobe“ mit höchstens 5) weist nur darauf hin.
    Rückgabe: [{nr, aus:[{einheit:String, ep:Number}]}] (nur gültige Bezüge, jede Einzelprobe einmal, leere weg) oder null. */
 function asbestKitLaborproben(roh,ein){
   if(!Array.isArray(roh)||!roh.length)return null;
@@ -8446,6 +8635,27 @@ function asbestKitProbenDatenVonHand(d,matrix,datum,nr){
    Einzelprobe zusätzlich |e<Nr>. */
 function asbestKitSchluessel(p){const a=p&&p.asbestKit;return a?a.datei+'|'+a.einheit+'|'+a.mp+(a.rolle==='ep'?'|e'+a.epNr:''):'';}
 const asbestKitIstEp=p=>!!(p&&p.asbestKit&&p.asbestKit.rolle==='ep');
+/** 5.18.0: Angaben aus AsbestKit zu einer Probe. Eine Mischprobe, die in LabelKit zusammengestellt wurde („Laborproben zusammenstellen“),
+   hat kein eigenes asbestKit (so bleibt sie bei einer erneuten Übernahme der Datei, wie sie ist) – ihre Angaben ergeben sich aus ihren Proben:
+   Bauteile, Fotos, „gleiches Material auch in“ und Bemerkungen der Einheiten, wie bei einer Laborprobe aus AsbestKit. */
+function asbestKitAngaben(p){
+  if(!p)return null;if(p.asbestKit)return p.asbestKit;
+  if(!istAsbestMischprobe(p)||typeof asbestProben==='undefined')return null;
+  const ids=new Set(p.mischAus),g=asbestProben.filter(q=>ids.has(q.id)&&!istStorniert(q)),ak=g.filter(q=>q.asbestKit);
+  if(!ak.length)return null;
+  const alle=(l,f)=>[...new Set(l.map(f).map(v=>String(v||'').trim()).filter(Boolean))].join(', ');
+  const eh=[...new Map(ak.map(q=>[q.asbestKit.datei+'|'+q.asbestKit.einheit,q])).values()],st=[...new Set(ak.map(q=>q.asbestKit.stufe||null))];
+  const mitBem=eh.filter(q=>String(q.asbestKit.bem||'').trim()),
+    bem=new Set(mitBem.map(q=>String(q.asbestKit.bem).trim())).size<=1?(mitBem[0]?String(mitBem[0].asbestKit.bem).trim():''):mitBem.map(q=>(q.z2||q.z3)+': '+String(q.asbestKit.bem).trim()).join('; ');
+  return {datei:ak[0].asbestKit.datei,einheit:'lk',mp:1,von:1,rolle:'mp',vonHand:true,inLabelKit:true,stufe:st.length===1?st[0]:null,ep:g.length,epVon:g.length,
+    bauteil:alle(g,q=>q.z3),foto:alle(eh,q=>q.asbestKit.foto),analog:alle(eh,q=>q.asbestKit.analog),bem};
+}
+/** Gehört die Probe zur AsbestKit-Datei? Auch eine in LabelKit zusammengestellte Mischprobe, die eine Probe der Datei enthält. */
+function asbestKitGehoertZu(p,datei){
+  if(!p)return false;if(p.asbestKit)return p.asbestKit.datei===datei;
+  if(!istAsbestMischprobe(p))return false;
+  const ids=new Set(p.mischAus);return asbestProben.some(q=>ids.has(q.id)&&!istStorniert(q)&&q.asbestKit&&q.asbestKit.datei===datei);
+}
 /** 5.17.0: die einzige Probe ihrer Einheit – eine gewöhnliche Probe (Proben vor 5.17.0 ohne epGes: nach der Summe der Einheit) */
 const asbestKitEinzige=p=>{if(!asbestKitIstEp(p))return false;const a=p.asbestKit;return (a.epGes!=null?a.epGes:a.ep!=null?a.ep:a.epVon)===1;};
 /** 5.17.0: „n/m“ einer Probe ohne Mischprobe in ihrer Einheit */
@@ -8462,10 +8672,13 @@ function asbestKitVorschau(daten,alt){
   const inBleibt=new Map(),inNeu=new Set();let doppelt=null;
   asbestProben.forEach(m=>{if(istStorniert(m)||!istAsbestMischprobe(m)||!(nrIstFest(m)||!altSet.has(m)))return;m.mischAus.forEach(id=>{if(!inBleibt.has(id))inBleibt.set(id,m);});});
   daten.forEach(x=>{if(!x._aus||festMp(alt.get(asbestKitSchluessel(x))))return;   // feste Mischprobe: bleibt, wie sie ist
-    x._aus.forEach(k=>{inNeu.add(k);const p=alt.get(k),m=p&&inBleibt.get(p.id);if(m&&altSet.has(m)&&nrIstFest(m)&&!doppelt)doppelt={x,m};});});
+    // 5.18.0: auch eine in LabelKit zusammengestellte Mischprobe (nicht aus der Datei) behält ihre Proben
+    x._aus.forEach(k=>{inNeu.add(k);const p=alt.get(k),m=p&&inBleibt.get(p.id);if(m&&(!altSet.has(m)||nrIstFest(m))&&!doppelt)doppelt={x,m};});});
   let zeilen=0;
   daten.forEach(x=>{const k=asbestKitSchluessel(x),p=alt.get(k);if(!asbestKitIstEp(x)||!(inNeu.has(k)||(p&&inBleibt.has(p.id))))zeilen++;});
   for(const [k,p] of alt)if(!neueK.has(k)&&nrIstFest(p)&&(!asbestKitIstEp(p)||!inBleibt.has(p.id)))zeilen++;
+  const datei=daten[0]&&daten[0].asbestKit?daten[0].asbestKit.datei:null;   // 5.18.0: Mischproben aus LabelKit haben auch eine Zeile
+  if(datei!=null)asbestProben.forEach(m=>{if(!istStorniert(m)&&istAsbestMischprobe(m)&&!m.asbestKit&&asbestKitGehoertZu(m,datei))zeilen++;});
   return {zeilen,doppelt};
 }
 /** Übernimmt Proben und Feldprotokoll. Rückgabe {neu, ersetzt, entfernt, festGeblieben, festUeber, formularId} */
@@ -8481,7 +8694,9 @@ function asbestKitUebernehmen(d,matrix){
   // Vorab prüfen, bevor etwas geändert wird: Das Feldprotokoll fasst höchstens ASBESTKIT_MAX_PROBEN Zeilen
   const vor=asbestKitVorschau(daten,alt);
   if(vor.doppelt){const a=vor.doppelt.x.asbestKit,m=vor.doppelt.m;
-    return {fehler:(a.vonHand?'Laborprobe '+a.lp:'Die Mischprobe zu „'+(a.bauteil||'Einheit '+a.einheit)+'“')+' enthält Proben, die schon zur Mischprobe '+asbestPfx()+(m._nr||'')+' mit fester Nummer gehören – eine Mischprobe mit fester Nummer lässt sich nicht mehr anders zusammenstellen. Bitte in AsbestKit wieder wie bei der ersten Übergabe zuordnen.'};}
+    const wer=(a.vonHand?'Laborprobe '+a.lp:'Die Mischprobe zu „'+(a.bauteil||'Einheit '+a.einheit)+'“')+' enthält Proben, die ',nrM=asbestPfx()+(m._nr||'');
+    if(!nrIstFest(m))return {fehler:wer+'in LabelKit schon zur Mischprobe '+nrM+' zusammengestellt sind. Bitte die Mischprobe '+nrM+' hier erst auflösen („Laborproben zusammenstellen“) oder die Laborprobe in AsbestKit weglassen.'};
+    return {fehler:wer+'schon zur Mischprobe '+nrM+' mit fester Nummer gehören – eine Mischprobe mit fester Nummer lässt sich nicht mehr anders zusammenstellen. Bitte in AsbestKit wieder wie bei der ersten Übergabe zuordnen.'};}
   const imProtokoll=vor.zeilen;
   if(imProtokoll>ASBESTKIT_MAX_PROBEN)return {fehler:'Die Datei ergibt '+imProtokoll+' untersuchte Proben (Proben für sich und Laborproben) – ein Feldprotokoll fasst höchstens '+ASBESTKIT_MAX_PROBEN+'. Bitte in AsbestKit Laborproben zusammenstellen oder auf mehrere Listen (z. B. je Geschoss) aufteilen.'};
   // 5.16.0 (Codex #93): Einzelproben mit Etikett behalten ihre Matrix – passen die festen Glieder einer Laborprobe nicht zusammen, nichts ändern
@@ -8518,15 +8733,31 @@ function asbestKitUebernehmen(d,matrix){
   // 5.17.0: erst jetzt, wenn die Mischproben, die die Datei nicht mehr bildet, weg sind (sonst zählte eine Probe noch zu ihrer alten Mischprobe).
   // 5.16.0 (Codex #93): Einzelproben nach der Zugehörigkeit nach der Übernahme – einzeln untersucht oder zurückgestellt, je nachdem, ob eine
   // Mischprobe sie jetzt enthält. Der Hinweis wechselt nur, solange er noch der erzeugte Text ist.
-  asbestProben.forEach(p=>{if(!asbestKitIstEp(p)||p.asbestKit.datei!==String(d.id)||istStorniert(p))return;
-    const m=asbestMischprobeVon(p),a=p.asbestKit;
-    if(m){delete a.einzeln;if(m.asbestKit&&m.asbestKit.lp)a.lp=m.asbestKit.lp;else delete a.lp;}else{a.einzeln=true;delete a.lp;}
-    const par=asbestParameter(p.matrix);   // auch neue Einzelproben, die die Datei einer festen Mischprobe zuordnet (sie nimmt sie nicht mehr auf)
-    if(!m&&p.notiz===ASBEST_RUECKSTELLUNG)p.notiz=par;else if(m&&p.notiz===par)p.notiz=ASBEST_RUECKSTELLUNG;});
+  asbestKitZugehoerigkeit(String(d.id));
   renummerieren();
   s.formularId=asbestKitFeldprotokoll(d);
   renderAsbestTable();markUnsaved();
   return s;
+}
+/** Einzelproben einer Datei nach ihrer jetzigen Zugehörigkeit: einzeln untersucht oder zurückgestellt, je nachdem, ob eine Mischprobe sie
+   enthält. Der Hinweis wechselt nur, solange er noch der erzeugte Text ist. */
+function asbestKitZugehoerigkeit(datei){
+  asbestProben.forEach(p=>{if(!asbestKitIstEp(p)||p.asbestKit.datei!==datei||istStorniert(p))return;
+    const m=asbestMischprobeVon(p),a=p.asbestKit;
+    if(m){delete a.einzeln;if(m.asbestKit&&m.asbestKit.lp)a.lp=m.asbestKit.lp;else delete a.lp;}else{a.einzeln=true;delete a.lp;}
+    const par=asbestParameter(p.matrix);   // auch neue Einzelproben, die die Datei einer festen Mischprobe zuordnet (sie nimmt sie nicht mehr auf)
+    if(!m&&p.notiz===ASBEST_RUECKSTELLUNG)p.notiz=par;else if(m&&p.notiz===par)p.notiz=ASBEST_RUECKSTELLUNG;});
+}
+/** 5.18.0: Nach „Laborproben zusammenstellen“ in LabelKit – Zugehörigkeit und die Zeilen der Feldprotokolle der betroffenen Dateien
+   nachziehen (eine Zeile je untersuchter Probe). Der Kopf des Feldprotokolls bleibt, wie er ist. */
+function asbestKitNachLaborproben(dateien){
+  if(!dateien||!dateien.size||typeof feldprotokolle==='undefined')return;
+  dateien.forEach(datei=>{
+    asbestKitZugehoerigkeit(datei);
+    const rec=feldprotokolle.find(r=>r&&r.typ==='asbestmat'&&r.asbestKit&&r.asbestKit.datei===datei);if(!rec)return;
+    const n=asbestKitZeilenFuellen(rec);
+    if(n>ASBESTKIT_MAX_PROBEN&&typeof flash==='function')flash('Feldprotokoll '+rec.formularId+' fasst höchstens '+ASBESTKIT_MAX_PROBEN+' Zeilen – '+(n-ASBESTKIT_MAX_PROBEN)+' untersuchte Proben stehen nicht darin.');
+  });
 }
 /** 5.12.0: Nummern-Texte einer AsbestKit-Probe im Feldprotokoll – Proben-Nr. („A1–A3 → A4“ bzw. „4“) und der Teil der Anmerkung. */
 function asbestKitNrTexte(p){
@@ -8538,34 +8769,42 @@ function asbestKitNrTexte(p){
 function asbestKitFeldprotokolleNachziehen(vorher){
   for(const r of (typeof feldprotokolle!=='undefined'?feldprotokolle:[])){
     if(!r||!r.asbestKit||!Array.isArray(r.mp))continue;
-    const paare=[...vorher].filter(([p])=>p.asbestKit&&p.asbestKit.datei===r.asbestKit.datei).map(([p,alt])=>[alt,asbestKitNrTexte(p)]);
+    const paare=[...vorher].filter(([p])=>asbestKitGehoertZu(p,r.asbestKit.datei)).map(([p,alt])=>[alt,asbestKitNrTexte(p)]);
     for(const m of r.mp){const w=m&&m.w;if(!w)continue;
       const n=paare.find(([alt])=>alt.nr&&w.probenNr===alt.nr);if(n)w.probenNr=n[1].nr;
       const t=paare.find(([alt])=>alt.teil&&typeof w.anmerkung==='string'&&w.anmerkung.includes(alt.teil));if(t)w.anmerkung=w.anmerkung.replace(t[0].teil,t[1].teil);}
   }
 }
+/** Zeilen des Feldprotokolls aus den Proben im Projekt: eine Zeile je untersuchter Probe der Datei (Mischproben und Proben, die in keiner
+   Mischprobe stehen). 5.18.0 eigene Funktion – auch nach „Laborproben zusammenstellen“ in LabelKit. Rückgabe: Zahl der untersuchten Proben. */
+function asbestKitZeilenFuellen(rec){
+  const datei=rec.asbestKit.datei,alle=asbestProben.filter(p=>!istStorniert(p)&&asbestKitGehoertZu(p,datei)&&asbestKitZeile(p)),proben=alle.slice(0,ASBESTKIT_MAX_PROBEN);
+  rec.mp=Array.from({length:Math.max(1,proben.length)},(_,i)=>({nr:i+1,w:fbeLeereWerte(FBE_SCHEMA.asbestmat.mp)}));
+  proben.forEach((p,i)=>{const w=rec.mp[i].w,a=asbestKitAngaben(p),t=asbestKitNrTexte(p),ep=t.ep;   // 5.12.0: „A1–A3 → A4“ bei eigenen Asbest-Nummern
+    w.probenNr=t.nr;w.foto=a.foto||'';w.raum=p.z2||'';w.bauteil=(ep.length&&a.bauteil)||p.z3||'';w.bindung=ASBEST_BINDUNG_VORSCHLAEGE.includes(p.z4)?p.z4:'';
+    w.zustand=String(p.zustand||'').split(',').map(t=>t.trim()).filter(Boolean);w.analog=a.analog||'';
+    w.anmerkung=[a.stufe?'Trefferwahrscheinlichkeit '+a.stufe+' %':'',ep.length?t.teil+(a.von>1?' ('+a.mp+'/'+a.von+')':'')+(a.inLabelKit?', in LabelKit zusammengestellt':a.vonHand?', in AsbestKit von Hand zusammengestellt':'')
+      :asbestKitEinzige(p)?''   // 5.17.0: die eine Probe der Einheit – kein Hinweis auf Misch- oder Einzelproben
+      :asbestKitIstEp(p)&&a.epOrd&&!a.vonHand?'Probe '+asbestKitNvonM(a)+' der Einheit – wird einzeln untersucht'   // 5.17.0: mehrere Proben einer Einheit, keine Laborprobe
+      :asbestKitIstEp(p)?'Einzelprobe '+asbestKitNvonM(a)+' der Einheit, ohne '+(a.vonHand?'Laborprobe':'Mischprobe')+' – wird einzeln untersucht'
+      :a.ep?a.ep+' Einzelproben je Einheit, Mischprobe '+a.mp+'/'+a.von:'',a.bem].filter(Boolean).join(' · ');});
+  return alle.length;
+}
 /** Feldprotokoll „Materialprobe Asbest“ aus der Datei anlegen bzw. (gleiche Datei) ersetzen. Gibt die Formular-ID zurück. */
 function asbestKitFeldprotokoll(d){
-  const nr=String(d.kopf.projektNr||'').trim(),proben=asbestProben.filter(p=>!istStorniert(p)&&p.asbestKit&&p.asbestKit.datei===String(d.id)&&asbestKitZeile(p));   // 5.11.0: eine Zeile je Mischprobe (5.16.0: und je einzeln untersuchte Einzelprobe)
+  const nr=String(d.kopf.projektNr||'').trim();
   const vorh=feldprotokolle.findIndex(r=>r&&r.asbestKit&&r.asbestKit.datei===String(d.id));
   let formularId;
   if(vorh>=0)formularId=feldprotokolle[vorh].formularId;
   else{let l=1;const ids=new Set(feldprotokolle.map(r=>r&&r.formularId));while(ids.has(fbFormularId('asbestmat',nr,String(l))))l++;formularId=fbFormularId('asbestmat',nr,String(l));}
-  const rec=fbeNeu({typ:'asbestmat',formularId,n:Math.max(1,proben.length),vor:{},von:aktuellesKuerzel()||'AsbestKit',jetzt:new Date().toISOString()});
+  const rec=fbeNeu({typ:'asbestmat',formularId,n:1,vor:{},von:aktuellesKuerzel()||'AsbestKit',jetzt:new Date().toISOString()});
   const K=d.kopf;
   for(const k of Object.keys(rec.kopf)){
     if(!(k in K))continue;const v=K[k];
     rec.kopf[k]=Array.isArray(rec.kopf[k])?(Array.isArray(v)?v.map(String):[]):typeof rec.kopf[k]==='boolean'?!!v:String(v==null?'':v);
   }
-  proben.forEach((p,i)=>{const w=rec.mp[i].w,a=p.asbestKit,t=asbestKitNrTexte(p),ep=t.ep;   // 5.12.0: „A1–A3 → A4“ bei eigenen Asbest-Nummern
-    w.probenNr=t.nr;w.foto=a.foto||'';w.raum=p.z2||'';w.bauteil=(ep.length&&a.bauteil)||p.z3||'';w.bindung=ASBEST_BINDUNG_VORSCHLAEGE.includes(p.z4)?p.z4:'';
-    w.zustand=String(p.zustand||'').split(',').map(t=>t.trim()).filter(Boolean);w.analog=a.analog||'';
-    w.anmerkung=[a.stufe?'Trefferwahrscheinlichkeit '+a.stufe+' %':'',ep.length?t.teil+(a.von>1?' ('+a.mp+'/'+a.von+')':'')+(a.vonHand?', in AsbestKit von Hand zusammengestellt':'')
-      :asbestKitEinzige(p)?''   // 5.17.0: die eine Probe der Einheit – kein Hinweis auf Misch- oder Einzelproben
-      :asbestKitIstEp(p)&&a.epOrd&&!a.vonHand?'Probe '+asbestKitNvonM(a)+' der Einheit – wird einzeln untersucht'   // 5.17.0: mehrere Proben einer Einheit, keine Laborprobe
-      :asbestKitIstEp(p)?'Einzelprobe '+asbestKitNvonM(a)+' der Einheit, ohne '+(a.vonHand?'Laborprobe':'Mischprobe')+' – wird einzeln untersucht'
-      :a.ep?a.ep+' Einzelproben je Einheit, Mischprobe '+a.mp+'/'+a.von:'',a.bem].filter(Boolean).join(' · ');});
   rec.asbestKit={datei:String(d.id),erstellt:String(d.erstellt||''),app:String(d.app||''),objekt:String(K.objekt||'')};
+  asbestKitZeilenFuellen(rec);   // eine Zeile je Mischprobe (5.11.0) und je einzeln untersuchte Probe (5.16.0)
   if(vorh>=0){rec.id=feldprotokolle[vorh].id;rec.aenderungen=(feldprotokolle[vorh].aenderungen||[]);feldprotokolle[vorh]=rec;}else feldprotokolle.push(rec);
   return formularId;
 }
@@ -8595,7 +8834,7 @@ function asbestKitOeffnen(text,dateiname){
   const nichtGezaehlt=d.einheiten.filter((e,ei)=>jm[ei].ungezaehlt).map(e=>(String(e.bauteil||'').trim()||'Einheit '+e.id)+(e.raum?' ('+String(e.raum).trim()+')':''));
   $('lk-ak-info').innerHTML='<b>'+esc(K.projektNr)+(K.objekt?' '+esc(K.objekt):'')+'</b> · Probenahme '+esc(K.datum||'–')+(K.probenehmer?' · '+esc(K.probenehmer):'')+'<br>'
     +d.einheiten.length+' Einheit'+(d.einheiten.length===1?'':'en')+' → <b>'+teile.join(', ')+'</b> und ein Feldprotokoll „Materialprobe Asbest“.'
-    +'<br><span class="m" id="lk-ak-wie">'+(!nLp?(mehrere?'Jede Probe bekommt ein Etikett und wird einzeln untersucht.':'Je Einheit eine Probe (Etikett, wird untersucht).')+' Mischproben gibt es nur für Laborproben, die in AsbestKit zusammengestellt sind.'
+    +'<br><span class="m" id="lk-ak-wie">'+(!nLp?(mehrere?'Jede Probe bekommt ein Etikett und wird einzeln untersucht.':'Je Einheit eine Probe (Etikett, wird untersucht).')+' Mischproben gibt es nur für Laborproben: in AsbestKit zusammengestellt oder hier über „Laborproben zusammenstellen“.'
       :'Je Laborprobe steht am Ende der Tabelle die Probe „Mischprobe aus Proben …“ (ohne Etikett, wird untersucht); ihre Einzelproben (Etikett) werden zurückgestellt.'
        +(nSolo?' Proben ohne Laborprobe werden einzeln untersucht.':''))+'</span>'
     +(hand&&hand.some(l=>l.aus.length>ASBEST_MP_MAX_EP)?'<br><span id="lk-ak-lp-viel">Mehr als '+ASBEST_MP_MAX_EP+' Einzelproben in einer Mischprobe: '+hand.filter(l=>l.aus.length>ASBEST_MP_MAX_EP).map(l=>'Laborprobe '+l.nr+' ('+l.aus.length+')').join(', ')+'. Üblich sind höchstens '+ASBEST_MP_MAX_EP+' – so in AsbestKit zusammengestellt.</span>':'')
@@ -8624,7 +8863,7 @@ function asbestKitBestaetigen(){
   const matrix={};let fehlt=0;
   document.querySelectorAll('#lk-ak-liste select[data-ak-einheit]').forEach(s=>{matrix[s.dataset.akEinheit]=s.value;if(!s.value)fehlt++;});
   if(fehlt){F.textContent='Bitte für jede Einheit die Matrix wählen – sie setzt den Untersuchungsparameter.';F.hidden=false;return;}
-  // 5.16.0: Eine Laborprobe (von Hand) ist ein Material – ihre Einheiten brauchen dieselbe Matrix (wie „+ Mischprobe“, Codex #88)
+  // 5.16.0: Eine Laborprobe (von Hand) ist ein Material – ihre Einheiten brauchen dieselbe Matrix (wie „Laborproben zusammenstellen“ in LabelKit, Codex #88)
   for(const l of (d.lp||[])){const mx=[...new Set(l.aus.map(a=>matrix[a.einheit]).filter(Boolean))];
     if(mx.length>1){F.textContent='Laborprobe '+l.nr+' enthält Proben mit verschiedener Matrix ('+mx.map(m=>ASBEST_MATRIX_KURZ[m]||m).join(', ')+') – bitte für diese Einheiten dieselbe Matrix wählen oder in AsbestKit anders zuordnen.';F.hidden=false;return;}}
   // Schlüssel der Einheiten sind Zahlen in der Datei, Strings im Dialog
@@ -8644,7 +8883,7 @@ function asbestKitBestaetigen(){
 function asbestKitProtokollDateien(nur){
   const raus=new Set(nur||aktiv(asbestProben)),dateien=[];
   feldprotokolle.filter(r=>r&&r.typ==='asbestmat'&&r.asbestKit).forEach(rec=>{
-    const proben=asbestProben.filter(p=>!istStorniert(p)&&p.asbestKit&&p.asbestKit.datei===rec.asbestKit.datei);
+    const proben=asbestProben.filter(p=>!istStorniert(p)&&asbestKitGehoertZu(p,rec.asbestKit.datei));   // 5.18.0: auch Mischproben aus LabelKit
     if(!proben.some(p=>raus.has(p)))return;
     dateien.push(asbestKitProtokollRtf(rec,proben));
   });
@@ -8676,7 +8915,7 @@ function asbestKitProtokollRtf(rec,proben){
   b+='\\pard\\plain\\sb200\\sa80\\f0\\b\\fs20\\cf3 '+re('Proben')+'\\par\n';
   const br=[650,1500,2300,1150,1900,2139];
   b+=zeile(['Probe','Raum / Ort','Bauteil / Material','Bindung','Zustand','Matrix / Probenzahl'],br,[1,1,1,1,1,1]);
-  proben.forEach(p=>{const a=p.asbestKit||{};
+  proben.forEach(p=>{const a=asbestKitAngaben(p)||{};
     // nach der aktuellen Zugehörigkeit, nicht nach der Rolle beim Import (Codex #88: Mischprobe storniert → Einzelprobe wird untersucht)
     const epT=a.vonHand?'Einzelprobe '+a.epOrd+'/'+a.epGes:'Einzelprobe '+a.epNr+'/'+a.epVon;   // 5.16.0 von Hand: n-te der Einheit
     const info=asbestMischprobeVon(p)?epT+(a.von>1&&!a.vonHand?' zu MP '+a.mp+'/'+a.von:'')+' · zurückgestellt'
@@ -8690,7 +8929,8 @@ function asbestKitProtokollRtf(rec,proben){
     if(zus)b+=zeile(['',zus],[650,8989]);
   });
   b+='\\pard\\plain\\sb120\\f0\\fs16 '+re(proben.some(istAsbestMischprobe)
-    ?(proben.some(p=>p.asbestKit&&p.asbestKit.vonHand)?'EP = Einzelprobe, MP = Mischprobe (in AsbestKit von Hand zusammengestellt). Einzelproben ohne Mischprobe werden einzeln untersucht.'   // 5.16.0
+    ?(proben.some(p=>(asbestKitAngaben(p)||{}).vonHand)?'EP = Einzelprobe, MP = Mischprobe ('+(()=>{const mp=proben.filter(istAsbestMischprobe).map(p=>asbestKitAngaben(p)||{}),lk=mp.some(a=>a.inLabelKit),ak=mp.some(a=>a.vonHand&&!a.inLabelKit);
+        return lk&&ak?'in AsbestKit oder LabelKit von Hand zusammengestellt':lk?'in LabelKit zusammengestellt':'in AsbestKit von Hand zusammengestellt';})()+'). Einzelproben ohne Mischprobe werden einzeln untersucht.'   // 5.16.0, 5.18.0
       :'EP = Einzelprobe, MP = Mischprobe (aus höchstens 5 Einzelproben derselben Einheit).')+' Einzelproben einer Mischprobe sind einzeln verpackt und werden zurückgestellt; die Mischprobe bildet das Labor und untersucht sie. Bei positivem Befund können die Einzelproben einzeln nachuntersucht werden.'
     :proben.length&&proben.every(asbestKitIstEp)?(proben.every(asbestKitEinzige)?'Je Einheit eine Probe; sie wird untersucht.':'Jede Probe wird einzeln untersucht (keine Mischproben).')   // 5.17.0
     :'EP = Einzelproben je Einheit, MP = Mischprobe (aus höchstens 5 Einzelproben derselben Einheit).')+'\\par\n';
@@ -8722,9 +8962,12 @@ function renderAsbestTable(){
     const luft=ASBEST_IST_LUFT(p);
     const tr=document.createElement('tr');
     tr.dataset.idx=i;
+    // 5.18.0: „Laborproben zusammenstellen“ – statt des Griffs ein Häkchen; Proben einer Mischprobe tragen „→ <Nr>“
+    const mpVon=istStorniert(p)?null:asbestMischprobeVon(p),lpGrund=asbestLp.an?asbestLpGrund(p):'',lpGew=asbestLp.an&&!lpGrund&&asbestLp.sel.has(p.id);
+    if(lpGew)tr.classList.add('lk-lp-gew');
     tr.innerHTML=`
-      <td style="cursor:grab;color:#ccc;font-size:16px;user-select:none">⠿</td>
-      <td style="white-space:nowrap"><span class="ampel ${ampelKlasse(p)}" title="Vollständigkeit"></span><span class="probe-num">Probe ${probeNr(p)}</span>${asDupIds.has(p.id)?'<span class="dup-badge" title="Mögliches Duplikat">DUP</span>':''}${istAsbestMischprobe(p)&&!istStorniert(p)?'<span class="dup-badge" style="background:#eef0f9;color:#5469b8;border-color:#c4cbe8" title="'+escAll(asbestMischText(p))+' – ohne Etikett, wird untersucht">MP</span>':''}</td>
+      ${asbestLp.an?`<td class="lk-lp-zelle">${istStorniert(p)||istAsbestMischprobe(p)?'':`<input type="checkbox" class="lk-lp-cb" data-lp-id="${p.id}" ${lpGew?'checked':''} ${lpGrund?'disabled title="'+escAll(lpGrund)+'"':''} onchange="asbestLpTipp(${p.id},this.checked)" aria-label="Probe ${escAll(probeNr(p))} für eine Laborprobe ankreuzen">`}</td>`:`<td style="cursor:grab;color:#ccc;font-size:16px;user-select:none">⠿</td>`}
+      <td style="white-space:nowrap"><span class="ampel ${ampelKlasse(p)}" title="Vollständigkeit"></span><span class="probe-num">Probe ${probeNr(p)}</span>${asDupIds.has(p.id)?'<span class="dup-badge" title="Mögliches Duplikat">DUP</span>':''}${istAsbestMischprobe(p)&&!istStorniert(p)?'<span class="dup-badge" style="background:#eef0f9;color:#5469b8;border-color:#c4cbe8" title="'+escAll(asbestMischText(p))+' – ohne Etikett, wird untersucht">MP</span>':''}${mpVon?'<span class="dup-badge lk-lp-in" title="gehört zur Mischprobe '+escAll(probeNr(mpVon))+' – wird zurückgestellt">→ '+escAll(probeNr(mpVon))+'</span>':''}</td>
       <td><input type="text" value="${p.datum?escAll(fmtDatum(p.datum)):''}" placeholder="TT.MM.JJJJ"
         oninput="setAsbestDatum(${i},this.value);this.classList.toggle('invalid',!normDatum(this.value));aktualisiereAmpelAsbest(this,${i})" style="font-family:var(--mono);font-size:12px">
         ${i>0?`<button class="btn-datum-oben" onclick="uebernehmeFeldVonObenAsbest(${i},'datum')" tabindex="-1" title="Datum von oben">↑</button>`:''}
@@ -8762,6 +9005,7 @@ function renderAsbestTable(){
   });
   updateAsbestStats();
   const t=document.querySelector('#asbest-tbody')?.closest('table');if(t)makeResizableTable(t);
+  asbestLpLeiste();
   updateMainTabBadges();
 }
 

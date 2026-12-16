@@ -2,7 +2,14 @@
 
 Deutschsprachige Browser-App für Probenerfassung, Etiketten und Laborübergaben – Schritt ① der Büro-App-Suite **Spektron** (Projektzentrale, LabelKit, FotoKit, PlanKit, BelegKit, SpesenKit; Übersicht im [README der Projektzentrale](https://github.com/kaspersebastian83-dot/Projektzentrale#readme)).
 
-**App öffnen:** https://kaspersebastian83-dot.github.io/labelkit/ · aktuelle Version **5.17.0** (Änderungen in `CHANGELOG.md`)
+**App öffnen:** https://kaspersebastian83-dot.github.io/labelkit/ · aktuelle Version **5.18.0** (Änderungen in `CHANGELOG.md`)
+
+## Neu in 5.18.0 · 16.12.2026 – Asbest: Laborproben per Häkchen zusammenstellen
+
+- Bei den Asbestproben gibt es **„Laborproben zusammenstellen“**: Jede Zeile der Tabelle bekommt ein Häkchen. Proben ankreuzen, **„→ Laborprobe“** antippen. Am Ende der Tabelle steht dann die Probe „Mischprobe aus Proben …“ (ohne Etikett, wird untersucht). Die angekreuzten Proben behalten ihr Etikett und werden zurückgestellt; in ihrer Zeile steht „→ 13“.
+- Ändern geht genauso: Proben ankreuzen und **„zu Mischprobe …“** oder **„wieder einzeln“** wählen. Unter der Leiste stehen die vorhandenen Laborproben mit **„auflösen“**. Nur gleiche Matrix; bei mehr als 5 Einzelproben kommt ein Hinweis.
+- LabelKit bildet keine Mischprobe von selbst. **„+ Mischprobe“** entfällt, die Häkchen ersetzen es.
+- Bei Proben aus AsbestKit ziehen Feldprotokoll und Word-Protokoll nach. Die Laborprobe bleibt auch bei einer erneuten Übernahme der Datei, wie sie ist.
 
 ## Neu in 5.17.0 · 16.12.2026 – Aus AsbestKit: keine Mischproben mehr von selbst
 

@@ -48,7 +48,7 @@ const datei = (einheiten, o = {}) => JSON.stringify(Object.assign({
     const alle = [E(1, 'Sockel', 'EG Zimmer', 1, { foto: '3', analog: 'Flur', bemerkung: 'unten rechts' }), E(2, 'Wandputz', 'EG Zimmer', 1), E(3, 'Rohrbeschichtung', 'EG Flur', 1, { stufe: 98, einzelproben: 2 })];
     await oeffnen(datei(alle));
     assert.match(await page.textContent('#lk-ak-info'), /3 Einheiten → 3 Proben und ein Feldprotokoll/);
-    assert.match(await page.textContent('#lk-ak-wie'), /^Je Einheit eine Probe \(Etikett, wird untersucht\)\. Mischproben gibt es nur für Laborproben, die in AsbestKit zusammengestellt sind\.$/);
+    assert.match(await page.textContent('#lk-ak-wie'), /^Je Einheit eine Probe \(Etikett, wird untersucht\)\. Mischproben gibt es nur für Laborproben: in AsbestKit zusammengestellt oder hier über „Laborproben zusammenstellen“\.$/);
     assert.equal(await page.locator('#lk-ak-plan').count(), 0);
     assert.deepEqual(await spalte(), ['1 Probe80 %', '1 Probe80 %', '1 Probe98 %']);
     await page.click('#lk-ak-ok');
@@ -74,7 +74,7 @@ const datei = (einheiten, o = {}) => JSON.stringify(Object.assign({
     const gemischt = alle.concat([E(4, 'Deckenputz', 'EG Küche', 4), E(5, 'Fliesenkleber', 'EG Bad', 0)]);
     await oeffnen(datei(gemischt));
     assert.match(await page.textContent('#lk-ak-info'), /5 Einheiten → 8 Proben und ein Feldprotokoll/);
-    assert.match(await page.textContent('#lk-ak-wie'), /^Jede Probe bekommt ein Etikett und wird einzeln untersucht\. Mischproben gibt es nur für Laborproben, die in AsbestKit zusammengestellt sind\.$/);
+    assert.match(await page.textContent('#lk-ak-wie'), /^Jede Probe bekommt ein Etikett und wird einzeln untersucht\. Mischproben gibt es nur für Laborproben: in AsbestKit zusammengestellt oder hier über „Laborproben zusammenstellen“\.$/);
     assert.match(await page.textContent('#lk-ak-plan'), /^In AsbestKit nicht gezählt: Fliesenkleber \(EG Bad\) – dafür ist je eine Probe angesetzt\. Bitte prüfen\.$/);
     assert.deepEqual(await spalte(), ['1 Probe80 %', '1 Probe80 %', '1 Probe98 %', '4 Proben einzeln80 %', '1 Probe (nicht gezählt)80 %']);
     await page.click('#lk-ak-ok');
