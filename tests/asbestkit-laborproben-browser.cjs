@@ -1,4 +1,4 @@
-// LabelKit 5.16.0 – Laborproben von Hand aus AsbestKit (ab 1.22.0): Zusatzfeld laborproben:[{nr, aus:[{einheit, ep}]}] in Fassung 1.
+// LabelKit 5.16.0 – Laborproben von Hand aus AsbestKit (ab 1.23.0): Zusatzfeld laborproben:[{nr, aus:[{einheit, ep}]}] in Fassung 1.
 // AsbestKit fasst ganze Einheiten zusammen: deren Einzelproben an ihrer Stelle, je Laborprobe eine Mischprobe am Ende der Tabelle.
 // Einheiten ohne Laborprobe wie bisher; Einzelproben einer nur teilweise zugeordneten Einheit werden einzeln untersucht.
 // node tests/asbestkit-laborproben-browser.cjs [chromium]   (nur erfundene Werte – das Repo ist öffentlich)
@@ -11,7 +11,7 @@ const E = (id, bauteil, raum, matrix, o = {}) => Object.assign({ id, bauteil, ra
   stufe: 98, einzelproben: 2, mischproben: 1, entnommen: 2, jeMischprobe: [2], matrix }, o);
 const PUTZ = 'Putze / Spachtelmassen', KLEBER = 'Bituminöse Proben / Kleber';
 const datei = (o = {}) => JSON.stringify(Object.assign({
-  format: 'asbestkit-probenahme', fassung: 1, id: 'ak-lp-1', erstellt: '2026-12-16T09:00:00.000Z', app: 'AsbestKit 1.22.0',
+  format: 'asbestkit-probenahme', fassung: 1, id: 'ak-lp-1', erstellt: '2026-12-16T09:00:00.000Z', app: 'AsbestKit 1.23.0',
   kopf: { projektNr: '99.9005', objekt: 'Musterweg 5', datum: '16.12.2026', auftraggeber: '', probenehmer: 'Abc', labor: 'Testlabor', anlass: [], anlassSonstiges: '',
     baujahr: '', baujahrUnbekannt: false, schutz: [], entnahme: [], entnahmeSonstiges: '', verpackung: ['Einzelproben einzeln verpackt'], versiegelt: false, lage: [] },
   einheiten: [E(1, 'Wandputz', 'EG Flur', PUTZ), E(2, 'Wandputz', 'EG Küche', PUTZ), E(3, 'Fliesenkleber', '1. OG Bad', KLEBER, { stufe: 50, einzelproben: 8, mischproben: 2, entnommen: 8, jeMischprobe: [4, 4] }),

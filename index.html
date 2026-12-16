@@ -8332,7 +8332,7 @@ function asbestKitLesen(text){
   if(!ein.length)throw new Error('Die AsbestKit-Datei enthält keine Asbest-Einheit mit Probenzahl.');
   return {...d,einheiten:ein,lp:asbestKitLaborproben(d.laborproben,ein)};
 }
-/* 5.16.0 Laborproben von Hand (AsbestKit ab 1.22.0, Zusatzfeld laborproben:[{nr, aus:[{einheit, ep}]}], Fassung 1 bleibt):
+/* 5.16.0 Laborproben von Hand (AsbestKit ab 1.23.0, Zusatzfeld laborproben:[{nr, aus:[{einheit, ep}]}], Fassung 1 bleibt):
    ep = n-te Einzelprobe der Einheit (1 … Summe von jeMischprobe). AsbestKit fasst ganze Einheiten zusammen. Einheiten in einer Laborprobe:
    ihre Einzelproben an ihrer Stelle, die Mischprobe je Laborprobe am Ende der Tabelle. Einheiten ohne Laborprobe wie bisher (je Beutel
    eine Mischprobe direkt dahinter). Einzelproben einer Einheit, die nur teilweise zugeordnet ist, werden einzeln untersucht. Ohne das Feld wie bisher.
