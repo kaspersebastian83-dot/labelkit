@@ -8470,8 +8470,13 @@ function asbestKitVorschau(daten,alt){
 /** Übernimmt Proben und Feldprotokoll. Rückgabe {neu, ersetzt, entfernt, festGeblieben, festUeber, formularId} */
 const ASBESTKIT_MAX_PROBEN=40;   // wie fbeNeu: höchstens 40 Zeilen je Feldprotokoll – 5.11.0: eine Zeile je Mischprobe
 function asbestKitUebernehmen(d,matrix){
-  const daten=asbestKitProbenDaten(d,matrix),alt=new Map();
+  const alt=new Map();
   asbestProben.forEach(p=>{if(p.asbestKit&&p.asbestKit.datei===String(d.id)&&!istStorniert(p))alt.set(asbestKitSchluessel(p),p);});   // stornierte zählen nicht: ihre Einheit kommt als neue Probe
+  // 5.17.0 (Codex #94): Eine Probe mit fester Nummer aus einer Übernahme vor 5.11.0 (je Mischprobe eine Probe, ohne Einzelproben) IST bei
+  // einem Beutel mit einer Probe schon diese Probe – sie bleibt, wie sie ist, und es kommt keine zweite untersuchte Probe daneben
+  const daten=asbestKitProbenDaten(d,matrix).filter(x=>{const a=x.asbestKit;if(!asbestKitIstEp(x)||!a.einzeln||a.vonHand||a.epVon!==1)return true;
+    const k=asbestKitSchluessel(x);if(alt.has(k))return true;
+    const m=alt.get(a.datei+'|'+a.einheit+'|'+a.mp);return !(m&&nrIstFest(m)&&!asbestKitIstEp(m)&&!istAsbestMischprobe(m));});
   // Vorab prüfen, bevor etwas geändert wird: Das Feldprotokoll fasst höchstens ASBESTKIT_MAX_PROBEN Zeilen
   const vor=asbestKitVorschau(daten,alt);
   if(vor.doppelt){const a=vor.doppelt.x.asbestKit,m=vor.doppelt.m;

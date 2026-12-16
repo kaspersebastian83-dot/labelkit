@@ -132,6 +132,27 @@ const datei = (einheiten, o = {}) => JSON.stringify(Object.assign({
     assert.equal(await page.evaluate(() => JSON.stringify(aktiv(asbestProben).map(p => [p._nr, p.notiz, p.mischAus || []]))), davor);
     assert.deepEqual((await stand()).fp[0].map(w => w.probenNr), ['1 → 2', '3 → 4', '5 → 6']);
 
+    // 6) Codex #94: Übernahme vor 5.11.0 (je Mischprobe EINE Probe, ohne Einzelproben) mit fester Nummer – diese Probe ist bei einem Beutel
+    //    mit einer Probe schon die Probe. Erneute Übernahme legt keine zweite untersuchte Probe daneben; ohne feste Nummer wird sie ersetzt.
+    const alt510 = fest => page.evaluate(fest => { const am = new Date().toISOString();
+      aktiv(asbestProben).forEach(p => { const a = p.asbestKit; delete a.rolle; delete a.epNr; delete a.epVon; delete a.einzeln; if (fest) p.nrFest = { am, anlass: 'Etiketten' }; else delete p.nrFest; }); renummerieren(); }, fest);
+    await leer();
+    await oeffnen(datei(alle)); await page.click('#lk-ak-ok');
+    await alt510(true);
+    const ids510 = await page.evaluate(() => aktiv(asbestProben).map(p => p.id));
+    await oeffnen(datei(alle)); await page.click('#lk-ak-ok');
+    assert.ok(!(await page.evaluate(() => document.getElementById('lk-dlg-asbestkit').open)));
+    assert.deepEqual(await page.evaluate(() => aktiv(asbestProben).map(p => p.id)), ids510, 'keine zweite Probe neben der festen');
+    st = await stand();
+    assert.deepEqual(st.p.map(p => [p.nr, p.z3, p.aus.length]), [[1, 'Sockel', 0], [2, 'Wandputz', 0], [3, 'Rohrbeschichtung', 0]]);
+    assert.deepEqual(st.fp[0].map(w => w.probenNr), ['1', '2', '3']);
+    await alt510(false);   // ohne feste Nummer: die alte Probe wird durch die eine Probe ersetzt – weiter drei Proben
+    await oeffnen(datei(alle)); await page.click('#lk-ak-ok');
+    st = await stand();
+    assert.deepEqual(st.p.map(p => [p.nr, p.z3, p.aus.length]), [[1, 'Sockel', 0], [2, 'Wandputz', 0], [3, 'Rohrbeschichtung', 0]]);
+    assert.equal(await page.evaluate(() => asbestProben.filter(p => !istStorniert(p)).length), 3);
+    assert.ok(await page.evaluate(() => aktiv(asbestProben).every(p => asbestKitIstEp(p) && p.asbestKit.einzeln)));
+
     assert.deepEqual(errors, []);
     console.log('asbestkit-eine-probe-browser: ok (' + name + ')');
   } finally { await browser.close(); server.close(); }
