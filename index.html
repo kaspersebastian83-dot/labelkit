@@ -8418,10 +8418,14 @@ function asbestKitProbenDatenVonHand(d,matrix,datum,nr){
   const alle=(g,f)=>[...new Set(g.map(f).map(v=>String(v||'').trim()).filter(Boolean))].join(', ');
   glieder.forEach((g,li)=>{if(!g.length)return;
     const mx=[...new Set(g.map(o=>o.m).filter(Boolean))],m=mx.length===1?mx[0]:'',st=eins(g,o=>o.e.stufe);
+    // Fotos, „gleiches Material auch in“ und Bemerkungen der Einheiten stehen an der Laborprobe (nur sie hat eine Zeile im Protokoll, Codex #93);
+    // verschiedene Bemerkungen mit dem Raum bzw. Bauteil davor, damit klar bleibt, wozu sie gehören
+    const eh=[...new Map(g.map(o=>[o.e.id,o])).values()].filter(o=>String(o.e.bemerkung||'').trim()),
+      bem=new Set(eh.map(o=>String(o.e.bemerkung).trim())).size<=1?(eh[0]?String(eh[0].e.bemerkung).trim():''):eh.map(o=>(o.x.z2||o.bt)+': '+String(o.e.bemerkung).trim()).join('; ');
     r.push({datum,z1:nr,z2:alle(g,o=>o.x.z2),z3:'',z4:eins(g,o=>o.x.z4),zustand:eins(g,o=>o.x.zustand),matrix:m,cm2:'',notiz:asbestParameter(m),
       _aus:g.map(o=>asbestKitSchluessel(o.x)),
       asbestKit:{datei:String(d.id),einheit:'lp',mp:li+1,von:1,rolle:'mp',vonHand:true,lp:li+1,stufe:Number(st)||null,ep:g.length,epVon:g.length,
-        einheiten:[...new Set(g.map(o=>o.e.id))],bauteil:alle(g,o=>o.bt),foto:'',analog:'',bem:''}});
+        einheiten:[...new Set(g.map(o=>o.e.id))],bauteil:alle(g,o=>o.bt),foto:alle(g,o=>o.e.foto),analog:alle(g,o=>o.e.analog),bem:bem}});
   });
   return r;
 }

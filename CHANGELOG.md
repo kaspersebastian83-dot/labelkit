@@ -9,7 +9,7 @@ Anlass: Dr. S will in AsbestKit selbst festlegen, welche Einheiten zusammen eine
 - **Regeln:** nur gleiche Matrix je Laborprobe (sonst Hinweis im Dialog, nichts wird übernommen). Mehr als 5 Einzelproben in einer Laborprobe sind erlaubt, der Dialog weist darauf hin (Wahl Dr. S: nur Hinweis). „+ Mischprobe“ in LabelKit bleibt bei höchstens 5.
 - **Erneute Übernahme nach festen Nummern:** Eine Mischprobe mit fester Nummer behält ihre Einzelproben. Stellt die Datei so um, dass eine ihrer Proben in eine andere Mischprobe käme, wird nichts übernommen (Hinweis im Dialog). Einzelproben, die die Datei einer festen Mischprobe neu zuordnet, werden einzeln untersucht und zählen im Feldprotokoll mit.
 - **Dialog:** zeigt „… Laborproben (in AsbestKit von Hand zusammengestellt)“ und je Einheit „2 EP → LP 1“.
-- **Feldprotokoll und Word-Protokoll:** eine Zeile je untersuchter Probe, also je Laborprobe („1–3 → 13“) und je einzeln untersuchter Einzelprobe. Anmerkung „in AsbestKit von Hand zusammengestellt“.
+- **Feldprotokoll und Word-Protokoll:** eine Zeile je untersuchter Probe, also je Laborprobe („1–3 → 13“) und je einzeln untersuchter Einzelprobe. Anmerkung „in AsbestKit von Hand zusammengestellt“. Fotos, „gleiches Material auch in“ und Bemerkungen der Einheiten stehen an der Laborprobe (verschiedene Bemerkungen mit dem Raum davor).
 - **Tests:** `tests/asbestkit-laborproben-browser.cjs`.
 
 ## 5.15.0 – 15. Dezember 2026 · Matrix aus AsbestKit übernehmen

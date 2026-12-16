@@ -213,6 +213,20 @@ const datei = (o = {}) => JSON.stringify(Object.assign({
     assert.equal(await page.evaluate(() => feldprotokolle[0].mp.length), 39);
     assert.equal(await page.evaluate(() => aktiv(asbestProben).filter(p => p.asbestKit.rolle === 'ep' && !p.nrFest && (p.notiz === ASBEST_RUECKSTELLUNG || !p.asbestKit.einzeln)).length), 0, 'neue Einzelproben ohne Mischprobe werden einzeln untersucht');
 
+    // Codex #93: Fotos, „gleiches Material auch in“ und Bemerkungen der Einheiten stehen an der Laborprobe (nur sie hat eine Zeile im Feldprotokoll)
+    await page.evaluate(() => { asbestProben = []; feldprotokolle = []; renummerieren(); });
+    const mitFoto = JSON.parse(datei());
+    mitFoto.einheiten = [E(1, 'Wandputz', 'EG Flur', PUTZ, { foto: '12', analog: 'Keller', bemerkung: 'rissig' }), E(2, 'Wandputz', 'EG Küche', PUTZ, { foto: '14, 15', bemerkung: 'feucht' })];
+    mitFoto.laborproben = [{ nr: 1, aus: [1, 2].flatMap(e => [1, 2].map(ep => ({ einheit: e, ep }))) }];
+    await page.evaluate(t => asbestKitOeffnen(t, 'x.json'), JSON.stringify(mitFoto)); await page.click('#lk-ak-ok');
+    const w1 = await page.evaluate(() => feldprotokolle[0].mp.map(m => m.w));
+    assert.equal(w1.length, 1); assert.equal(w1[0].foto, '12, 14, 15'); assert.equal(w1[0].analog, 'Keller');
+    assert.match(w1[0].anmerkung, /EG Flur: rissig; EG Küche: feucht/);
+    mitFoto.einheiten[1].bemerkung = 'rissig';   // dieselbe Bemerkung steht einmal, ohne Raum davor
+    await page.evaluate(t => asbestKitOeffnen(t, 'x.json'), JSON.stringify(mitFoto)); await page.click('#lk-ak-ok');
+    const w2 = await page.evaluate(() => feldprotokolle[0].mp.map(m => m.w));
+    assert.ok(/ · rissig$/.test(w2[0].anmerkung) && !/EG Flur:/.test(w2[0].anmerkung), w2[0].anmerkung);
+
     // Matrix-Prüfung: Laborprobe aus Einheiten mit verschiedener Matrix wird nicht übernommen
     await page.evaluate(() => { asbestProben = []; feldprotokolle = []; renummerieren(); });
     const bunt = JSON.parse(datei()); bunt.laborproben = [{ nr: 1, aus: [{ einheit: 1, ep: 1 }, { einheit: 3, ep: 1 }] }];
