@@ -1,5 +1,16 @@
 # Änderungen
 
+## 5.16.0 – 16. Dezember 2026 · Laborproben von Hand aus AsbestKit
+
+Anlass: Dr. S will in AsbestKit selbst festlegen, welche Einheiten zusammen eine Laborprobe bilden (z. B. Einheiten 1, 2 und 3 → Laborprobe 1), statt automatisch je Einheit.
+
+- **AsbestKit 1.22.0** schreibt die Zuordnung als Zusatzfeld `laborproben: [{nr, aus: [{einheit, ep}]}]` in die Datei (`ep` = n-te Einzelprobe der Einheit). Format „asbestkit-probenahme“ bleibt Fassung 1. Ohne das Feld bleibt alles wie bisher.
+- **Übernahme mit Zuordnung:** AsbestKit fasst ganze Einheiten zu einer Laborprobe zusammen. Deren Einzelproben stehen an ihrer Stelle (Etikett, zurückgestellt), am Ende der Tabelle folgt je Laborprobe eine Probe „Mischprobe aus Proben …“ (ohne Etikett, mit Untersuchungsparameter, `mischAus`). Einheiten ohne Laborprobe wie bisher (je Beutel eine Mischprobe direkt dahinter). Einzelproben einer nur teilweise zugeordneten Einheit werden einzeln untersucht. Alle Einzelproben behalten ihre Schlüssel wie bei der automatischen Übernahme: Proben mit Etikett bleiben bei einer erneuten Übernahme dieselben.
+- **Regeln wie bei „+ Mischprobe“:** höchstens 5 Einzelproben je Laborprobe (sonst liest LabelKit die Datei nicht), nur gleiche Matrix (sonst Hinweis im Dialog, nichts wird übernommen).
+- **Dialog:** zeigt „… Laborproben (in AsbestKit von Hand zusammengestellt)“ und je Einheit „2 EP → LP 1“.
+- **Feldprotokoll und Word-Protokoll:** eine Zeile je untersuchter Probe, also je Laborprobe („1–3 → 13“) und je einzeln untersuchter Einzelprobe. Anmerkung „in AsbestKit von Hand zusammengestellt“.
+- **Tests:** `tests/asbestkit-laborproben-browser.cjs`.
+
 ## 5.15.0 – 15. Dezember 2026 · Matrix aus AsbestKit übernehmen
 
 Anlass: Dr. S musste nach „Aus AsbestKit übernehmen“ die Matrix jeder Einheit prüfen, weil LabelKit sie nur aus Bauteil und Raum vorschlägt.
