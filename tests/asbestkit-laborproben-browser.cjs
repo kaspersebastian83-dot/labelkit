@@ -106,6 +106,33 @@ const datei = (o = {}) => JSON.stringify(Object.assign({
     assert.deepEqual(ep3, [1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 15, 16], 'Einzelproben mit Etikett bleiben');
     assert.equal(mp3.length, 5); assert.ok(!mp3.some(p => p[0] === 17 || p[0] === 18), 'Laborproben von Hand storniert');
     assert.equal(st3.dups, 0);
+    // Codex #93: Fensterkitt 2/2 (fest, war einzeln untersucht) steckt jetzt in der automatischen Mischprobe – keine eigene Zeile mehr
+    const fp3 = await page.evaluate(() => feldprotokolle[0].mp.map(m => m.w.probenNr));
+    assert.equal(fp3.length, 5); assert.ok(!fp3.includes('16'), 'feste Einzelprobe in Mischprobe ohne eigene Zeile');
+    assert.match(await page.evaluate(() => asbestProben.find(p => p._nr === 16).notiz), /^Rückstellung/);
+
+    // Codex #93: Zuordnung geändert, Einzelproben fest – Fensterkitt 1/2 jetzt allein (eigene Zeile, wird untersucht), 2/2 in Laborprobe 2
+    await page.evaluate(() => { asbestProben = []; feldprotokolle = []; renummerieren(); });
+    await page.evaluate(t => asbestKitOeffnen(t, 'x.json'), datei()); await page.click('#lk-ak-ok');
+    await page.evaluate(() => { const am = new Date().toISOString(); aktiv(asbestProben).filter(p => p.asbestKit && p.asbestKit.rolle === 'ep').forEach(p => { p.nrFest = { am, anlass: 'Etiketten' }; }); });
+    const tausch = JSON.parse(datei()); tausch.laborproben[1].aus = [{ einheit: 4, ep: 2 }];
+    await page.evaluate(t => asbestKitOeffnen(t, 'x.json'), JSON.stringify(tausch)); await page.click('#lk-ak-ok');
+    const st4 = await page.evaluate(() => ({ fp: feldprotokolle[0].mp.map(m => m.w.probenNr), p15: asbestProben.find(p => p._nr === 15), p16: asbestProben.find(p => p._nr === 16) }));
+    assert.ok(st4.fp.includes('15') && !st4.fp.includes('16'), 'Zeilen nach der neuen Zuordnung: ' + st4.fp.join(' | '));
+    assert.match(st4.p15.notiz, /VDI 3866-5/); assert.equal(st4.p15.asbestKit.einzeln, true); assert.equal(st4.p15.asbestKit.lp, undefined);
+    assert.match(st4.p16.notiz, /^Rückstellung/); assert.equal(st4.p16.asbestKit.einzeln, undefined); assert.equal(st4.p16.asbestKit.lp, 2);
+
+    // Codex #93: feste Einzelproben verschiedener Matrix in einer Laborprobe – auch wenn im Dialog dieselbe Matrix gewählt ist, nichts ändern
+    await page.evaluate(() => { asbestProben = []; feldprotokolle = []; renummerieren(); });
+    const auto = JSON.parse(datei()); delete auto.laborproben;
+    await page.evaluate(t => asbestKitOeffnen(t, 'x.json'), JSON.stringify(auto)); await page.click('#lk-ak-ok');
+    await page.evaluate(() => { const am = new Date().toISOString(); aktiv(asbestProben).filter(p => p.asbestKit && p.asbestKit.rolle === 'ep').forEach(p => { p.nrFest = { am, anlass: 'Etiketten' }; }); });
+    const vorher = await page.evaluate(() => JSON.stringify(asbestProben));
+    const gleich = JSON.parse(datei()); gleich.einheiten[2].matrix = PUTZ; gleich.laborproben = [{ nr: 1, aus: [{ einheit: 1, ep: 1 }, { einheit: 3, ep: 1 }] }];
+    await page.evaluate(t => asbestKitOeffnen(t, 'x.json'), JSON.stringify(gleich)); await page.click('#lk-ak-ok');
+    assert.match(await page.textContent('#lk-ak-fehler'), /Laborprobe 1 enthält Proben mit Etikett und verschiedener Matrix \(Putz \/ Spachtel, Bitumen \/ Kleber\)/);
+    assert.equal(await page.evaluate(() => JSON.stringify(asbestProben)), vorher, 'nichts geändert');
+    await page.locator('#lk-dlg-asbestkit [data-zu]').click();
 
     // Matrix-Prüfung: Laborprobe aus Einheiten mit verschiedener Matrix wird nicht übernommen
     await page.evaluate(() => { asbestProben = []; feldprotokolle = []; renummerieren(); });

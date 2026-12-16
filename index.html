@@ -8349,8 +8349,10 @@ function asbestKitLaborproben(roh,ein){
   });
   return r.length?r:null;
 }
-/** Zeile im Feldprotokoll: Mischprobe, oder (von Hand) Einzelprobe ohne Laborprobe – also alles, was untersucht wird */
-const asbestKitZeile=p=>!asbestKitIstEp(p)||!!(p&&p.asbestKit&&p.asbestKit.einzeln);
+/** Zeile im Feldprotokoll: Mischprobe, oder (von Hand) Einzelprobe ohne Laborprobe – also alles, was untersucht wird.
+    Proben aus der Datei (noch ohne id): nach der Datei; Proben im Projekt: nach der aktuellen Zugehörigkeit (Codex #93: feste Proben
+    behalten ihre alten Angaben vom Import, entscheidend ist, ob eine Mischprobe sie nach der Übernahme enthält). */
+const asbestKitZeile=p=>!asbestKitIstEp(p)||(typeof asbestProben!=='undefined'&&asbestProben.includes(p)?!asbestMischprobeVon(p):!!(p.asbestKit&&p.asbestKit.einzeln));
 /** Einzelproben je Mischprobe: gezählt in AsbestKit (jeMischprobe, ab AsbestKit 1.15.0, Zusatzfeld in Fassung 1), sonst nach Plan
    gleichmäßig verteilt wie in AsbestKit (13 → 5 + 4 + 4). Ein Beutel ohne Zählung bekommt die Planzahl. geplant: mindestens ein Beutel nach Plan. */
 function asbestKitJeMischprobe(e){
@@ -8416,6 +8418,9 @@ function asbestKitProbenDatenVonHand(d,matrix,datum,nr){
    Einzelprobe zusätzlich |e<Nr>. */
 function asbestKitSchluessel(p){const a=p&&p.asbestKit;return a?a.datei+'|'+a.einheit+'|'+a.mp+(a.rolle==='ep'?'|e'+a.epNr:''):'';}
 const asbestKitIstEp=p=>!!(p&&p.asbestKit&&p.asbestKit.rolle==='ep');
+/** 5.16.0 (Codex #93): Eine Einzelprobe mit Etikett bleibt, wie sie ist – nur die Angaben zur Zuordnung (von Hand, n-te der Einheit) kommen aus der Datei */
+function asbestKitRolleNachziehen(p,x){if(!asbestKitIstEp(p)||!x.asbestKit)return;const a=p.asbestKit,n=x.asbestKit;
+  for(const f of ['vonHand','epOrd','epGes'])if(n[f]!=null)a[f]=n[f];else delete a[f];}
 /** Übernimmt Proben und Feldprotokoll. Rückgabe {neu, ersetzt, entfernt, festGeblieben, festUeber, formularId} */
 const ASBESTKIT_MAX_PROBEN=40;   // wie fbeNeu: höchstens 40 Zeilen je Feldprotokoll – 5.11.0: eine Zeile je Mischprobe
 function asbestKitUebernehmen(d,matrix){
@@ -8425,18 +8430,29 @@ function asbestKitUebernehmen(d,matrix){
   const neueK=new Set(daten.map(asbestKitSchluessel));
   let imProtokoll=daten.filter(asbestKitZeile).length;for(const [k,p] of alt)if(!neueK.has(k)&&nrIstFest(p)&&asbestKitZeile(p))imProtokoll++;   // 5.16.0: auch einzeln untersuchte Einzelproben (von Hand)
   if(imProtokoll>ASBESTKIT_MAX_PROBEN)return {fehler:'Die Datei ergibt '+imProtokoll+' Mischproben (Laborproben) – ein Feldprotokoll fasst höchstens '+ASBESTKIT_MAX_PROBEN+'. Bitte in AsbestKit auf mehrere Listen (z. B. je Geschoss) aufteilen.'};
+  // 5.16.0 (Codex #93): Einzelproben mit Etikett behalten ihre Matrix – passen die festen Glieder einer Laborprobe nicht zusammen, nichts ändern
+  for(const x of daten){if(!x._aus||!x.asbestKit||!x.asbestKit.vonHand)continue;
+    const mx=[...new Set(x._aus.map(k=>alt.get(k)).filter(p=>p&&nrIstFest(p)&&p.matrix).map(p=>p.matrix))];
+    if(mx.length>1)return {fehler:'Laborprobe '+x.asbestKit.lp+' enthält Proben mit Etikett und verschiedener Matrix ('+mx.map(m=>ASBEST_MATRIX_KURZ[m]||m).join(', ')+') – bitte in AsbestKit anders zuordnen.'};}
   undoSnapshot();
   const s={neu:0,ersetzt:0,entfernt:0,storniert:0,festGeblieben:0,festUeber:0},genutzt=new Set(),probeZu=new Map(),mps=[];
   daten.forEach(x=>{
     const k=asbestKitSchluessel(x),p=alt.get(k),aus=x._aus;delete x._aus;
     let q;
-    if(p){genutzt.add(k);q=p;if(nrIstFest(p))s.festGeblieben++;else{Object.assign(p,x);s.ersetzt++;}}
+    if(p){genutzt.add(k);q=p;if(nrIstFest(p)){s.festGeblieben++;asbestKitRolleNachziehen(p,x);}else{Object.assign(p,x);s.ersetzt++;}}
     else{q={id:asbestNextId++,...x};asbestProben.push(q);s.neu++;}
     probeZu.set(k,q);if(aus&&!(p&&nrIstFest(p)&&istAsbestMischprobe(p)))mps.push([q,aus]);
   });
   // Mischprobe → ihre Einzelproben (ids erst jetzt bekannt). Eine feste Mischprobe behält, was sie hatte. Eine feste Probe aus einer
   // Übernahme vor 5.11.0 (ohne mischAus, Codex #88) wird zur Mischprobe: Nummer und Texte bleiben, sie bekommt nur den Bezug.
   mps.forEach(([q,aus])=>{q.mischAus=aus.map(k=>probeZu.get(k)).filter(Boolean).map(p=>p.id);if(!q.mischAus.length)delete q.mischAus;});
+  // 5.16.0 (Codex #93): Einzelproben mit Etikett nach der neuen Zuordnung – einzeln untersucht oder zurückgestellt, je nachdem, ob eine
+  // Mischprobe sie jetzt enthält. Der Hinweis wechselt nur, solange er noch der erzeugte Text ist.
+  asbestProben.forEach(p=>{if(!asbestKitIstEp(p)||p.asbestKit.datei!==String(d.id)||istStorniert(p))return;
+    const m=asbestMischprobeVon(p),a=p.asbestKit;
+    if(m){delete a.einzeln;if(m.asbestKit&&m.asbestKit.lp)a.lp=m.asbestKit.lp;else delete a.lp;}else{a.einzeln=true;delete a.lp;}
+    if(!nrIstFest(p))return;const par=asbestParameter(p.matrix);
+    if(!m&&p.notiz===ASBEST_RUECKSTELLUNG)p.notiz=par;else if(m&&p.notiz===par)p.notiz=ASBEST_RUECKSTELLUNG;});
   // Eine Mischprobe ist ein Material (Codex #88): Haben ihre Einzelproben mit Etikett (fest, unverändert) eine andere Matrix als
   // die Datei bzw. der Dialog, gilt die der festen Einzelproben – für die Mischprobe und ihre ersetzten Einzelproben.
   s.matrixFest=0;
@@ -8490,7 +8506,7 @@ function asbestKitFeldprotokoll(d){
     w.probenNr=t.nr;w.foto=a.foto||'';w.raum=p.z2||'';w.bauteil=(ep.length&&a.bauteil)||p.z3||'';w.bindung=ASBEST_BINDUNG_VORSCHLAEGE.includes(p.z4)?p.z4:'';
     w.zustand=String(p.zustand||'').split(',').map(t=>t.trim()).filter(Boolean);w.analog=a.analog||'';
     w.anmerkung=[a.stufe?'Trefferwahrscheinlichkeit '+a.stufe+' %':'',ep.length?t.teil+(a.von>1?' ('+a.mp+'/'+a.von+')':'')+(a.vonHand?', in AsbestKit von Hand zusammengestellt':'')
-      :a.einzeln?'Einzelprobe '+a.epOrd+'/'+a.epGes+' der Einheit, ohne Laborprobe – wird einzeln untersucht'
+      :asbestKitIstEp(p)?'Einzelprobe '+(a.epOrd?a.epOrd+'/'+a.epGes:a.epNr+'/'+a.epVon)+' der Einheit, ohne '+(a.vonHand?'Laborprobe':'Mischprobe')+' – wird einzeln untersucht'
       :a.ep?a.ep+' Einzelproben je Einheit, Mischprobe '+a.mp+'/'+a.von:'',a.bem].filter(Boolean).join(' · ');});
   rec.asbestKit={datei:String(d.id),erstellt:String(d.erstellt||''),app:String(d.app||''),objekt:String(K.objekt||'')};
   if(vorh>=0){rec.id=feldprotokolle[vorh].id;rec.aenderungen=(feldprotokolle[vorh].aenderungen||[]);feldprotokolle[vorh]=rec;}else feldprotokolle.push(rec);
