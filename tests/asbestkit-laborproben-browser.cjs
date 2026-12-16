@@ -1,6 +1,8 @@
 // LabelKit 5.16.0 – Laborproben von Hand aus AsbestKit (ab 1.23.0): Zusatzfeld laborproben:[{nr, aus:[{einheit, ep}]}] in Fassung 1.
 // AsbestKit fasst ganze Einheiten zusammen: deren Einzelproben an ihrer Stelle, je Laborprobe eine Mischprobe am Ende der Tabelle.
-// Einheiten ohne Laborprobe wie bisher; Einzelproben einer nur teilweise zugeordneten Einheit werden einzeln untersucht.
+// Einzelproben einer nur teilweise zugeordneten Einheit werden einzeln untersucht. 5.17.0: Einheiten ohne Laborprobe bilden keine
+// Mischprobe mehr von selbst (asbestkit-eine-probe-browser.cjs). Ab „Bestand 5.16.0“ prüft dieser Test weiter, was mit Projekten aus
+// 5.16.0 geschieht, in denen neben den Laborproben noch Mischproben je Einheit stehen (asbestkit-bis-516.cjs).
 // node tests/asbestkit-laborproben-browser.cjs [chromium]   (nur erfundene Werte – das Repo ist öffentlich)
 'use strict';
 const assert = require('node:assert/strict'), fs = require('node:fs'), http = require('node:http'), path = require('node:path');
@@ -55,10 +57,15 @@ const datei = (o = {}) => JSON.stringify(Object.assign({
     await page.evaluate(() => { document.getElementById('proj-nr').value = '99.9005'; });
     await page.evaluate(t => asbestKitOeffnen(t, 'x.json'), datei());
     const info = await page.textContent('#lk-ak-info');
-    assert.match(info, /14 Einzelproben, 2 Laborproben \(in AsbestKit von Hand zusammengestellt\), 2 Mischproben je Einheit und ein Feldprotokoll/);
-    assert.match(info, /4 Einheiten → 1 Probe ohne Mischprobe, 14 Einzelproben, /);   // Fensterkitt 3/3 ohne Laborprobe wird einzeln untersucht
+    // 5.17.0: Fliesenkleber (ohne Laborprobe) sind acht Proben für sich, Fensterkitt 3/3 ebenso – Mischproben nur für die zwei Laborproben
+    assert.match(info, /4 Einheiten → 9 Proben ohne Laborprobe, 6 Einzelproben, 2 Laborproben \(in AsbestKit zusammengestellt\) und ein Feldprotokoll/);
+    assert.match(await page.textContent('#lk-ak-wie'), /Je Laborprobe steht am Ende der Tabelle .* Proben ohne Laborprobe werden einzeln untersucht\./);
     assert.deepEqual(await page.$$eval('#lk-ak-liste tbody tr td:nth-child(2)', t => t.map(x => x.textContent)),
-      ['2 EP → LP 198 %', '2 EP → LP 198 %', '4 + 4 EP → 2 MP50 %', '3 EP → LP 2 · 1 einzeln98 %']);
+      ['2 EP → LP 198 %', '2 EP → LP 198 %', '8 Proben einzeln50 %', '3 EP → LP 2 · 1 einzeln98 %']);
+    // Bestand 5.16.0: ab hier mit der alten Bildung für Einheiten ohne Laborprobe (je Beutel eine Mischprobe), siehe asbestkit-bis-516.cjs
+    await page.locator('#lk-dlg-asbestkit [data-zu]').click();
+    await page.evaluate(require('./asbestkit-bis-516.cjs'));
+    await page.evaluate(t => asbestKitOeffnen(t, 'x.json'), datei());
     await page.click('#lk-ak-ok');
     assert.ok(!(await page.evaluate(() => document.getElementById('lk-dlg-asbestkit').open)));
     const stand = () => page.evaluate(() => ({
@@ -156,7 +163,7 @@ const datei = (o = {}) => JSON.stringify(Object.assign({
     const davor = await page.evaluate(() => JSON.stringify([asbestProben, feldprotokolle]));
     lang.einheiten = lang.einheiten.slice(0, 1);
     await page.evaluate(t => asbestKitOeffnen(t, 'x.json'), JSON.stringify(lang)); await page.click('#lk-ak-ok');
-    assert.match(await page.textContent('#lk-ak-fehler'), /Die Datei ergibt 41 Mischproben \(Laborproben\) – ein Feldprotokoll fasst höchstens 40/);
+    assert.match(await page.textContent('#lk-ak-fehler'), /Die Datei ergibt 41 untersuchte Proben \(Proben für sich und Laborproben\) – ein Feldprotokoll fasst höchstens 40/);
     assert.equal(await page.evaluate(() => JSON.stringify([asbestProben, feldprotokolle])), davor, 'nichts geändert');
     await page.locator('#lk-dlg-asbestkit [data-zu]').click();
     // mit 20 Einheiten (38 Einzelproben für sich + 1 Mischprobe = 39 Zeilen) geht es
@@ -205,7 +212,7 @@ const datei = (o = {}) => JSON.stringify(Object.assign({
     const zu = n => { voll.einheiten = Array.from({ length: n }, (_, i) => E(i + 2, 'Wandputz', 'Raum ' + (i + 2), PUTZ));
       voll.laborproben = [{ nr: 1, aus: voll.einheiten.flatMap(e => [1, 2].map(ep => ({ einheit: e.id, ep }))) }]; return JSON.stringify(voll); };
     await page.evaluate(t => asbestKitOeffnen(t, 'x.json'), zu(21)); await page.click('#lk-ak-ok');
-    assert.match(await page.textContent('#lk-ak-fehler'), /Die Datei ergibt 43 Mischproben \(Laborproben\) – ein Feldprotokoll fasst höchstens 40/);
+    assert.match(await page.textContent('#lk-ak-fehler'), /Die Datei ergibt 43 untersuchte Proben \(Proben für sich und Laborproben\) – ein Feldprotokoll fasst höchstens 40/);
     assert.equal(await page.evaluate(() => JSON.stringify([asbestProben, feldprotokolle])), davor3, 'nichts geändert');
     await page.locator('#lk-dlg-asbestkit [data-zu]').click();
     await page.evaluate(t => asbestKitOeffnen(t, 'x.json'), zu(19)); await page.click('#lk-ak-ok');

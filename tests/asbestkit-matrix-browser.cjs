@@ -49,8 +49,11 @@ const datei = JSON.stringify({
     await page.selectOption('#lk-ak-liste select[data-ak-einheit="3"]', 'Kitte');
     await page.click('#lk-ak-ok');
     assert.ok(!(await page.evaluate(() => document.getElementById('lk-dlg-asbestkit').open)));
-    const mp = await page.evaluate(() => asbestProben.filter(istAsbestMischprobe).map(p => [p.asbestKit.einheit, p.matrix, p.notiz]));
-    assert.deepEqual(mp, [[1, 'Estriche', 'Asbest VDI 3866-5 · NWG 0,001 – 0,003 %'], [2, 'Fußbodenplatten (Flexplatten)', 'Asbest VDI 3866-5 · NWG 1 %'], [3, 'Kitte', 'Asbest VDI 3866-5 · NWG 0,1 – 1 %']]);
+    // 5.17.0: keine Mischproben von selbst – jede der zwei gezählten Proben je Einheit trägt Matrix und Parameter
+    assert.equal(await page.evaluate(() => asbestProben.filter(istAsbestMischprobe).length), 0);
+    const mp = await page.evaluate(() => asbestProben.map(p => [p.asbestKit.einheit, p.matrix, p.notiz]));
+    const je = [[1, 'Estriche', 'Asbest VDI 3866-5 · NWG 0,001 – 0,003 %'], [2, 'Fußbodenplatten (Flexplatten)', 'Asbest VDI 3866-5 · NWG 1 %'], [3, 'Kitte', 'Asbest VDI 3866-5 · NWG 0,1 – 1 %']];
+    assert.deepEqual(mp, je.flatMap(x => [x, x]));
     // Datei ohne Matrix (ältere AsbestKit-Fassung): kein Hinweis, wie bisher
     const alt = JSON.parse(datei); alt.id = 'ak-matrix-2'; alt.einheiten.forEach(e => delete e.matrix);
     await page.evaluate(t => asbestKitOeffnen(t, 'x.json'), JSON.stringify(alt));

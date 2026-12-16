@@ -1,6 +1,7 @@
-// LabelKit 5.17.0 – „Aus AsbestKit übernehmen“: Ein Beutel mit genau einer Einzelprobe ist diese eine Probe (Etikett, wird untersucht),
-// ohne „Mischprobe aus Probe …“ dahinter (Dr. S 16.12.2026: nur übernehmen, was in AsbestKit angelegt ist, keine seltsamen Mischproben).
-// Ebenso eine Laborprobe von Hand aus genau einer Einzelprobe. Mischproben gibt es nur noch aus mindestens zwei Einzelproben.
+// LabelKit 5.17.0 – „Aus AsbestKit übernehmen“ bildet keine Mischproben mehr von selbst (Dr. S 16.12.2026: „nur übernehmen, was in
+// AsbestKit angelegt ist, keine seltsamen Mischproben“, „nur noch Laborproben, wenn ich diese auch in AsbestKit angelegt habe“).
+// Jede in AsbestKit gezählte Probe ist eine Probe für sich (Etikett, wird untersucht); eine nicht gezählte Einheit steht für eine Probe
+// (die Planzahl zählt nicht mehr). Eine Mischprobe gibt es nur für eine Laborprobe von Hand aus mindestens zwei Einzelproben.
 // node tests/asbestkit-eine-probe-browser.cjs [chromium]   (nur erfundene Werte – das Repo ist öffentlich)
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), http = require('node:http'), path = require('node:path');
@@ -47,7 +48,7 @@ const datei = (einheiten, o = {}) => JSON.stringify(Object.assign({
     const alle = [E(1, 'Sockel', 'EG Zimmer', 1, { foto: '3', analog: 'Flur', bemerkung: 'unten rechts' }), E(2, 'Wandputz', 'EG Zimmer', 1), E(3, 'Rohrbeschichtung', 'EG Flur', 1, { stufe: 98, einzelproben: 2 })];
     await oeffnen(datei(alle));
     assert.match(await page.textContent('#lk-ak-info'), /3 Einheiten → 3 Proben und ein Feldprotokoll/);
-    assert.match(await page.textContent('#lk-ak-wie'), /^Je Einheit eine Probe \(Etikett, wird untersucht\) – keine Mischproben\.$/);
+    assert.match(await page.textContent('#lk-ak-wie'), /^Je Einheit eine Probe \(Etikett, wird untersucht\)\. Mischproben gibt es nur für Laborproben, die in AsbestKit zusammengestellt sind\.$/);
     assert.equal(await page.locator('#lk-ak-plan').count(), 0);
     assert.deepEqual(await spalte(), ['1 Probe80 %', '1 Probe80 %', '1 Probe98 %']);
     await page.click('#lk-ak-ok');
@@ -67,45 +68,66 @@ const datei = (einheiten, o = {}) => JSON.stringify(Object.assign({
     await oeffnen(datei(alle)); await page.click('#lk-ak-ok');
     assert.deepEqual((await stand()).p.map(p => [p.nr, p.z3, p.aus.length]), st.p.map(p => [p.nr, p.z3, p.aus.length]));
 
-    // 2) Gemischt: Einheiten mit einer Probe, eine mit vier gezählten Einzelproben (Mischprobe wie bisher), eine nicht gezählte (Planzahl, mit Namen im Hinweis)
+    // 2) Gemischt: Einheiten mit einer Probe, eine mit vier gezählten Proben (vier Proben für sich, keine Mischprobe), eine nicht gezählte
+    //    (eine Probe statt der Planzahl 4, mit Namen im Hinweis)
     await leer();
     const gemischt = alle.concat([E(4, 'Deckenputz', 'EG Küche', 4), E(5, 'Fliesenkleber', 'EG Bad', 0)]);
     await oeffnen(datei(gemischt));
-    assert.match(await page.textContent('#lk-ak-info'), /5 Einheiten → 3 Proben ohne Mischprobe, 8 Einzelproben und 2 Mischproben und ein Feldprotokoll/);
-    assert.match(await page.textContent('#lk-ak-wie'), /Je Mischprobe erst ihre Einzelproben .* Wo es nur eine Probe gibt, bleibt es bei dieser einen Probe/);
-    assert.match(await page.textContent('#lk-ak-plan'), /dort gilt die Planzahl: Fliesenkleber\. Bitte prüfen\./);
-    assert.deepEqual(await spalte(), ['1 Probe80 %', '1 Probe80 %', '1 Probe98 %', '4 EP → 1 MP80 %', '4 EP → 1 MP (Plan)80 %']);
+    assert.match(await page.textContent('#lk-ak-info'), /5 Einheiten → 8 Proben und ein Feldprotokoll/);
+    assert.match(await page.textContent('#lk-ak-wie'), /^Jede Probe bekommt ein Etikett und wird einzeln untersucht\. Mischproben gibt es nur für Laborproben, die in AsbestKit zusammengestellt sind\.$/);
+    assert.match(await page.textContent('#lk-ak-plan'), /^In AsbestKit nicht gezählt: Fliesenkleber \(EG Bad\) – dafür ist je eine Probe angesetzt\. Bitte prüfen\.$/);
+    assert.deepEqual(await spalte(), ['1 Probe80 %', '1 Probe80 %', '1 Probe98 %', '4 Proben einzeln80 %', '1 Probe (nicht gezählt)80 %']);
     await page.click('#lk-ak-ok');
     st = await stand();
-    assert.deepEqual(st.p.map(p => [p.nr, p.z3]), [[1, 'Sockel'], [2, 'Wandputz'], [3, 'Rohrbeschichtung'], [4, 'Deckenputz'], [5, 'Deckenputz'], [6, 'Deckenputz'], [7, 'Deckenputz'], [8, 'Mischprobe aus Proben 4–7'],
-      [9, 'Fliesenkleber'], [10, 'Fliesenkleber'], [11, 'Fliesenkleber'], [12, 'Fliesenkleber'], [13, 'Mischprobe aus Proben 9–12']]);
-    assert.deepEqual(st.p.filter(p => /^Rückstellung/.test(p.notiz)).map(p => p.nr), [4, 5, 6, 7, 9, 10, 11, 12]);
-    assert.deepEqual(st.fp[0].map(w => w.probenNr), ['1', '2', '3', '4–7 → 8', '9–12 → 13']);
-    assert.deepEqual(st.etiketten, [1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12]);
+    assert.deepEqual(st.p.map(p => [p.nr, p.z3, p.aus.length]), [[1, 'Sockel', 0], [2, 'Wandputz', 0], [3, 'Rohrbeschichtung', 0], [4, 'Deckenputz', 0], [5, 'Deckenputz', 0], [6, 'Deckenputz', 0], [7, 'Deckenputz', 0], [8, 'Fliesenkleber', 0]]);
+    assert.ok(st.p.every(p => /VDI 3866-5/.test(p.notiz) && p.ak.einzeln), 'jede Probe wird untersucht, keine zurückgestellt');
+    assert.deepEqual(st.fp[0].map(w => w.probenNr), ['1', '2', '3', '4', '5', '6', '7', '8']);
+    assert.equal(st.fp[0][4].anmerkung, 'Trefferwahrscheinlichkeit 80 % · Probe 2/4 der Einheit – wird einzeln untersucht'); assert.equal(st.fp[0][7].anmerkung, 'Trefferwahrscheinlichkeit 80 %');
+    assert.deepEqual(st.etiketten, [1, 2, 3, 4, 5, 6, 7, 8]);
+    const rtf2 = await page.evaluate(() => asbestKitProtokollDateien(aktiv(asbestProben))[0].content);
+    assert.match(rtf2, /80 % \\u183\? Probe 2\/4 \\u183\? wird einzeln untersucht/); assert.match(rtf2, /Jede Probe wird einzeln untersucht \(keine Mischproben\)\./);
+    assert.doesNotMatch(rtf2, /zur\\u252\?ckgestellt/);
 
-    // 3) Einheit mit zwei Beuteln, im ersten nur eine Probe gezählt: die eine Probe für sich, der zweite Beutel als Mischprobe
+    // 3) Gezählt ist gezählt: zwei Beutel 1 + 4 → fünf Proben; nur der erste Beutel gezählt → dessen Proben, keine Planzahl für den zweiten;
+    //    Datei ohne Beutel-Zähler (AsbestKit vor 1.15.0): „entnommen“ der Reihe nach auf die Beutel. Schlüssel Datei|Einheit|Beutel|e<Nr> wie bisher.
     await leer();
-    await oeffnen(datei([E(1, 'Fliesenkleber', 'OG Bad', 5, { stufe: 50, einzelproben: 8, mischproben: 2, jeMischprobe: [1, 4] })]));
-    assert.deepEqual(await spalte(), ['1 + 4 EP → 1 MP · 1 einzeln50 %']);
+    await oeffnen(datei([E(1, 'Fliesenkleber', 'OG Bad', 5, { stufe: 50, einzelproben: 8, mischproben: 2, jeMischprobe: [1, 4] }),
+      E(2, 'Kleber', 'OG WC', 4, { stufe: 50, einzelproben: 8, mischproben: 2, jeMischprobe: [4, 0] })]));
+    assert.deepEqual(await spalte(), ['5 Proben einzeln50 %', '4 Proben einzeln50 %']);
+    assert.equal(await page.locator('#lk-ak-plan').count(), 0);
     await page.click('#lk-ak-ok');
     st = await stand();
-    assert.deepEqual(st.p.map(p => [p.nr, p.z3]), [[1, 'Fliesenkleber'], [2, 'Fliesenkleber'], [3, 'Fliesenkleber'], [4, 'Fliesenkleber'], [5, 'Fliesenkleber'], [6, 'Mischprobe aus Proben 2–5']]);
-    assert.deepEqual(st.fp[0].map(w => w.probenNr), ['1', '2–5 → 6']); assert.match(st.fp[0][0].anmerkung, /Probe 1\/2 der Einheit/);
+    assert.deepEqual(st.p.map(p => [p.nr, p.z3, p.ak.mp, p.ak.epNr, p.ak.epOrd + '/' + p.ak.epGes]), [[1, 'Fliesenkleber', 1, 1, '1/5'], [2, 'Fliesenkleber', 2, 1, '2/5'], [3, 'Fliesenkleber', 2, 2, '3/5'],
+      [4, 'Fliesenkleber', 2, 3, '4/5'], [5, 'Fliesenkleber', 2, 4, '5/5'], [6, 'Kleber', 1, 1, '1/4'], [7, 'Kleber', 1, 2, '2/4'], [8, 'Kleber', 1, 3, '3/4'], [9, 'Kleber', 1, 4, '4/4']]);
+    assert.deepEqual(await page.evaluate(() => { const E = o => Object.assign({ einzelproben: 8, mischproben: 2 }, o);
+      return [asbestKitJeMischprobe(E({ entnommen: 3 })), asbestKitJeMischprobe(E({ entnommen: 6 })), asbestKitJeMischprobe(E({ entnommen: 11 })), asbestKitJeMischprobe(E({ entnommen: 0 })), asbestKitJeMischprobe(E({ entnommen: 0, jeMischprobe: [0, 2] }))].map(x => [x.je, x.ungezaehlt]); }),
+      [[[3, 0], false], [[4, 2], false], [[4, 7], false], [[1, 0], true], [[0, 2], false]]);
 
-    // 4) Laborproben von Hand bei je einer Probe: drei Einheiten zusammen = Mischprobe; eine Einheit allein in einer Laborprobe = diese Probe;
-    //    Einheit ohne Laborprobe = diese Probe
+    // 4) Laborproben von Hand: drei Einheiten zusammen = Mischprobe am Ende; eine Einheit allein in einer Laborprobe = diese Probe;
+    //    Einheiten ohne Laborprobe = ihre Proben für sich (auch drei gezählte), keine Mischprobe je Einheit
     await leer();
-    const hand = [1, 2, 3, 4, 5].map(i => E(i, 'Wandputz', 'Raum ' + i, 1));
+    const hand = [1, 2, 3, 4, 5].map(i => E(i, 'Wandputz', 'Raum ' + i, 1)).concat([E(6, 'Fliesenkleber', 'Bad', 3)]);
     const lp = [{ nr: 1, aus: [1, 2, 3].map(e => ({ einheit: e, ep: 1 })) }, { nr: 2, aus: [{ einheit: 4, ep: 1 }] }];
     await oeffnen(datei(hand, { laborproben: lp }));
-    assert.match(await page.textContent('#lk-ak-info'), /5 Einheiten → 2 Proben ohne Mischprobe, 3 Einzelproben, 1 Laborprobe \(in AsbestKit von Hand zusammengestellt\) und ein Feldprotokoll/);
-    assert.deepEqual(await spalte(), ['1 EP → LP 180 %', '1 EP → LP 180 %', '1 EP → LP 180 %', '1 Probe80 %', '1 Probe80 %']);
+    assert.match(await page.textContent('#lk-ak-info'), /6 Einheiten → 5 Proben ohne Laborprobe, 3 Einzelproben, 1 Laborprobe \(in AsbestKit zusammengestellt\) und ein Feldprotokoll/);
+    assert.deepEqual(await spalte(), ['1 EP → LP 180 %', '1 EP → LP 180 %', '1 EP → LP 180 %', '1 Probe80 %', '1 Probe80 %', '3 Proben einzeln80 %']);
     await page.click('#lk-ak-ok');
     st = await stand();
-    assert.deepEqual(st.p.map(p => [p.nr, p.z3, p.aus.join()]), [[1, 'Wandputz', ''], [2, 'Wandputz', ''], [3, 'Wandputz', ''], [4, 'Wandputz', ''], [5, 'Wandputz', ''], [6, 'Mischprobe aus Proben 1–3', '1,2,3']]);
+    assert.deepEqual(st.p.map(p => [p.nr, p.z3, p.aus.join()]), [[1, 'Wandputz', ''], [2, 'Wandputz', ''], [3, 'Wandputz', ''], [4, 'Wandputz', ''], [5, 'Wandputz', ''],
+      [6, 'Fliesenkleber', ''], [7, 'Fliesenkleber', ''], [8, 'Fliesenkleber', ''], [9, 'Mischprobe aus Proben 1–3', '1,2,3']]);
     assert.deepEqual(st.p.filter(p => /^Rückstellung/.test(p.notiz)).map(p => p.nr), [1, 2, 3]);
-    assert.deepEqual(st.fp[0].map(w => w.probenNr), ['4', '5', '1–3 → 6']);
-    assert.equal(st.fp[0][0].anmerkung, 'Trefferwahrscheinlichkeit 80 %');
+    assert.deepEqual(st.fp[0].map(w => w.probenNr), ['4', '5', '6', '7', '8', '1–3 → 9']);
+    assert.equal(st.fp[0][0].anmerkung, 'Trefferwahrscheinlichkeit 80 %'); assert.match(st.fp[0][3].anmerkung, /Probe 2\/3 der Einheit – wird einzeln untersucht/);
+    assert.deepEqual(st.etiketten, [1, 2, 3, 4, 5, 6, 7, 8]);
+    // Zuordnung in AsbestKit geändert (Laborprobe 1 jetzt aus den Einheiten 1 bis 5): erneute Übernahme baut um, solange nichts fest ist
+    await oeffnen(datei(hand, { laborproben: [{ nr: 1, aus: [1, 2, 3, 4, 5].map(e => ({ einheit: e, ep: 1 })) }] })); await page.click('#lk-ak-ok');
+    st = await stand();
+    assert.deepEqual(st.p.filter(p => p.aus.length).map(p => [p.nr, p.z3, p.aus.join()]), [[9, 'Mischprobe aus Proben 1–5', '1,2,3,4,5']]);
+    assert.deepEqual(st.fp[0].map(w => w.probenNr), ['6', '7', '8', '1–5 → 9']);
+    // ohne Zuordnung übernommen: die Laborprobe geht, alle acht Proben werden untersucht
+    await oeffnen(datei(hand)); await page.click('#lk-ak-ok');
+    st = await stand();
+    assert.equal(st.p.length, 8); assert.ok(st.p.every(p => !p.aus.length && /VDI 3866-5/.test(p.notiz)));
 
     // 5) Projekt, das mit 5.16.0 übernommen wurde (je Einheit Einzelprobe + „Mischprobe aus Probe …“): erneute Übernahme räumt die
     //    Mischproben aus einer Probe weg, solange sie keine feste Nummer haben; mit fester Nummer bleibt alles, wie es ist.
@@ -131,6 +153,25 @@ const datei = (einheiten, o = {}) => JSON.stringify(Object.assign({
     assert.ok(!(await page.evaluate(() => document.getElementById('lk-dlg-asbestkit').open)));
     assert.equal(await page.evaluate(() => JSON.stringify(aktiv(asbestProben).map(p => [p._nr, p.notiz, p.mischAus || []]))), davor);
     assert.deepEqual((await stand()).fp[0].map(w => w.probenNr), ['1 → 2', '3 → 4', '5 → 6']);
+
+    // 5b) Bestand 5.16.0 mit einer Mischprobe aus vier Einzelproben und einer nicht gezählten Einheit (Planzahl 4): ohne feste Nummern räumt
+    //     die erneute Übernahme auf (acht Proben, alle untersucht); mit festen Nummern bleibt alles, wie es ist
+    const bestand = async () => { await leer(); await page.evaluate(require('./asbestkit-bis-516.cjs')); await oeffnen(datei(gemischt)); await page.click('#lk-ak-ok'); await page.evaluate(() => window.__asbestKitWie517()); };
+    await bestand();
+    assert.deepEqual((await stand()).fp[0].map(w => w.probenNr), ['1 → 2', '3 → 4', '5 → 6', '7–10 → 11', '12–15 → 16']);
+    await oeffnen(datei(gemischt));
+    assert.match(await page.textContent('#lk-ak-info'), /5 Einheiten → 8 Proben und ein Feldprotokoll/);
+    await page.click('#lk-ak-ok');
+    st = await stand();
+    assert.deepEqual(st.p.map(p => [p.nr, p.z3, p.aus.length]), [[1, 'Sockel', 0], [2, 'Wandputz', 0], [3, 'Rohrbeschichtung', 0], [4, 'Deckenputz', 0], [5, 'Deckenputz', 0], [6, 'Deckenputz', 0], [7, 'Deckenputz', 0], [8, 'Fliesenkleber', 0]]);
+    assert.ok(st.p.every(p => /VDI 3866-5/.test(p.notiz) && p.ak.einzeln)); assert.equal(await page.evaluate(() => asbestProben.length), 8, 'nichts storniert, solange keine Nummer fest ist');
+    await bestand();
+    await page.evaluate(() => { const am = new Date().toISOString(); aktiv(asbestProben).forEach(p => { p.nrFest = { am, anlass: 'Etiketten' }; }); });
+    const davor2 = await page.evaluate(() => JSON.stringify(aktiv(asbestProben).map(p => [p._nr, p.notiz, p.mischAus || []])));
+    await oeffnen(datei(gemischt)); await page.click('#lk-ak-ok');
+    assert.ok(!(await page.evaluate(() => document.getElementById('lk-dlg-asbestkit').open)));
+    assert.equal(await page.evaluate(() => JSON.stringify(aktiv(asbestProben).map(p => [p._nr, p.notiz, p.mischAus || []]))), davor2);
+    assert.deepEqual((await stand()).fp[0].map(w => w.probenNr), ['1 → 2', '3 → 4', '5 → 6', '7–10 → 11', '12–15 → 16']);
 
     // 6) Codex #94: Übernahme vor 5.11.0 (je Mischprobe EINE Probe, ohne Einzelproben) mit fester Nummer – diese Probe ist bei einem Beutel
     //    mit einer Probe schon die Probe. Erneute Übernahme legt keine zweite untersuchte Probe daneben; ohne feste Nummer wird sie ersetzt.
