@@ -1,5 +1,17 @@
 # Änderungen
 
+## 5.17.0 – 16. Dezember 2026 · Aus AsbestKit: eine Probe bleibt eine Probe
+
+Rückmeldung Dr. S (16.12.2026): Bei einer Probe je Einheit legte LabelKit je Einheit zusätzlich eine „Mischprobe aus Probe …“ an (21 Einheiten → 24 Einzelproben und 21 Mischproben). Übernommen werden soll nur, was in AsbestKit angelegt ist.
+
+- **Eine Probe je Beutel:** Hat ein Beutel genau eine Einzelprobe (in AsbestKit gezählt oder nach Plan), wird genau diese Probe angelegt: Etikett, Untersuchungsparameter, eigene Zeile im Feldprotokoll. Keine Mischprobe dahinter. Schlüssel wie die Einzelprobe bisher (`…|e1`).
+- **Laborprobe von Hand aus einer Einzelprobe:** ebenfalls nur diese Probe.
+- **Mischproben** gibt es nur noch aus mindestens zwei Einzelproben: mehrere Einzelproben eines Beutels oder eine Laborprobe von Hand.
+- **Dialog:** zählt, was angelegt wird („21 Proben“ bzw. „20 Proben ohne Mischprobe, 4 Einzelproben und 1 Mischprobe“), Spalte „1 Probe“ statt „1 EP → 1 MP“. Der Hinweis zur Planzahl nennt die nicht gezählten Einheiten.
+- **Feldprotokoll und Word-Protokoll:** eine solche Probe steht ohne Hinweis auf Misch- oder Einzelproben, mit Foto, „gleiches Material auch in“ und Bemerkung ihrer Einheit.
+- **Schon übernommene Projekte:** Erneute Übernahme derselben Datei entfernt die Mischproben aus einer Probe (bzw. storniert sie, wenn im Projekt schon Nummern fest sind); eine Mischprobe mit fester Nummer bleibt, wie sie ist.
+- **Tests:** `tests/asbestkit-eine-probe-browser.cjs`.
+
 ## 5.16.0 – 16. Dezember 2026 · Laborproben von Hand aus AsbestKit
 
 Anlass: Dr. S will in AsbestKit selbst festlegen, welche Einheiten zusammen eine Laborprobe bilden (z. B. Einheiten 1, 2 und 3 → Laborprobe 1), statt automatisch je Einheit.

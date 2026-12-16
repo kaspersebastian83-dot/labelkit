@@ -2,7 +2,12 @@
 
 Deutschsprachige Browser-App für Probenerfassung, Etiketten und Laborübergaben – Schritt ① der Büro-App-Suite **Spektron** (Projektzentrale, LabelKit, FotoKit, PlanKit, BelegKit, SpesenKit; Übersicht im [README der Projektzentrale](https://github.com/kaspersebastian83-dot/Projektzentrale#readme)).
 
-**App öffnen:** https://kaspersebastian83-dot.github.io/labelkit/ · aktuelle Version **5.16.0** (Änderungen in `CHANGELOG.md`)
+**App öffnen:** https://kaspersebastian83-dot.github.io/labelkit/ · aktuelle Version **5.17.0** (Änderungen in `CHANGELOG.md`)
+
+## Neu in 5.17.0 · 16.12.2026 – Aus AsbestKit: eine Probe bleibt eine Probe
+
+- Wurde in AsbestKit je Einheit nur eine Probe entnommen, legt **„Aus AsbestKit übernehmen“** genau diese eine Probe an (Etikett, wird untersucht). Die Probe „Mischprobe aus Probe …“ dahinter entfällt. Eine Mischprobe gibt es nur noch aus mindestens zwei Einzelproben (mehrere gezählte Einzelproben einer Einheit oder eine Laborprobe von Hand).
+- Schon übernommene Projekte: Dieselbe Datei noch einmal übernehmen räumt die überflüssigen Mischproben weg, solange ihre Nummern noch nicht fest sind.
 
 ## Neu in 5.16.0 · 16.12.2026 – Laborproben von Hand aus AsbestKit
 
