@@ -84,6 +84,9 @@ const datei = (einheiten, o = {}) => JSON.stringify(Object.assign({
     assert.deepEqual(st.fp[0].map(w => w.probenNr), ['1', '2', '3', '4', '5', '6', '7', '8']);
     assert.equal(st.fp[0][4].anmerkung, 'Trefferwahrscheinlichkeit 80 % · Probe 2/4 der Einheit – wird einzeln untersucht'); assert.equal(st.fp[0][7].anmerkung, 'Trefferwahrscheinlichkeit 80 %');
     assert.deepEqual(st.etiketten, [1, 2, 3, 4, 5, 6, 7, 8]);
+    // Codex #94: Die vier gezählten Proben der Einheit sind gleich beschriftet, aber keine Duplikate – eine Kopie von Hand fällt weiter auf
+    assert.equal(st.dups, 0);
+    assert.deepEqual(await page.evaluate(() => { dupAsbest(4); renummerieren(); const d = pruefeAufDuplikate(asbestProben), r = asbestProben.filter(p => d.has(p.id)).map(p => p._nr); asbestProben.splice(5, 1); renummerieren(); renderAsbestTable(); return r; }), [4, 6]);
     const rtf2 = await page.evaluate(() => asbestKitProtokollDateien(aktiv(asbestProben))[0].content);
     assert.match(rtf2, /80 % \\u183\? Probe 2\/4 \\u183\? wird einzeln untersucht/); assert.match(rtf2, /Jede Probe wird einzeln untersucht \(keine Mischproben\)\./);
     assert.doesNotMatch(rtf2, /zur\\u252\?ckgestellt/);

@@ -10301,7 +10301,7 @@ function probeIdentity(p){
 }
 
 function pruefeAufDuplikate(liste){
-  const seen={};const dups=new Set();
+  const seen={},akVon={};const dups=new Set();
   liste.forEach(p=>{
     if(istStorniert(p))return; // stornierte Proben sind keine Duplikate
     if(typeof asbestMischprobeVon==='function'&&typeof asbestProben!=='undefined'&&liste===asbestProben&&(istAsbestMischprobe(p)||asbestMischprobeVon(p)))return; // 5.11.0: Einzelproben einer Mischprobe sind absichtlich gleich
@@ -10316,8 +10316,11 @@ function pruefeAufDuplikate(liste){
       valid=!!(p.z1&&p.z2);
     }
     if(valid){
-      if(seen[k]!==undefined){dups.add(id);dups.add(seen[k]);}
-      else seen[k]=id;
+      // 5.17.0 (Codex #94): Mehrere in AsbestKit gezählte Proben einer Einheit sind absichtlich gleich beschriftet – jede hat ihre eigene
+      // Kennung aus der Datei. Zwei Proben mit verschiedener Kennung sind keine Duplikate; eine Kopie von Hand (ohne Kennung) fällt weiter auf.
+      const ak=p.asbestKit&&typeof asbestKitSchluessel==='function'?asbestKitSchluessel(p):'';
+      if(seen[k]!==undefined){if(!(ak&&akVon[k]&&ak!==akVon[k])){dups.add(id);dups.add(seen[k]);}}
+      else{seen[k]=id;akVon[k]=ak;}
     }
   });
   return dups;
