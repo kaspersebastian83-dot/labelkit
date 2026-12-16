@@ -1,8 +1,10 @@
 // LabelKit 5.9.0 – Aus AsbestKit übernehmen (Datei <Nr>_AsbestKit_Probenahme.json, Format asbestkit-probenahme, Fassung 1):
 // node tests/asbestkit-uebernahme-browser.cjs [chromium]
-// Dialog mit Matrix-Vorschlag, 5.11.0: je Mischprobe ihre Einzelproben (zurückgestellt, Etikett) und eine „leere“ Probe
-// „Mischprobe aus Proben …“ (Parameter, ohne Etikett), Feldprotokoll „Materialprobe Asbest“ (eine Zeile je Mischprobe), zweite Übernahme
-// ersetzt nur Proben ohne feste Nummer, falsches Projekt / falsches Format gesperrt, Kopie ohne asbestKit, Word-Protokoll, „+ Mischprobe“ von Hand.
+// Dialog mit Matrix-Vorschlag. 5.17.0: Die Übernahme bildet keine Mischproben mehr von selbst (das prüft asbestkit-eine-probe-browser.cjs).
+// Dieser Test prüft ab „Bestand 5.11.0 bis 5.16.0“ weiter, was mit Proben aus solchen Übernahmen geschieht: je Mischprobe ihre
+// Einzelproben (zurückgestellt, Etikett) und eine „leere“ Probe „Mischprobe aus Proben …“ (Parameter, ohne Etikett), Feldprotokoll
+// „Materialprobe Asbest“ (eine Zeile je Mischprobe), zweite Übernahme ersetzt nur Proben ohne feste Nummer, falsches Projekt / falsches
+// Format gesperrt, Kopie ohne asbestKit, Word-Protokoll, „+ Mischprobe“ von Hand.
 'use strict';
 const assert = require('node:assert/strict'), fs = require('node:fs'), http = require('node:http'), path = require('node:path');
 const playwright = require('playwright');
@@ -58,11 +60,17 @@ const datei = (o = {}) => JSON.stringify(Object.assign({
   await page.evaluate(() => { document.getElementById('proj-nr').value = '26.0999'; });
   await page.evaluate(t => asbestKitOeffnen(t, 'x.json'), datei());
   assert.ok(await page.isEnabled('#lk-ak-ok'));
+  // 5.17.0: keine Mischproben von selbst – Wandputz ohne Zählung steht für eine Probe (mit Namen im Hinweis), Floor-Flex 4 + 3 gezählt
   const info = await page.textContent('#lk-ak-info');
-  assert.match(info, /10 Einzelproben und 3 Mischproben/); assert.match(info, /Planzahl/);   // Wandputz ohne Zählung → Plan
-  assert.deepEqual(await page.$$eval('#lk-ak-liste tbody tr td:nth-child(2)', t => t.map(x => x.textContent)), ['3 EP → 1 MP (Plan)80 %', '4 + 3 EP → 2 MP50 %']);
+  assert.match(info, /2 Einheiten → 8 Proben und ein Feldprotokoll/); assert.doesNotMatch(info, /Planzahl|Mischproben je/);
+  assert.match(await page.textContent('#lk-ak-plan'), /In AsbestKit nicht gezählt: Wandputz \(EG Flur\) – dafür ist je eine Probe angesetzt\. Bitte prüfen\./);
+  assert.deepEqual(await page.$$eval('#lk-ak-liste tbody tr td:nth-child(2)', t => t.map(x => x.textContent)), ['1 Probe (nicht gezählt)80 %', '7 Proben einzeln50 %']);
   const sel = await page.$$eval('#lk-ak-liste select', s => s.map(x => x.value));
   assert.deepEqual(sel, ['Putze / Spachtelmassen', 'Fußbodenplatten (Flexplatten)']);
+  // Bestand 5.11.0 bis 5.16.0: ab hier mit der alten Bildung (je Beutel eine Mischprobe, Planzahl ohne Zählung), siehe asbestkit-bis-516.cjs
+  await page.locator('#lk-dlg-asbestkit [data-zu]').click();
+  await page.evaluate(require('./asbestkit-bis-516.cjs'));
+  await page.evaluate(t => asbestKitOeffnen(t, 'x.json'), datei());
   await page.click('#lk-ak-ok');
   assert.ok(!(await page.evaluate(() => document.getElementById('lk-dlg-asbestkit').open)));
   const stand = () => page.evaluate(() => ({
@@ -150,7 +158,7 @@ const datei = (o = {}) => JSON.stringify(Object.assign({
   const vorher = await page.evaluate(() => JSON.stringify([asbestProben, feldprotokolle]));
   const d3 = JSON.parse(datei()); d3.id = 'ak-test-gross'; d3.einheiten = [{ id: 1, bauteil: 'Wandputz', raum: 'EG', bindung: '', zustand: [], foto: '', analog: '', bemerkung: '', stufe: 20, einzelproben: 205, mischproben: 41, entnommen: 0 }];
   await page.evaluate(t => asbestKitOeffnen(t, 'x.json'), JSON.stringify(d3)); await page.click('#lk-ak-ok');
-  assert.match(await page.textContent('#lk-ak-fehler'), /41 Mischproben.*höchstens 40/);
+  assert.match(await page.textContent('#lk-ak-fehler'), /Die Datei ergibt 41 untersuchte Proben.*höchstens 40.*Laborproben zusammenstellen/);
   assert.equal(await page.evaluate(() => JSON.stringify([asbestProben, feldprotokolle])), vorher);
   await page.locator('#lk-dlg-asbestkit [data-zu]').click();
 

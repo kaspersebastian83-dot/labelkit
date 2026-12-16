@@ -155,6 +155,9 @@ jobs:
       - name: Laborproben von Hand aus AsbestKit (5.16.0)
         run: node tests/asbestkit-laborproben-browser.cjs ${{ matrix.browser }}
 
+      - name: Aus AsbestKit – keine Mischproben von selbst, nur Laborproben von Hand (5.17.0)
+        run: node tests/asbestkit-eine-probe-browser.cjs ${{ matrix.browser }}
+
       - name: Eigene Asbest-Nummern A1, A2 … (Wahl, Nummernkreise, Ausgaben, Projektdatei)
         run: node tests/asbest-nummern-browser.cjs ${{ matrix.browser }}
 

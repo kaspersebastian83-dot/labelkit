@@ -40,6 +40,8 @@ const htmlAus = html.replace('const ASBEST_A_FREI=true;', 'const ASBEST_A_FREI=f
     page.on('dialog', d => d.accept());
     await page.goto(frei ? url : url + '?aus');
     await page.evaluate(() => { document.querySelectorAll('.modal-overlay.open').forEach(m => m.classList.remove('open')); document.querySelectorAll('dialog[open]').forEach(d => d.close()); });
+    // A-Nummern gerade an Mischproben („A1–A3 → A4“): Bestand 5.11.0 bis 5.16.0 – ab 5.17.0 bildet die Übernahme keine Mischproben mehr von selbst
+    await page.evaluate(require('./asbestkit-bis-516.cjs'));
     return { ctx, page };
   };
   // Frühere Proben dieses Projekts: P1–P3 ans Labor übergeben

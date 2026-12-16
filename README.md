@@ -2,11 +2,17 @@
 
 Deutschsprachige Browser-App für Probenerfassung, Etiketten und Laborübergaben – Schritt ① der Büro-App-Suite **Spektron** (Projektzentrale, LabelKit, FotoKit, PlanKit, BelegKit, SpesenKit; Übersicht im [README der Projektzentrale](https://github.com/kaspersebastian83-dot/Projektzentrale#readme)).
 
-**App öffnen:** https://kaspersebastian83-dot.github.io/labelkit/ · aktuelle Version **5.16.0** (Änderungen in `CHANGELOG.md`)
+**App öffnen:** https://kaspersebastian83-dot.github.io/labelkit/ · aktuelle Version **5.17.0** (Änderungen in `CHANGELOG.md`)
+
+## Neu in 5.17.0 · 16.12.2026 – Aus AsbestKit: keine Mischproben mehr von selbst
+
+- **„Aus AsbestKit übernehmen“** legt nur noch an, was in AsbestKit angelegt ist: jede dort gezählte Probe als eine Probe für sich (Etikett, wird untersucht). Eine Mischprobe gibt es nur noch für eine **Laborprobe, die in AsbestKit zusammengestellt wurde**. Bisher kam je Einheit von selbst eine „Mischprobe aus Proben …“ dazu.
+- Eine Einheit, bei der in AsbestKit nichts gezählt wurde, steht für eine Probe (bisher die Planzahl). Der Dialog nennt diese Einheiten.
+- Schon übernommene Projekte: Dieselbe Datei noch einmal übernehmen räumt die Mischproben weg, solange ihre Nummern noch nicht fest sind. Mit festen Nummern bleibt alles, wie es ist.
 
 ## Neu in 5.16.0 · 16.12.2026 – Laborproben von Hand aus AsbestKit
 
-- In AsbestKit lassen sich Einheiten ankreuzen und zu einer Laborprobe zusammenfassen. **„Aus AsbestKit übernehmen“** legt deren Einzelproben an ihrer Stelle an und die Probe „Mischprobe aus Proben …“ je Laborprobe am Ende der Tabelle. Einheiten ohne Laborprobe bleiben wie bisher.
+- In AsbestKit lassen sich Einheiten ankreuzen und zu einer Laborprobe zusammenfassen. **„Aus AsbestKit übernehmen“** legt deren Einzelproben an ihrer Stelle an und die Probe „Mischprobe aus Proben …“ je Laborprobe am Ende der Tabelle. (Einheiten ohne Laborprobe: seit 5.17.0 jede Probe für sich.)
 
 ## Neu in 5.15.0 · 15.12.2026 – Matrix aus AsbestKit übernehmen
 

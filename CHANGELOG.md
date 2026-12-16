@@ -1,5 +1,18 @@
 # Änderungen
 
+## 5.17.0 – 16. Dezember 2026 · Aus AsbestKit: keine Mischproben mehr von selbst
+
+Rückmeldung Dr. S (16.12.2026): Bei einer Probe je Einheit legte LabelKit je Einheit zusätzlich eine „Mischprobe aus Probe …“ an (21 Einheiten → 24 Einzelproben und 21 Mischproben). Übernommen werden soll nur, was in AsbestKit angelegt ist; Mischproben nur noch für Laborproben, die in AsbestKit zusammengestellt wurden.
+
+- **Keine Mischprobe je Einheit:** Jede in AsbestKit gezählte Probe wird als Probe für sich angelegt: Etikett, Untersuchungsparameter, eigene Zeile im Feldprotokoll. Schlüssel wie die Einzelprobe bisher (`Datei|Einheit|Beutel|e<Nr>`).
+- **Gezählt ist gezählt:** Es gilt die Zählung aus AsbestKit (`jeMischprobe`, ohne das Feld `entnommen`). Die Planzahl zählt nicht mehr. Eine Einheit ganz ohne Zählung steht für eine Probe; der Dialog nennt sie („In AsbestKit nicht gezählt: …“).
+- **Mischproben** nur für Laborproben von Hand (`laborproben`, AsbestKit ab 1.23.0) aus mindestens zwei Einzelproben. Eine Laborprobe aus einer einzigen Probe ist diese Probe.
+- **Dialog:** zählt, was angelegt wird („21 Einheiten → 21 Proben“ bzw. „5 Proben ohne Laborprobe, 3 Einzelproben, 1 Laborprobe“), Spalte „1 Probe“ / „4 Proben einzeln“ / „2 EP → LP 1“.
+- **Feldprotokoll und Word-Protokoll:** eine Zeile je untersuchter Probe mit Foto, „gleiches Material auch in“ und Bemerkung ihrer Einheit; bei mehreren Proben einer Einheit „Probe 2/4 der Einheit – wird einzeln untersucht“. Ein Feldprotokoll fasst weiter höchstens 40 Zeilen; die Meldung verweist jetzt auf Laborproben in AsbestKit.
+- **Schon übernommene Projekte:** Erneute Übernahme derselben Datei entfernt die Mischproben, die die Datei nicht mehr bildet (bzw. storniert sie, wenn im Projekt schon Nummern fest sind); eine Mischprobe mit fester Nummer bleibt, wie sie ist. Eine Probe mit fester Nummer aus einer Übernahme vor 5.11.0 steht weiter für ihren Beutel, es kommen keine Proben daneben. Die Zugehörigkeit der Einzelproben wird erst bestimmt, wenn die alten Mischproben weg sind.
+- **„+ Mischprobe“** in LabelKit bleibt unverändert.
+- **Tests:** `tests/asbestkit-eine-probe-browser.cjs` (neu). `tests/asbestkit-bis-516.cjs` stellt für die Tests des Bestands aus 5.11.0 bis 5.16.0 (feste Nummern, zweite Übernahme, Storno, A-Nummern) die alte Bildung in der Seite her.
+
 ## 5.16.0 – 16. Dezember 2026 · Laborproben von Hand aus AsbestKit
 
 Anlass: Dr. S will in AsbestKit selbst festlegen, welche Einheiten zusammen eine Laborprobe bilden (z. B. Einheiten 1, 2 und 3 → Laborprobe 1), statt automatisch je Einheit.
