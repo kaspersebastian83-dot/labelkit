@@ -168,6 +168,51 @@ const datei = (o = {}) => JSON.stringify(Object.assign({
     await page.evaluate(t => asbestKitOeffnen(t, 'x.json'), JSON.stringify(lang)); await page.click('#lk-ak-ok');
     assert.equal(await page.evaluate(() => feldprotokolle[0].mp.length), 39);
 
+    // Codex #93: Mischprobe mit fester Nummer bleibt, wie sie ist. Stellt die Datei danach anders zusammen (Laborprobe 1 = Einheit 2,
+    // Laborprobe 2 = Einheit 1), stünde Einheit 1 in zwei Mischproben → abgelehnt, bevor sich etwas ändert
+    const allesFest = () => page.evaluate(() => { const am = new Date().toISOString(); aktiv(asbestProben).forEach(p => { p.nrFest = { am, anlass: 'Laborübergabe' }; }); });
+    await page.evaluate(() => { asbestProben = []; feldprotokolle = []; renummerieren(); });
+    const um = JSON.parse(datei()); um.einheiten = um.einheiten.slice(0, 2); um.laborproben = [{ nr: 1, aus: [{ einheit: 1, ep: 1 }, { einheit: 1, ep: 2 }] }];
+    await page.evaluate(t => asbestKitOeffnen(t, 'x.json'), JSON.stringify(um)); await page.click('#lk-ak-ok');
+    await allesFest();
+    const davor2 = await page.evaluate(() => JSON.stringify([asbestProben, feldprotokolle]));
+    um.laborproben = [{ nr: 1, aus: [{ einheit: 2, ep: 1 }, { einheit: 2, ep: 2 }] }, { nr: 2, aus: [{ einheit: 1, ep: 1 }, { einheit: 1, ep: 2 }] }];
+    await page.evaluate(t => asbestKitOeffnen(t, 'x.json'), JSON.stringify(um)); await page.click('#lk-ak-ok');
+    assert.match(await page.textContent('#lk-ak-fehler'), /Laborprobe 2 enthält Proben, die schon zur Mischprobe \S+ mit fester Nummer gehören/);
+    assert.equal(await page.evaluate(() => JSON.stringify([asbestProben, feldprotokolle])), davor2, 'nichts geändert');
+    await page.locator('#lk-dlg-asbestkit [data-zu]').click();
+    // ebenso ohne Laborproben in der Datei: die Mischprobe je Einheit enthielte dieselben Proben wie die feste Laborprobe
+    delete um.laborproben;
+    await page.evaluate(t => asbestKitOeffnen(t, 'x.json'), JSON.stringify(um)); await page.click('#lk-ak-ok');
+    assert.match(await page.textContent('#lk-ak-fehler'), /Die Mischprobe zu „Wandputz“ enthält Proben, die schon zur Mischprobe \S+ mit fester Nummer gehören/);
+    assert.equal(await page.evaluate(() => JSON.stringify([asbestProben, feldprotokolle])), davor2, 'nichts geändert');
+    await page.locator('#lk-dlg-asbestkit [data-zu]').click();
+    // dieselbe Zuordnung noch einmal, dazu eine neue Einheit 5 als Laborprobe 2, geht: keine Probe doppelt
+    um.einheiten.push(E(5, 'Deckenputz', 'OG Flur', PUTZ));
+    um.laborproben = [{ nr: 1, aus: [{ einheit: 1, ep: 1 }, { einheit: 1, ep: 2 }] }, { nr: 2, aus: [{ einheit: 5, ep: 1 }, { einheit: 5, ep: 2 }] }];
+    await page.evaluate(t => asbestKitOeffnen(t, 'x.json'), JSON.stringify(um)); await page.click('#lk-ak-ok');
+    assert.ok(!(await page.evaluate(() => document.getElementById('lk-dlg-asbestkit').open)));
+    assert.equal(await page.evaluate(() => { const ids = aktiv(asbestProben).filter(istAsbestMischprobe).flatMap(m => m.mischAus); return ids.length - new Set(ids).size; }), 0);
+    assert.equal(await page.evaluate(() => feldprotokolle[0].mp.length), 3);
+
+    // Codex #93: Die feste Laborprobe 1 nimmt nichts mehr auf. Ordnet die Datei ihr danach 42 neue Einzelproben zu (Einheit 1 ist raus),
+    // stehen die für sich: 43 Zeilen → abgelehnt, bevor sich etwas ändert. Mit 38 neuen (39 Zeilen) geht es, sie werden einzeln untersucht.
+    await page.evaluate(() => { asbestProben = []; feldprotokolle = []; renummerieren(); });
+    const voll = JSON.parse(datei()); voll.einheiten = [E(1, 'Wandputz', 'Raum 1', PUTZ)]; voll.laborproben = [{ nr: 1, aus: [{ einheit: 1, ep: 1 }, { einheit: 1, ep: 2 }] }];
+    await page.evaluate(t => asbestKitOeffnen(t, 'x.json'), JSON.stringify(voll)); await page.click('#lk-ak-ok');
+    await allesFest();
+    const davor3 = await page.evaluate(() => JSON.stringify([asbestProben, feldprotokolle]));
+    const zu = n => { voll.einheiten = Array.from({ length: n }, (_, i) => E(i + 2, 'Wandputz', 'Raum ' + (i + 2), PUTZ));
+      voll.laborproben = [{ nr: 1, aus: voll.einheiten.flatMap(e => [1, 2].map(ep => ({ einheit: e.id, ep }))) }]; return JSON.stringify(voll); };
+    await page.evaluate(t => asbestKitOeffnen(t, 'x.json'), zu(21)); await page.click('#lk-ak-ok');
+    assert.match(await page.textContent('#lk-ak-fehler'), /Die Datei ergibt 43 Mischproben \(Laborproben\) – ein Feldprotokoll fasst höchstens 40/);
+    assert.equal(await page.evaluate(() => JSON.stringify([asbestProben, feldprotokolle])), davor3, 'nichts geändert');
+    await page.locator('#lk-dlg-asbestkit [data-zu]').click();
+    await page.evaluate(t => asbestKitOeffnen(t, 'x.json'), zu(19)); await page.click('#lk-ak-ok');
+    assert.ok(!(await page.evaluate(() => document.getElementById('lk-dlg-asbestkit').open)));
+    assert.equal(await page.evaluate(() => feldprotokolle[0].mp.length), 39);
+    assert.equal(await page.evaluate(() => aktiv(asbestProben).filter(p => p.asbestKit.rolle === 'ep' && !p.nrFest && (p.notiz === ASBEST_RUECKSTELLUNG || !p.asbestKit.einzeln)).length), 0, 'neue Einzelproben ohne Mischprobe werden einzeln untersucht');
+
     // Matrix-Prüfung: Laborprobe aus Einheiten mit verschiedener Matrix wird nicht übernommen
     await page.evaluate(() => { asbestProben = []; feldprotokolle = []; renummerieren(); });
     const bunt = JSON.parse(datei()); bunt.laborproben = [{ nr: 1, aus: [{ einheit: 1, ep: 1 }, { einheit: 3, ep: 1 }] }];

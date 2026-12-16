@@ -2461,6 +2461,7 @@ td.col-del .btn-ghost:disabled{text-decoration:none}
           <li>In AsbestKit (ab 1.23.0) lassen sich Einheiten ankreuzen und zu einer Laborprobe zusammenfassen. „Aus AsbestKit übernehmen“ legt deren Einzelproben an ihrer Stelle an und die Probe „Mischprobe aus Proben …“ je Laborprobe am Ende der Tabelle.</li>
           <li>Einheiten ohne Laborprobe bleiben wie bisher: je Einheit die Mischprobe direkt hinter ihren Einzelproben.</li>
           <li>Eine Laborprobe braucht dieselbe Matrix. Hat sie mehr als 5 Einzelproben, weist der Dialog darauf hin.</li>
+          <li>Sind die Nummern schon fest (Etiketten, Laborübergabe), bleibt eine Mischprobe, wie sie ist. Eine andere Zusammenstellung derselben Proben nimmt LabelKit dann nicht mehr an und sagt es im Dialog.</li>
         </ul>
       </div>
       <div style="border-left:3px solid #5469b8;padding-left:14px">
@@ -8431,18 +8432,31 @@ const asbestKitIstEp=p=>!!(p&&p.asbestKit&&p.asbestKit.rolle==='ep');
 /** 5.16.0 (Codex #93): Eine Einzelprobe mit Etikett bleibt, wie sie ist – nur die Angaben zur Zuordnung (von Hand, n-te der Einheit) kommen aus der Datei */
 function asbestKitRolleNachziehen(p,x){if(!asbestKitIstEp(p)||!x.asbestKit)return;const a=p.asbestKit,n=x.asbestKit;
   for(const f of ['vonHand','epOrd','epGes'])if(n[f]!=null)a[f]=n[f];else delete a[f];}
+/** 5.16.0 (Codex #93): Zugehörigkeit NACH der Übernahme, ohne etwas zu ändern. Eine Mischprobe mit fester Nummer behält ihre Einzelproben,
+    auch wenn die Datei sie anders zusammenstellt; alle anderen Mischproben der Datei werden neu gebildet, die übrigen ohne feste Nummer gehen.
+    zeilen: Zeilen im Feldprotokoll (Mischproben und Einzelproben, die danach in keiner Mischprobe stehen – auch neue, die die Datei einer
+    festen Mischprobe zuordnet). doppelt: {x, m}, wenn eine neu gebildete Mischprobe x eine Probe enthielte, die in der festen Mischprobe m bleibt. */
+function asbestKitVorschau(daten,alt){
+  const altSet=new Set(alt.values()),festMp=p=>!!p&&nrIstFest(p)&&istAsbestMischprobe(p),neueK=new Set(daten.map(asbestKitSchluessel));
+  const inBleibt=new Map(),inNeu=new Set();let doppelt=null;
+  asbestProben.forEach(m=>{if(istStorniert(m)||!istAsbestMischprobe(m)||!(nrIstFest(m)||!altSet.has(m)))return;m.mischAus.forEach(id=>{if(!inBleibt.has(id))inBleibt.set(id,m);});});
+  daten.forEach(x=>{if(!x._aus||festMp(alt.get(asbestKitSchluessel(x))))return;   // feste Mischprobe: bleibt, wie sie ist
+    x._aus.forEach(k=>{inNeu.add(k);const p=alt.get(k),m=p&&inBleibt.get(p.id);if(m&&altSet.has(m)&&nrIstFest(m)&&!doppelt)doppelt={x,m};});});
+  let zeilen=0;
+  daten.forEach(x=>{const k=asbestKitSchluessel(x),p=alt.get(k);if(!asbestKitIstEp(x)||!(inNeu.has(k)||(p&&inBleibt.has(p.id))))zeilen++;});
+  for(const [k,p] of alt)if(!neueK.has(k)&&nrIstFest(p)&&(!asbestKitIstEp(p)||!inBleibt.has(p.id)))zeilen++;
+  return {zeilen,doppelt};
+}
 /** Übernimmt Proben und Feldprotokoll. Rückgabe {neu, ersetzt, entfernt, festGeblieben, festUeber, formularId} */
 const ASBESTKIT_MAX_PROBEN=40;   // wie fbeNeu: höchstens 40 Zeilen je Feldprotokoll – 5.11.0: eine Zeile je Mischprobe
 function asbestKitUebernehmen(d,matrix){
   const daten=asbestKitProbenDaten(d,matrix),alt=new Map();
   asbestProben.forEach(p=>{if(p.asbestKit&&p.asbestKit.datei===String(d.id)&&!istStorniert(p))alt.set(asbestKitSchluessel(p),p);});   // stornierte zählen nicht: ihre Einheit kommt als neue Probe
   // Vorab prüfen, bevor etwas geändert wird: Das Feldprotokoll fasst höchstens ASBESTKIT_MAX_PROBEN Zeilen
-  const neueK=new Set(daten.map(asbestKitSchluessel));
-  // 5.16.0: auch einzeln untersuchte Einzelproben. Für Proben mit Etikett, die nicht mehr in der Datei stehen, zählt die Zugehörigkeit NACH
-  // der Übernahme (Codex #93): Ihre Mischprobe ohne feste Nummer wird entfernt oder neu zusammengestellt, dann stehen sie für sich.
-  const altSet=new Set(alt.values()),bleibt=asbestProben.filter(m=>!istStorniert(m)&&istAsbestMischprobe(m)&&(nrIstFest(m)||!altSet.has(m)));
-  let imProtokoll=daten.filter(asbestKitZeile).length;
-  for(const [k,p] of alt)if(!neueK.has(k)&&nrIstFest(p)&&(!asbestKitIstEp(p)||!bleibt.some(m=>m.mischAus.includes(p.id))))imProtokoll++;
+  const vor=asbestKitVorschau(daten,alt);
+  if(vor.doppelt){const a=vor.doppelt.x.asbestKit,m=vor.doppelt.m;
+    return {fehler:(a.vonHand?'Laborprobe '+a.lp:'Die Mischprobe zu „'+(a.bauteil||'Einheit '+a.einheit)+'“')+' enthält Proben, die schon zur Mischprobe '+asbestPfx()+(m._nr||'')+' mit fester Nummer gehören – eine Mischprobe mit fester Nummer lässt sich nicht mehr anders zusammenstellen. Bitte in AsbestKit wieder wie bei der ersten Übergabe zuordnen.'};}
+  const imProtokoll=vor.zeilen;
   if(imProtokoll>ASBESTKIT_MAX_PROBEN)return {fehler:'Die Datei ergibt '+imProtokoll+' Mischproben (Laborproben) – ein Feldprotokoll fasst höchstens '+ASBESTKIT_MAX_PROBEN+'. Bitte in AsbestKit auf mehrere Listen (z. B. je Geschoss) aufteilen.'};
   // 5.16.0 (Codex #93): Einzelproben mit Etikett behalten ihre Matrix – passen die festen Glieder einer Laborprobe nicht zusammen, nichts ändern
   for(const x of daten){if(!x._aus||!x.asbestKit||!x.asbestKit.vonHand)continue;
@@ -8460,12 +8474,12 @@ function asbestKitUebernehmen(d,matrix){
   // Mischprobe → ihre Einzelproben (ids erst jetzt bekannt). Eine feste Mischprobe behält, was sie hatte. Eine feste Probe aus einer
   // Übernahme vor 5.11.0 (ohne mischAus, Codex #88) wird zur Mischprobe: Nummer und Texte bleiben, sie bekommt nur den Bezug.
   mps.forEach(([q,aus])=>{q.mischAus=aus.map(k=>probeZu.get(k)).filter(Boolean).map(p=>p.id);if(!q.mischAus.length)delete q.mischAus;});
-  // 5.16.0 (Codex #93): Einzelproben mit Etikett nach der neuen Zuordnung – einzeln untersucht oder zurückgestellt, je nachdem, ob eine
+  // 5.16.0 (Codex #93): Einzelproben nach der Zugehörigkeit nach der Übernahme – einzeln untersucht oder zurückgestellt, je nachdem, ob eine
   // Mischprobe sie jetzt enthält. Der Hinweis wechselt nur, solange er noch der erzeugte Text ist.
   asbestProben.forEach(p=>{if(!asbestKitIstEp(p)||p.asbestKit.datei!==String(d.id)||istStorniert(p))return;
     const m=asbestMischprobeVon(p),a=p.asbestKit;
     if(m){delete a.einzeln;if(m.asbestKit&&m.asbestKit.lp)a.lp=m.asbestKit.lp;else delete a.lp;}else{a.einzeln=true;delete a.lp;}
-    if(!nrIstFest(p))return;const par=asbestParameter(p.matrix);
+    const par=asbestParameter(p.matrix);   // auch neue Einzelproben, die die Datei einer festen Mischprobe zuordnet (sie nimmt sie nicht mehr auf)
     if(!m&&p.notiz===ASBEST_RUECKSTELLUNG)p.notiz=par;else if(m&&p.notiz===par)p.notiz=ASBEST_RUECKSTELLUNG;});
   // Eine Mischprobe ist ein Material (Codex #88): Haben ihre Einzelproben mit Etikett (fest, unverändert) eine andere Matrix als
   // die Datei bzw. der Dialog, gilt die der festen Einzelproben – für die Mischprobe und ihre ersetzten Einzelproben.
