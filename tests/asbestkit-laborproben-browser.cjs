@@ -37,19 +37,19 @@ const datei = (o = {}) => JSON.stringify(Object.assign({
     await page.goto(`http://127.0.0.1:${server.address().port}/index.html`);
     await page.evaluate(() => { document.querySelectorAll('.modal-overlay.open').forEach(m => m.classList.remove('open')); document.querySelectorAll('dialog[open]').forEach(d => d.close()); });
 
-    // Lesen: ungültige Bezüge fallen weg, doppelte zählen einmal, mehr als 5 gesperrt, ohne Feld null
+    // Lesen: ungültige Bezüge fallen weg, doppelte zählen einmal, mehr als 5 erlaubt (Wahl Dr. S: nur Hinweis), ohne Feld null
     const pur = await page.evaluate(t => {
       const d = JSON.parse(t), lp = (x) => asbestKitLesen(JSON.stringify(Object.assign({}, d, { laborproben: x }))).lp;
       return {
         ok: asbestKitLesen(t).lp, ohne: lp(undefined), leer: lp([]),
         bereinigt: lp([{ aus: [{ einheit: 1, ep: 3 }, { einheit: 9, ep: 1 }, { einheit: 1, ep: 1 }] }, { aus: [{ einheit: 1, ep: 1 }] }, { aus: [{ einheit: '2', ep: '2' }] }]),
-        zuViel: (() => { try { lp([{ aus: [1, 2, 3, 4, 5, 6].map(n => ({ einheit: 3, ep: n })) }]); } catch (e) { return e.message; } })()
+        viel: lp([{ aus: [1, 2, 3, 4, 5, 6].map(n => ({ einheit: 3, ep: n })) }])
       };
     }, datei());
     assert.deepEqual(pur.ok.map(l => [l.nr, l.aus.map(a => a.einheit + '.' + a.ep)]), [[1, ['1.1', '1.2', '2.1', '2.2']], [2, ['4.1']]]);
     assert.equal(pur.ohne, null); assert.equal(pur.leer, null);
     assert.deepEqual(pur.bereinigt.map(l => [l.nr, l.aus.map(a => a.einheit + '.' + a.ep)]), [[1, ['1.1']], [2, ['2.2']]]);
-    assert.match(pur.zuViel, /Laborprobe 1 .* 6 Einzelproben – höchstens 5/);
+    assert.equal(pur.viel[0].aus.length, 6);
 
     // Dialog
     await page.evaluate(() => { document.getElementById('proj-nr').value = '99.9005'; });
@@ -133,6 +133,18 @@ const datei = (o = {}) => JSON.stringify(Object.assign({
     assert.match(await page.textContent('#lk-ak-fehler'), /Laborprobe 1 enthält Proben mit Etikett und verschiedener Matrix \(Putz \/ Spachtel, Bitumen \/ Kleber\)/);
     assert.equal(await page.evaluate(() => JSON.stringify(asbestProben)), vorher, 'nichts geändert');
     await page.locator('#lk-dlg-asbestkit [data-zu]').click();
+
+    // Mehr als 5 Einzelproben in einer Laborprobe (Wahl Dr. S 16.12.2026): Hinweis im Dialog, Übernahme geht – z. B. zwei Einheiten mit je 4
+    await page.evaluate(() => { asbestProben = []; feldprotokolle = []; renummerieren(); });
+    const viel = JSON.parse(datei()); viel.einheiten = [E(1, 'Deckenputz', 'UG Hof', PUTZ, { stufe: 80, einzelproben: 4, entnommen: 4, jeMischprobe: [4] }), E(2, 'Deckenputz', 'UG Hof Mitte', PUTZ, { stufe: 80, einzelproben: 4, entnommen: 4, jeMischprobe: [4] })];
+    viel.laborproben = [{ nr: 1, aus: [1, 2].flatMap(e => [1, 2, 3, 4].map(ep => ({ einheit: e, ep }))) }];
+    await page.evaluate(t => asbestKitOeffnen(t, 'x.json'), JSON.stringify(viel));
+    assert.match(await page.textContent('#lk-ak-lp-viel'), /Mehr als 5 Einzelproben in einer Mischprobe: Laborprobe 1 \(8\)/);
+    await page.click('#lk-ak-ok');
+    const st5 = await stand();
+    assert.deepEqual(st5.p.map(p => [p.nr, p.z3]), [1, 2, 3, 4, 5, 6, 7, 8].map(n => [n, 'Deckenputz']).concat([[9, 'Mischprobe aus Proben 1–8']]));
+    assert.deepEqual(st5.p[8].aus, [1, 2, 3, 4, 5, 6, 7, 8]); assert.deepEqual(st5.fp[0].map(w => w.probenNr), ['1–8 → 9']);
+    assert.equal(await page.evaluate(() => pruefeAufDuplikate(asbestProben).size), 0);
 
     // Matrix-Prüfung: Laborprobe aus Einheiten mit verschiedener Matrix wird nicht übernommen
     await page.evaluate(() => { asbestProben = []; feldprotokolle = []; renummerieren(); });

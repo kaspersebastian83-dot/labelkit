@@ -2456,6 +2456,15 @@ td.col-del .btn-ghost:disabled{text-decoration:none}
     <div style="display:flex;flex-direction:column;gap:16px">
       <div style="border-left:3px solid #5469b8;padding-left:14px">
         <div style="font-family:var(--mono);font-size:11px;color:#5469b8;margin-bottom:4px">v5.16.0 · 16.12.2026</div>
+        <div style="font-weight:600;font-size:13px;margin-bottom:6px">Laborproben von Hand aus AsbestKit</div>
+        <ul style="font-size:12px;color:var(--text-muted);line-height:1.8;padding-left:16px">
+          <li>In AsbestKit (ab 1.23.0) lassen sich Einheiten ankreuzen und zu einer Laborprobe zusammenfassen. „Aus AsbestKit übernehmen“ legt deren Einzelproben an ihrer Stelle an und die Probe „Mischprobe aus Proben …“ je Laborprobe am Ende der Tabelle.</li>
+          <li>Einheiten ohne Laborprobe bleiben wie bisher: je Einheit die Mischprobe direkt hinter ihren Einzelproben.</li>
+          <li>Eine Laborprobe braucht dieselbe Matrix. Hat sie mehr als 5 Einzelproben, weist der Dialog darauf hin.</li>
+        </ul>
+      </div>
+      <div style="border-left:3px solid #5469b8;padding-left:14px">
+        <div style="font-family:var(--mono);font-size:11px;color:#5469b8;margin-bottom:4px">v5.15.0 · 15.12.2026</div>
         <div style="font-weight:600;font-size:13px;margin-bottom:6px">Matrix aus AsbestKit übernehmen</div>
         <ul style="font-size:12px;color:var(--text-muted);line-height:1.8;padding-left:16px">
           <li>AsbestKit (ab 1.18.0) wählt die Matrix schon vor Ort. „Aus AsbestKit übernehmen“ setzt sie direkt, darunter steht „aus AsbestKit“. Nur Einheiten ohne Matrix bekommen wie bisher einen Vorschlag aus Bauteil und Raum („Vorschlag – bitte prüfen“).</li>
@@ -8336,6 +8345,7 @@ function asbestKitLesen(text){
    ep = n-te Einzelprobe der Einheit (1 … Summe von jeMischprobe). AsbestKit fasst ganze Einheiten zusammen. Einheiten in einer Laborprobe:
    ihre Einzelproben an ihrer Stelle, die Mischprobe je Laborprobe am Ende der Tabelle. Einheiten ohne Laborprobe wie bisher (je Beutel
    eine Mischprobe direkt dahinter). Einzelproben einer Einheit, die nur teilweise zugeordnet ist, werden einzeln untersucht. Ohne das Feld wie bisher.
+   Eine Laborprobe von Hand darf mehr als 5 Einzelproben haben (nur Hinweis im Dialog); „+ Mischprobe“ in LabelKit bleibt bei höchstens 5.
    Rückgabe: [{nr, aus:[{einheit:String, ep:Number}]}] (nur gültige Bezüge, jede Einzelprobe einmal, leere weg) oder null. */
 function asbestKitLaborproben(roh,ein){
   if(!Array.isArray(roh)||!roh.length)return null;
@@ -8344,7 +8354,7 @@ function asbestKitLaborproben(roh,ein){
     const aus=[];(l&&Array.isArray(l.aus)?l.aus:[]).forEach(a=>{const e=String(a&&a.einheit),n=Math.floor(Number(a&&a.ep));
       if(!ges.has(e)||!(n>=1&&n<=ges.get(e))||seen.has(e+'|'+n))return;seen.add(e+'|'+n);aus.push({einheit:e,ep:n});});
     if(!aus.length)return;
-    if(aus.length>ASBEST_MP_MAX_EP)throw new Error('Laborprobe '+(r.length+1)+' in der AsbestKit-Datei hat '+aus.length+' Einzelproben – höchstens '+ASBEST_MP_MAX_EP+'. Bitte in AsbestKit aufteilen.');
+    // mehr als ASBEST_MP_MAX_EP Einzelproben: kein Fehler, der Dialog weist darauf hin (Wahl Dr. S 16.12.2026 – in AsbestKit bewusst so zusammengestellt)
     r.push({nr:r.length+1,aus});
   });
   return r.length?r:null;
@@ -8537,6 +8547,7 @@ function asbestKitOeffnen(text,dateiname){
     +d.einheiten.length+' Einheit'+(d.einheiten.length===1?'':'en')+' → <b>'+ep+' Einzelprobe'+(ep===1?'':'n')+', '+hand.length+' Laborprobe'+(hand.length===1?'':'n')+' (in AsbestKit von Hand zusammengestellt)'+(autoMp?', '+autoMp+' Mischprobe'+(autoMp===1?'':'n')+' je Einheit':'')+'</b> und ein Feldprotokoll „Materialprobe Asbest“.'
     +'<br><span class="m">Die Probe „Mischprobe aus Proben …“ (ohne Etikett, wird untersucht) einer Laborprobe von Hand steht am Ende der Tabelle, die übrigen direkt hinter ihren Einzelproben.</span>'
     +(lpEinzeln?'<br>'+lpEinzeln+' Einzelprobe'+(lpEinzeln===1?'':'n')+' ohne Laborprobe '+(lpEinzeln===1?'wird':'werden')+' einzeln untersucht.':'')
+    +(hand.some(l=>l.aus.length>ASBEST_MP_MAX_EP)?'<br><span id="lk-ak-lp-viel">Mehr als '+ASBEST_MP_MAX_EP+' Einzelproben in einer Mischprobe: '+hand.filter(l=>l.aus.length>ASBEST_MP_MAX_EP).map(l=>'Laborprobe '+l.nr+' ('+l.aus.length+')').join(', ')+'. Üblich sind höchstens '+ASBEST_MP_MAX_EP+' – so in AsbestKit zusammengestellt.</span>':'')
     +(geplant?'<br>Nicht für jeden Beutel wurden in AsbestKit Einzelproben gezählt – dort gilt die Planzahl. Bitte prüfen.':'')
     +(schon?'<br>Diese Datei wurde schon einmal übernommen ('+schon+' Proben): Proben ohne Etikett werden ersetzt, Proben mit Etikett bleiben unverändert.':'')
     :'<b>'+esc(K.projektNr)+(K.objekt?' '+esc(K.objekt):'')+'</b> · Probenahme '+esc(K.datum||'–')+(K.probenehmer?' · '+esc(K.probenehmer):'')+'<br>'
@@ -8629,7 +8640,7 @@ function asbestKitProtokollRtf(rec,proben){
     if(zus)b+=zeile(['',zus],[650,8989]);
   });
   b+='\\pard\\plain\\sb120\\f0\\fs16 '+re(proben.some(istAsbestMischprobe)
-    ?(proben.some(p=>p.asbestKit&&p.asbestKit.vonHand)?'EP = Einzelprobe, MP = Mischprobe (aus höchstens 5 Einzelproben, in AsbestKit von Hand zusammengestellt). Einzelproben ohne Mischprobe werden einzeln untersucht.'   // 5.16.0
+    ?(proben.some(p=>p.asbestKit&&p.asbestKit.vonHand)?'EP = Einzelprobe, MP = Mischprobe (in AsbestKit von Hand zusammengestellt). Einzelproben ohne Mischprobe werden einzeln untersucht.'   // 5.16.0
       :'EP = Einzelprobe, MP = Mischprobe (aus höchstens 5 Einzelproben derselben Einheit).')+' Einzelproben einer Mischprobe sind einzeln verpackt und werden zurückgestellt; die Mischprobe bildet das Labor und untersucht sie. Bei positivem Befund können die Einzelproben einzeln nachuntersucht werden.'
     :'EP = Einzelproben je Einheit, MP = Mischprobe (aus höchstens 5 Einzelproben derselben Einheit).')+'\\par\n';
   b+='\\pard\\plain\\sb480\\f0\\fs20\n'+zeile(['Ort / Datum: '+[K.objekt,K.datum].filter(Boolean).join(', '),'Unterschrift Probenehmer: '+(K.probenehmer||'')],[4820,4819])+'}';
