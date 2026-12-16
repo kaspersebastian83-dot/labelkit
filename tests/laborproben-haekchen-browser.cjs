@@ -227,6 +227,56 @@ const datei = (einheiten, o = {}) => JSON.stringify(Object.assign({
     st = await stand();
     assert.deepEqual(st.fp[0].map(w => w.probenNr), ['4', '1–3 → 6', '5, 7 → 8']); assert.equal(st.fp[0][2].bauteil, 'Ausgleichsmasse, Spachtel');
 
+    // 12) Codex #95: Was im Feldprotokoll von Hand berichtigt wurde, bleibt beim Umstellen – auch in Zeilen, die das Umstellen nicht betrifft.
+    //     Nach dem Abschluss läuft jede Änderung über das Änderungsprotokoll, eine Prüfung der Übertragung ist aufgehoben.
+    await page.evaluate(() => { asbestProben = []; feldprotokolle = []; asbestLpUmschalten(false); renummerieren(); });
+    assert.equal(await uebernehmen(datei(ein, { id: 'ak-haken-3' })), false);
+    await page.evaluate(() => {
+      const r = feldprotokolle[0], ctx = { von: 'Abc', jetzt: '2026-12-16T10:00:00.000Z' };
+      fbeSetze(r, 'mp.1.raum', 'EG Küche', ctx); fbeSetze(r, 'mp.3.anmerkung', 'nachgemessen', ctx); fbeSetzeUnleserlich(r, 'mp.4.foto', true, ctx);
+      fbeAbschliessen(r, ctx); fbePruefen(r, { von: 'Xyz', jetzt: '2026-12-16T11:00:00.000Z' });
+    });
+    const fp = () => page.evaluate(() => { const r = feldprotokolle[0]; return { nr: r.mp.map(m => m.nr), probe: r.mp.map(m => m.probe), w: r.mp.map(m => m.w), unl: Object.keys(r.unl), pruefung: !!r.pruefung, abgeschlossen: !!r.abgeschlossen, aend: r.aenderungen.map(a => [a.feld, a.alt, a.neu]) }; });
+    let f0 = await fp(); assert.equal(f0.pruefung, true); assert.deepEqual(f0.aend, []);
+    await page.click('#lk-lp-knopf'); await haken(1, 3); await akt('neu');
+    let f1 = await fp();
+    assert.deepEqual(f1.w.map(w => w.probenNr), ['2', '4', '5', '1, 3 → 6']); assert.deepEqual(f1.nr, [1, 2, 3, 4]);
+    assert.deepEqual([f1.w[0].raum, f1.w[1].anmerkung], ['EG Küche', 'nachgemessen'], 'Berichtigungen in den übrigen Zeilen bleiben');
+    assert.deepEqual(f1.unl, ['mp.2.foto'], 'der Vermerk „unleserlich“ zieht mit seiner Zeile um');
+    assert.equal(f1.abgeschlossen, true); assert.equal(f1.pruefung, false, 'die Prüfung der Übertragung ist aufgehoben');
+    assert.deepEqual(f1.aend.map(a => a[0] + ' ' + a[2]), ['Probe 1 entfernt (Laborproben in LabelKit umgestellt)', 'Prüfung der Übertragung aufgehoben wegen Änderung',
+      'Probe 3 entfernt (Laborproben in LabelKit umgestellt)', 'Probe 4 hinzugefügt: 1, 3 → 6 (Laborproben in LabelKit umgestellt)']);
+    assert.deepEqual(f1.probe, await page.evaluate(() => [1, 3, 4, 5].map(i => asbestProben[i].id)), 'jede Zeile kennt ihre Probe');
+    // wieder auflösen: die berichtigten Zeilen bleiben, die beiden Proben bekommen neue Zeilen an ihrem Platz
+    await page.click('#lk-lp-pools [data-lp-akt="weg"]');
+    f1 = await fp();
+    assert.deepEqual(f1.w.map(w => w.probenNr), ['1', '2', '3', '4', '5']); assert.deepEqual([f1.w[1].raum, f1.w[3].anmerkung], ['EG Küche', 'nachgemessen']); assert.deepEqual(f1.unl, ['mp.4.foto']);
+    // Feldprotokoll aus der Zeit vor 5.18.0 (Zeilen ohne Bezug zur Probe): gefunden über die Proben-Nr.; eine von Hand ergänzte Zeile bleibt am Ende
+    await page.evaluate(() => { const r = feldprotokolle[0]; r.mp.forEach(m => { delete m.probe; }); fbeMpHinzu(r, {}); r.mp[5].w.raum = 'Nachtrag'; });
+    await haken(4, 5); await akt('neu');
+    f1 = await fp();
+    assert.deepEqual(f1.w.map(w => w.probenNr), ['1', '2', '3', '4, 5 → 6', '']); assert.deepEqual([f1.w[1].raum, f1.w[4].raum], ['EG Küche', 'Nachtrag']); assert.deepEqual(f1.nr, [1, 2, 3, 4, 5]);
+    await akt('zu');
+
+    // 13) Codex #95: Ein Feldprotokoll fasst höchstens 40 untersuchte Proben. Ergäbe das Auflösen bzw. Umstellen mehr, ändert sich nichts.
+    await page.evaluate(() => { asbestProben = []; feldprotokolle = []; asbestLpUmschalten(false); renummerieren(); });
+    const viele = Array.from({ length: 41 }, (_, i) => E(i + 1, 'Putz ' + (i + 1), 'Raum ' + (i + 1)));
+    assert.equal(await uebernehmen(datei(viele, { id: 'ak-haken-4', laborproben: [{ nr: 1, aus: [{ einheit: 1, ep: 1 }, { einheit: 2, ep: 1 }] }] })), false);
+    st = await stand(); assert.equal(st.p.length, 42); assert.equal(st.fp[0].length, 40); assert.equal(st.fp[0][39].probenNr, '1, 2 → 42');
+    const vorher = await page.evaluate(() => JSON.stringify([asbestProben, feldprotokolle, undoStack.length]));
+    await page.click('#lk-lp-knopf');
+    await page.click('#lk-lp-pools [data-lp-akt="weg"]');
+    assert.match(await leiste(), /Das Feldprotokoll \S+ fasst höchstens 40 untersuchte Proben – so wären es 41\. Bitte erst andere Proben zu einer Laborprobe zusammenstellen\./);
+    assert.equal(await page.evaluate(() => JSON.stringify([asbestProben, feldprotokolle, undoStack.length])), vorher, 'nichts geändert, kein Rückgängig-Schritt');
+    assert.match(await page.evaluate(() => asbestLpLoesen([asbestProben[0].id])), /fasst höchstens 40 untersuchte Proben – so wären es 41/);
+    assert.equal(await page.evaluate(() => JSON.stringify([asbestProben, feldprotokolle, undoStack.length])), vorher);
+    // erst zwei andere zusammenstellen (39 untersuchte Proben), dann lässt sich die erste Mischprobe auflösen (40)
+    await haken(3, 4); await akt('neu');
+    st = await stand(); assert.equal(st.fp[0].length, 39);
+    await page.locator('#lk-lp-pools [data-lp-akt="weg"]').first().click();
+    st = await stand(); assert.equal(st.fp[0].length, 40); assert.deepEqual(st.fp[0].slice(0, 3).map(w => w.probenNr), ['1', '2', '5']); assert.equal(st.fp[0][39].probenNr, '3, 4 → 42');
+    await akt('zu');
+
     assert.deepEqual(errors, []);
     console.log('laborproben-haekchen-browser: ok (' + name + ')');
   } finally { await browser.close(); server.close(); }

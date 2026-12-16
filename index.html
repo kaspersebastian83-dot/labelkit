@@ -8296,10 +8296,20 @@ function asbestLpWeg(m){
   if(loeschenWirdStorno(m))probeStornieren(m,{grund:'Laborprobe aufgelöst'});
   else{const i=asbestProben.indexOf(m);if(i>=0)asbestProben.splice(i,1);}
 }
+/** Vor jedem Umstellen: Stand der Feldprotokolle aus AsbestKit (welche Zeile zu welcher Probe gehört) – nach undoSnapshot aufrufen */
+const asbestLpStand=dateien=>typeof asbestKitZeilenStand==='function'?asbestKitZeilenStand(dateien):new Map();
+/** Nach dem Umstellen der Zugehörigkeit, bevor etwas nachgezogen wird: Fasst das Feldprotokoll das Ergebnis nicht, alles zurück auf den
+   Stand von undoSnapshot (Codex #95: keine untersuchte Probe fällt still aus dem Feldprotokoll). Rückgabe: Fehlertext oder ''. */
+function asbestLpZuViel(stand){
+  const f=typeof asbestKitLaborprobenZuViel==='function'?asbestKitLaborprobenZuViel(stand):'';if(!f)return '';
+  const snap=JSON.parse(undoStack.pop());asbestProben=snap.asbestProben||[];asbestNextId=snap.asbestNextId||1;
+  renummerieren();renderAsbestTable();
+  return f;
+}
 /** Nach jedem Umstellen: neu nummerieren (zieht Texte und Parameter nach), Feldprotokolle aus AsbestKit, Tabelle */
-function asbestLpFertig(dateien,text){
+function asbestLpFertig(dateien,stand,text){
   renummerieren();
-  if(typeof asbestKitNachLaborproben==='function')asbestKitNachLaborproben(dateien);
+  if(typeof asbestKitNachLaborproben==='function')asbestKitNachLaborproben(dateien,stand);
   asbestLp.sel.clear();asbestLp.ziele=false;asbestLp.meld='';
   renderAsbestTable();markUnsaved();if(text)flash(text);
 }
@@ -8309,7 +8319,7 @@ function asbestLpZuweisen(ziel,ids){
   const wahl=new Set(ids),sel=asbestProben.filter(p=>wahl.has(p.id)&&!asbestLpGrund(p));
   const f=asbestLpPasst(ziel,sel);if(f)return f;
   undoSnapshot();
-  const dateien=asbestLpDateien(ziel?[...sel,ziel]:sel);
+  const dateien=asbestLpDateien(ziel?[...sel,ziel]:sel),stand=asbestLpStand(dateien);
   asbestLpHerausnehmen(sel,ziel);
   let m=ziel;
   if(m){
@@ -8324,7 +8334,8 @@ function asbestLpZuweisen(ziel,ids){
   }
   // eine Mischprobe ist ein Material: Proben noch ohne Matrix bekommen die der Mischprobe
   if(m.matrix)asbestLpGlieder(m).forEach(p=>{if(!p.matrix)p.matrix=m.matrix;});
-  asbestLpFertig(dateien);
+  const zuViel=asbestLpZuViel(stand);if(zuViel)return zuViel;
+  asbestLpFertig(dateien,stand);
   const n=asbestLpGlieder(m).length;
   flash('Probe '+probeNr(m)+' „'+m.z3+'“ '+(ziel?'ergänzt':'am Ende der Tabelle angelegt')+' ✓ (ohne Etikett, wird untersucht – die Einzelproben werden zurückgestellt)'
     +(n>ASBEST_MP_MAX_EP?' · mehr als '+ASBEST_MP_MAX_EP+' Einzelproben, üblich sind höchstens '+ASBEST_MP_MAX_EP:''));
@@ -8335,19 +8346,22 @@ function asbestLpLoesen(ids){
   const wahl=new Set(ids),sel=asbestProben.filter(p=>wahl.has(p.id)&&!asbestLpGrund(p)&&asbestMischprobeVon(p));
   if(!sel.length)return 'Keine der angekreuzten Proben gehört zu einer Mischprobe.';
   undoSnapshot();
-  const dateien=asbestLpDateien(sel);
+  const dateien=asbestLpDateien(sel),stand=asbestLpStand(dateien);
   asbestLpHerausnehmen(sel,null);
-  asbestLpFertig(dateien,sel.length===1?'Probe '+probeNr(sel[0])+' wird wieder für sich untersucht ✓':sel.length+' Proben werden wieder für sich untersucht ✓');
+  const zuViel=asbestLpZuViel(stand);if(zuViel)return zuViel;
+  asbestLpFertig(dateien,stand,sel.length===1?'Probe '+probeNr(sel[0])+' wird wieder für sich untersucht ✓':sel.length+' Proben werden wieder für sich untersucht ✓');
   return '';
 }
-/** Eine Mischprobe auflösen: ihre Proben werden wieder für sich untersucht */
+/** Eine Mischprobe auflösen: ihre Proben werden wieder für sich untersucht. Rückgabe: Fehlertext oder ''. */
 function asbestLpAufloesen(id){
-  const m=asbestLpPools().find(x=>x.id===id);if(!m)return;
-  if(nrIstFest(m)){flash('🔒 Mischprobe '+probeNr(m)+' hat eine feste Nummer – bei Bedarf in ihrer Zeile stornieren.');return;}
+  const m=asbestLpPools().find(x=>x.id===id);if(!m)return '';
+  if(nrIstFest(m)){flash('🔒 Mischprobe '+probeNr(m)+' hat eine feste Nummer – bei Bedarf in ihrer Zeile stornieren.');return '';}
   undoSnapshot();
-  const dateien=asbestLpDateien([m]),nr=probeNr(m);
+  const dateien=asbestLpDateien([m]),stand=asbestLpStand(dateien),nr=probeNr(m);
   asbestLpWeg(m);
-  asbestLpFertig(dateien,'Mischprobe '+nr+' aufgelöst ✓ – ihre Proben werden wieder für sich untersucht');
+  const zuViel=asbestLpZuViel(stand);if(zuViel){flash('🔒 '+zuViel);return zuViel;}
+  asbestLpFertig(dateien,stand,'Mischprobe '+nr+' aufgelöst ✓ – ihre Proben werden wieder für sich untersucht');
+  return '';
 }
 /* Oberfläche */
 function asbestLpUmschalten(an){
@@ -8367,7 +8381,7 @@ function asbestLpAktion(a,id){
   else if(a==='loesen')f=asbestLpLoesen(ids);
   else if(a==='ziele'){asbestLp.ziele=!asbestLp.ziele;asbestLp.meld='';}
   else if(a==='abwahl'){asbestLp.sel.clear();asbestLp.ziele=false;asbestLp.meld='';renderAsbestTable();return;}
-  else if(a==='weg'){asbestLpAufloesen(id);return;}
+  else if(a==='weg'){f=asbestLpAufloesen(id);if(!f)return;}
   else if(a==='zu'){asbestLpUmschalten(false);return;}
   if(f){asbestLp.meld=f;}
   asbestLpLeiste();
@@ -8749,15 +8763,23 @@ function asbestKitZugehoerigkeit(datei){
     if(!m&&p.notiz===ASBEST_RUECKSTELLUNG)p.notiz=par;else if(m&&p.notiz===par)p.notiz=ASBEST_RUECKSTELLUNG;});
 }
 /** 5.18.0: Nach „Laborproben zusammenstellen“ in LabelKit – Zugehörigkeit und die Zeilen der Feldprotokolle der betroffenen Dateien
-   nachziehen (eine Zeile je untersuchter Probe). Der Kopf des Feldprotokolls bleibt, wie er ist. */
-function asbestKitNachLaborproben(dateien){
+   nachziehen (eine Zeile je untersuchter Probe). stand = asbestKitZeilenStand VOR dem Umstellen. Der Kopf des Feldprotokolls bleibt, wie er
+   ist; was in den Zeilen von Hand berichtigt wurde, auch (asbestKitZeilenAbgleichen). */
+function asbestKitNachLaborproben(dateien,stand){
   if(!dateien||!dateien.size||typeof feldprotokolle==='undefined')return;
+  const ctx={von:typeof aktuellesKuerzel==='function'?aktuellesKuerzel():'',jetzt:new Date().toISOString()};
   dateien.forEach(datei=>{
     asbestKitZugehoerigkeit(datei);
-    const rec=feldprotokolle.find(r=>r&&r.typ==='asbestmat'&&r.asbestKit&&r.asbestKit.datei===datei);if(!rec)return;
-    const n=asbestKitZeilenFuellen(rec);
-    if(n>ASBESTKIT_MAX_PROBEN&&typeof flash==='function')flash('Feldprotokoll '+rec.formularId+' fasst höchstens '+ASBESTKIT_MAX_PROBEN+' Zeilen – '+(n-ASBESTKIT_MAX_PROBEN)+' untersuchte Proben stehen nicht darin.');
+    const v=stand&&stand.get(datei);if(!v||!feldprotokolle.includes(v.rec))return;
+    asbestKitZeilenAbgleichen(v.rec,v.zu,ctx);
   });
+}
+/** 5.18.0 (Codex #95): Fasst das Feldprotokoll, was das Umstellen ergibt? Vor dem Ändern der Feldprotokolle geprüft – es fasst höchstens
+   ASBESTKIT_MAX_PROBEN Zeilen, und keine untersuchte Probe darf still herausfallen. Rückgabe: Fehlertext oder ''. */
+function asbestKitLaborprobenZuViel(stand){
+  for(const [datei,v] of stand||[]){const n=asbestKitUntersucht(datei).length;
+    if(n>ASBESTKIT_MAX_PROBEN&&n>v.zahl)return 'Das Feldprotokoll '+v.rec.formularId+' fasst höchstens '+ASBESTKIT_MAX_PROBEN+' untersuchte Proben – so wären es '+n+'. Bitte erst andere Proben zu einer Laborprobe zusammenstellen.';}
+  return '';
 }
 /** 5.12.0: Nummern-Texte einer AsbestKit-Probe im Feldprotokoll – Proben-Nr. („A1–A3 → A4“ bzw. „4“) und der Teil der Anmerkung. */
 function asbestKitNrTexte(p){
@@ -8775,20 +8797,65 @@ function asbestKitFeldprotokolleNachziehen(vorher){
       const t=paare.find(([alt])=>alt.teil&&typeof w.anmerkung==='string'&&w.anmerkung.includes(alt.teil));if(t)w.anmerkung=w.anmerkung.replace(t[0].teil,t[1].teil);}
   }
 }
-/** Zeilen des Feldprotokolls aus den Proben im Projekt: eine Zeile je untersuchter Probe der Datei (Mischproben und Proben, die in keiner
-   Mischprobe stehen). 5.18.0 eigene Funktion – auch nach „Laborproben zusammenstellen“ in LabelKit. Rückgabe: Zahl der untersuchten Proben. */
-function asbestKitZeilenFuellen(rec){
-  const datei=rec.asbestKit.datei,alle=asbestProben.filter(p=>!istStorniert(p)&&asbestKitGehoertZu(p,datei)&&asbestKitZeile(p)),proben=alle.slice(0,ASBESTKIT_MAX_PROBEN);
-  rec.mp=Array.from({length:Math.max(1,proben.length)},(_,i)=>({nr:i+1,w:fbeLeereWerte(FBE_SCHEMA.asbestmat.mp)}));
-  proben.forEach((p,i)=>{const w=rec.mp[i].w,a=asbestKitAngaben(p),t=asbestKitNrTexte(p),ep=t.ep;   // 5.12.0: „A1–A3 → A4“ bei eigenen Asbest-Nummern
-    w.probenNr=t.nr;w.foto=a.foto||'';w.raum=p.z2||'';w.bauteil=(ep.length&&a.bauteil)||p.z3||'';w.bindung=ASBEST_BINDUNG_VORSCHLAEGE.includes(p.z4)?p.z4:'';
-    w.zustand=String(p.zustand||'').split(',').map(t=>t.trim()).filter(Boolean);w.analog=a.analog||'';
-    w.anmerkung=[a.stufe?'Trefferwahrscheinlichkeit '+a.stufe+' %':'',ep.length?t.teil+(a.von>1?' ('+a.mp+'/'+a.von+')':'')+(a.inLabelKit?', in LabelKit zusammengestellt':a.vonHand?', in AsbestKit von Hand zusammengestellt':'')
+/** Untersuchte Proben einer AsbestKit-Datei im Projekt – je eine Zeile im Feldprotokoll (Mischproben und Proben, die in keiner Mischprobe stehen) */
+const asbestKitUntersucht=datei=>asbestProben.filter(p=>!istStorniert(p)&&asbestKitGehoertZu(p,datei)&&asbestKitZeile(p));
+/** Die Werte der Feldprotokoll-Zeile, wie sie sich aus der Probe ergeben */
+function asbestKitZeileWerte(p){
+  const a=asbestKitAngaben(p)||{},t=asbestKitNrTexte(p),ep=t.ep;   // 5.12.0: „A1–A3 → A4“ bei eigenen Asbest-Nummern
+  return {probenNr:t.nr,foto:a.foto||'',raum:p.z2||'',bauteil:(ep.length&&a.bauteil)||p.z3||'',bindung:ASBEST_BINDUNG_VORSCHLAEGE.includes(p.z4)?p.z4:'',
+    zustand:String(p.zustand||'').split(',').map(t=>t.trim()).filter(Boolean),analog:a.analog||'',
+    anmerkung:[a.stufe?'Trefferwahrscheinlichkeit '+a.stufe+' %':'',ep.length?t.teil+(a.von>1?' ('+a.mp+'/'+a.von+')':'')+(a.inLabelKit?', in LabelKit zusammengestellt':a.vonHand?', in AsbestKit von Hand zusammengestellt':'')
       :asbestKitEinzige(p)?''   // 5.17.0: die eine Probe der Einheit – kein Hinweis auf Misch- oder Einzelproben
       :asbestKitIstEp(p)&&a.epOrd&&!a.vonHand?'Probe '+asbestKitNvonM(a)+' der Einheit – wird einzeln untersucht'   // 5.17.0: mehrere Proben einer Einheit, keine Laborprobe
       :asbestKitIstEp(p)?'Einzelprobe '+asbestKitNvonM(a)+' der Einheit, ohne '+(a.vonHand?'Laborprobe':'Mischprobe')+' – wird einzeln untersucht'
-      :a.ep?a.ep+' Einzelproben je Einheit, Mischprobe '+a.mp+'/'+a.von:'',a.bem].filter(Boolean).join(' · ');});
+      :a.ep?a.ep+' Einzelproben je Einheit, Mischprobe '+a.mp+'/'+a.von:'',a.bem].filter(Boolean).join(' · ')};
+}
+/** Zeilen des Feldprotokolls aus den Proben im Projekt neu aufbauen (Übernahme der Datei): eine Zeile je untersuchter Probe. Jede Zeile
+   merkt sich ihre Probe (probe = id), damit ein späteres Umstellen der Laborproben sie wiederfindet. Rückgabe: Zahl der untersuchten Proben. */
+function asbestKitZeilenFuellen(rec){
+  const alle=asbestKitUntersucht(rec.asbestKit.datei),proben=alle.slice(0,ASBESTKIT_MAX_PROBEN);
+  rec.mp=Array.from({length:Math.max(1,proben.length)},(_,i)=>({nr:i+1,w:fbeLeereWerte(FBE_SCHEMA.asbestmat.mp)}));
+  proben.forEach((p,i)=>{rec.mp[i].probe=p.id;Object.assign(rec.mp[i].w,asbestKitZeileWerte(p));});
   return alle.length;
+}
+/** 5.18.0 (Codex #95): Stand der Feldprotokolle VOR dem Umstellen der Laborproben – je Datei: welche Zeile zu welcher untersuchten Probe
+   gehört (probe = id; Feldprotokolle vor 5.18.0: nach der Proben-Nr.) und welche Werte sich für sie aus der Probe ergaben. */
+function asbestKitZeilenStand(dateien){
+  const st=new Map();if(!dateien||typeof feldprotokolle==='undefined')return st;
+  dateien.forEach(datei=>{
+    const rec=feldprotokolle.find(r=>r&&r.typ==='asbestmat'&&r.asbestKit&&r.asbestKit.datei===datei&&Array.isArray(r.mp));if(!rec)return;
+    const zu=new Map(),frei=new Set(rec.mp);
+    const paare=asbestKitUntersucht(datei).map(p=>[p,asbestKitZeileWerte(p)]);
+    paare.forEach(([p,w])=>{const z=rec.mp.find(m=>frei.has(m)&&m.probe===p.id);if(z){frei.delete(z);zu.set(p.id,{zeile:z,werte:w});}});
+    paare.forEach(([p,w])=>{if(zu.has(p.id))return;const z=rec.mp.find(m=>frei.has(m)&&m.probe==null&&m.w&&m.w.probenNr===w.probenNr);if(z){frei.delete(z);zu.set(p.id,{zeile:z,werte:w});}});
+    st.set(datei,{rec,zu,zahl:paare.length});
+  });
+  return st;
+}
+/** 5.18.0 (Codex #95): Zeilen eines Feldprotokolls nach dem Umstellen der Laborproben abgleichen statt neu aufbauen. Die Zeile einer Probe,
+   die weiter untersucht wird, bleibt: Es ändern sich nur Felder, die noch den Wert tragen, der sich vorher aus der Probe ergab – was im
+   Feldprotokoll von Hand berichtigt wurde, bleibt. Eine neue Mischprobe (bzw. eine Probe, die wieder für sich untersucht wird) bekommt eine
+   neue Zeile, die Zeile einer Probe, die jetzt in einer Mischprobe steht, geht. Zeilen ohne Probe (von Hand ergänzt) bleiben am Ende.
+   Nach dem Abschluss läuft alles über das Änderungsprotokoll (fbeProtokoll/fbeSetze) – eine Prüfung der Übertragung ist dann aufgehoben. */
+function asbestKitZeilenAbgleichen(rec,zu,ctx){
+  const S=FBE_SCHEMA.asbestmat,warum=' (Laborproben in LabelKit umgestellt)',text=m=>String(m.w&&m.w.probenNr||'').trim()||'leer';
+  const proben=asbestKitUntersucht(rec.asbestKit.datei),belegt=new Set([...zu.values()].map(v=>v.zeile)),genutzt=new Set(),plan=[];
+  proben.forEach(p=>{const v=zu.get(p.id);
+    if(v&&rec.mp.includes(v.zeile)&&!genutzt.has(v.zeile)){genutzt.add(v.zeile);plan.push({zeile:v.zeile,alt:v.werte,p});}
+    else plan.push({zeile:{nr:0,probe:p.id,w:fbeLeereWerte(S.mp)},p,neu:true});});
+  const frei=rec.mp.filter(m=>!belegt.has(m)&&!(fbeMpLeer(rec,rec.mp.indexOf(m))&&plan.length));   // von Hand ergänzte Zeilen; die leere Zeile eines leeren Protokolls geht
+  rec.mp.forEach(m=>{if(belegt.has(m)&&!genutzt.has(m))fbeProtokoll(rec,S.mpName+' '+m.nr,text(m),'entfernt'+warum,ctx);});
+  // Vermerke „unleserlich“ hängen an der Stelle der Zeile (mp.<i>.<feld>) – mit den Zeilen umziehen
+  const zeilen=[...plan.map(x=>x.zeile),...frei],unl={};
+  for(const [pfad,v] of Object.entries(rec.unl||{})){const t=pfad.split('.');
+    if(t[0]!=='mp'){unl[pfad]=v;continue;}
+    const i=zeilen.indexOf(rec.mp[Number(t[1])]);if(i>=0){t[1]=String(i);unl[t.join('.')]=v;}}
+  rec.mp=zeilen.length?zeilen:[{nr:1,w:fbeLeereWerte(S.mp)}];rec.unl=unl;
+  rec.mp.forEach((m,i)=>{m.nr=i+1;});
+  plan.forEach((x,i)=>{const w=asbestKitZeileWerte(x.p);x.zeile.probe=x.p.id;
+    if(x.neu){Object.assign(x.zeile.w,w);fbeProtokoll(rec,S.mpName+' '+x.zeile.nr,'—','hinzugefügt: '+w.probenNr+warum,ctx);return;}
+    for(const k of Object.keys(w))if(fbeGleich(x.zeile.w[k],x.alt[k])&&!fbeGleich(x.zeile.w[k],w[k]))fbeSetze(rec,'mp.'+i+'.'+k,w[k],ctx);});
+  return proben.length;
 }
 /** Feldprotokoll „Materialprobe Asbest“ aus der Datei anlegen bzw. (gleiche Datei) ersetzen. Gibt die Formular-ID zurück. */
 function asbestKitFeldprotokoll(d){
