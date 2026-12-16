@@ -8296,8 +8296,11 @@ function asbestLpWeg(m){
   if(loeschenWirdStorno(m))probeStornieren(m,{grund:'Laborprobe aufgelöst'});
   else{const i=asbestProben.indexOf(m);if(i>=0)asbestProben.splice(i,1);}
 }
-/** Vor jedem Umstellen: Stand der Feldprotokolle aus AsbestKit (welche Zeile zu welcher Probe gehört) – nach undoSnapshot aufrufen */
-const asbestLpStand=dateien=>typeof asbestKitZeilenStand==='function'?asbestKitZeilenStand(dateien):new Map();
+/** Vor jedem Umstellen: Stand der Feldprotokolle aus AsbestKit (welche Zeile zu welcher Probe gehört) – nach undoSnapshot aufrufen.
+   Von ALLEN Dateien mit Feldprotokoll, nicht nur den betroffenen (Codex #95): Fällt eine Mischprobe weg, rücken ohne feste Nummern alle
+   Proben dahinter auf – auch die einer anderen Datei, deren Feldprotokoll sie sonst unter der alten Nummer führte. */
+const asbestLpStand=dateien=>typeof asbestKitZeilenStand!=='function'?new Map()
+  :asbestKitZeilenStand(new Set([...dateien,...(typeof feldprotokolle==='undefined'?[]:feldprotokolle).filter(r=>r&&r.typ==='asbestmat'&&r.asbestKit).map(r=>r.asbestKit.datei)]));
 /** Nach dem Umstellen der Zugehörigkeit, bevor etwas nachgezogen wird: Fasst das Feldprotokoll das Ergebnis nicht, alles zurück auf den
    Stand von undoSnapshot (Codex #95: keine untersuchte Probe fällt still aus dem Feldprotokoll). Rückgabe: Fehlertext oder ''. */
 function asbestLpZuViel(stand){
@@ -8766,9 +8769,10 @@ function asbestKitZugehoerigkeit(datei){
    nachziehen (eine Zeile je untersuchter Probe). stand = asbestKitZeilenStand VOR dem Umstellen. Der Kopf des Feldprotokolls bleibt, wie er
    ist; was in den Zeilen von Hand berichtigt wurde, auch (asbestKitZeilenAbgleichen). */
 function asbestKitNachLaborproben(dateien,stand){
-  if(!dateien||!dateien.size||typeof feldprotokolle==='undefined')return;
+  const alle=new Set([...(dateien||[]),...(stand?stand.keys():[])]);   // stand: auch Dateien, deren Proben nur neue Nummern bekommen haben
+  if(!alle.size||typeof feldprotokolle==='undefined')return;
   const ctx={von:typeof aktuellesKuerzel==='function'?aktuellesKuerzel():'',jetzt:new Date().toISOString()};
-  dateien.forEach(datei=>{
+  alle.forEach(datei=>{
     asbestKitZugehoerigkeit(datei);
     const v=stand&&stand.get(datei);if(!v||!feldprotokolle.includes(v.rec))return;
     asbestKitZeilenAbgleichen(v.rec,v.zu,ctx);

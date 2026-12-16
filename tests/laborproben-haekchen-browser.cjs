@@ -277,6 +277,18 @@ const datei = (einheiten, o = {}) => JSON.stringify(Object.assign({
     st = await stand(); assert.equal(st.fp[0].length, 40); assert.deepEqual(st.fp[0].slice(0, 3).map(w => w.probenNr), ['1', '2', '5']); assert.equal(st.fp[0][39].probenNr, '3, 4 → 42');
     await akt('zu');
 
+    // 14) Codex #95: Fällt eine Mischprobe weg, rücken die Proben dahinter auf – auch die einer anderen Datei. Ihr Feldprotokoll zieht mit.
+    await page.evaluate(() => { asbestProben = []; feldprotokolle = []; asbestLpUmschalten(false); renummerieren(); });
+    assert.equal(await uebernehmen(datei(ein.slice(0, 2), { id: 'ak-haken-5', laborproben: [{ nr: 1, aus: [{ einheit: 1, ep: 1 }, { einheit: 2, ep: 1 }] }] })), false);
+    assert.equal(await uebernehmen(datei(ein.slice(2, 4), { id: 'ak-haken-6' })), false);
+    await page.evaluate(() => fbeSetze(feldprotokolle[1], 'mp.1.raum', 'OG Bad links', {}));
+    st = await stand(); assert.deepEqual(st.fp.map(f => f.map(w => w.probenNr)), [['1, 2 → 3'], ['4', '5']]);
+    await page.click('#lk-lp-knopf'); await page.click('#lk-lp-pools [data-lp-akt="weg"]');
+    st = await stand(); assert.deepEqual(st.p.map(p => p.nr), [1, 2, 3, 4]);
+    assert.deepEqual(st.fp.map(f => f.map(w => w.probenNr)), [['1', '2'], ['3', '4']], 'auch das Feldprotokoll der zweiten Datei nennt die neuen Nummern');
+    assert.equal(st.fp[1][1].raum, 'OG Bad links');
+    await akt('zu');
+
     assert.deepEqual(errors, []);
     console.log('laborproben-haekchen-browser: ok (' + name + ')');
   } finally { await browser.close(); server.close(); }
