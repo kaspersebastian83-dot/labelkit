@@ -2,7 +2,13 @@
 
 Deutschsprachige Browser-App für Probenerfassung, Etiketten und Laborübergaben – Schritt ① der Büro-App-Suite **Spektron** (Projektzentrale, LabelKit, FotoKit, PlanKit, BelegKit, SpesenKit; Übersicht im [README der Projektzentrale](https://github.com/kaspersebastian83-dot/Projektzentrale#readme)).
 
-**App öffnen:** https://kaspersebastian83-dot.github.io/labelkit/ · aktuelle Version **5.18.0** (Änderungen in `CHANGELOG.md`)
+**App öffnen:** https://kaspersebastian83-dot.github.io/labelkit/ · aktuelle Version **5.18.1** (Änderungen in `CHANGELOG.md`)
+
+## Neu in 5.18.1 · 21.12.2026 – Bogen A4: Etiketten beginnen am angezeigten Feld
+
+- **„Beginnen bei Feld“** zeigt nach jedem Druck sofort das Feld, an dem der nächste Druck beginnt. Bisher blieb dort oft das alte Feld stehen (vor allem beim erneuten Druck über „Alle Etiketten drucken“ neben „Weiter zum Laborauftrag“), und der nächste Druck begann an einer anderen Stelle als angezeigt.
+- Das Startfeld rückt schon beim Öffnen des Druckfensters weiter. Wurde nicht gedruckt (abgebrochen, Fehldruck), stellt **„Nicht gedruckt? Wieder ab Feld …“** es zurück.
+- Druckt ein zweites LabelKit-Fenster oder ändert dort das Feld, zieht die Anzeige mit.
 
 ## Neu in 5.18.0 · 16.12.2026 – Asbest: Laborproben per Häkchen zusammenstellen
 
