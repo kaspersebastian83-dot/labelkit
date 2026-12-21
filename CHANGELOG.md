@@ -1,5 +1,15 @@
 # Änderungen
 
+## 5.18.1 – 21. Dezember 2026 · Bogen A4: Etiketten beginnen am angezeigten Feld
+
+Rückmeldung Dr. S (21.12.2026): Nach dem Auswählen des Startfelds kamen die Etiketten nicht wie gewählt, sondern „durcheinander“ aus dem Drucker (gewählt Feld 11, die erste Probe stand in Feld 12).
+
+- **Ursache:** Nach einem Bogen-Druck merkt sich LabelKit das nächste freie Feld (`bogenNachDruck`, seit 5.10.0). Die Zeile „Beginnen bei Feld“ wurde aber vorher neu gezeichnet (`etikettenGedrucktMerken`) und zeigte danach weiter das alte Feld. Beim erneuten Druck über „Alle Etiketten drucken“ neben „Weiter zum Laborauftrag“ wurde gar nicht neu gezeichnet. Der nächste Druck begann dann an einem anderen Feld als angezeigt. Ebenso, wenn ein zweites LabelKit-Fenster gedruckt hatte.
+- **Anzeige zieht sofort mit:** `bogenNachDruck` zeichnet nach dem Merken neu; ein `storage`-Ereignis für `lk-bogen-feld` aus einem anderen Fenster ebenso.
+- **„Nicht gedruckt? Wieder ab Feld …“:** Das Startfeld rückt schon beim Öffnen des Druckfensters weiter, auch wenn im Druckdialog abgebrochen wird. Der Link stellt das Startfeld des letzten Drucks in diesem Fenster wieder her (`bogenVorDruck`, nur im Speicher). Er entfällt, sobald ein Feld von Hand gewählt wird oder ein anderes Fenster das Feld ändert. War es ein neuer Bogen, heißt er „Nicht gedruckt? Wieder neuer Bogen“ und ersetzt „Neuer Bogen“.
+- Der Druck selbst (Verteilung auf die Felder, Reihenfolge PAK, Chlorid, Asbest, Sonstige) ist unverändert.
+- **Test:** `tests/bogen-startfeld-anzeige-browser.cjs` (neu).
+
 ## 5.18.0 – 16. Dezember 2026 · Asbest: Laborproben per Häkchen zusammenstellen
 
 Wunsch Dr. S (16.12.2026): Die Laborproben-Bildung aus AsbestKit soll es auch in LabelKit geben, Mischproben sollen aber nicht automatisch entstehen.
