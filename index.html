@@ -8894,7 +8894,7 @@ function asbestKitUebernehmen(d,matrix){
   const schutzVorher=festeNummernVorhanden(),nrVorher=plan.rueckt.length?new Map(asbestProben.filter(p=>!istStorniert(p)&&asbestKitAngaben(p)).map(p=>[p,asbestKitNrTexte(p)])):null;
   plan.rueckt.forEach(p=>{delete p._nr;});   // ohne Etikett: weicht der Nummer, die schon auf einem Beutel klebt, und kommt dahinter
   const jetzt=new Date().toISOString();
-  const s={neu:0,ersetzt:0,entfernt:0,storniert:0,festGeblieben:0,festUeber:0},genutzt=new Set(),probeZu=new Map(),mps=[];
+  const s={neu:0,ersetzt:0,entfernt:0,storniert:0,festGeblieben:0,festUeber:0},genutzt=new Set(),probeZu=new Map(),mps=[],ebenFest=new Set();   // ebenFest: erst durch diese Übernahme fest – ihre Matrix darf sich noch angleichen (Codex #97)
   daten.forEach(x=>{
     const k=asbestKitSchluessel(x),p=alt.get(k),aus=x._aus;delete x._aus;
     let q;
@@ -8902,7 +8902,7 @@ function asbestKitUebernehmen(d,matrix){
     else{q={id:asbestNextId++,...x};asbestProben.push(q);s.neu++;}
     const v=d.nrs&&x.asbestKit.vorOrt?d.nrs.get(x.asbestKit.einheit+'|'+x.asbestKit.epOrd):null;
     if(v){   // Nummer vom Beutel: sofort fest. „Gedruckt“ nur, wenn der Aufkleber vor Ort bestätigt ist – sonst druckt das Büro das Etikett mit
-      if(!nrIstFest(q)){q._nr=v.n;q.nrFest={am:jetzt,anlass:v.geklebt?'Etiketten vor Ort':'AsbestKit'};}
+      if(!nrIstFest(q)){ebenFest.add(q);q._nr=v.n;q.nrFest={am:jetzt,anlass:v.geklebt?'Etiketten vor Ort':'AsbestKit'};}
       if(v.geklebt&&!etikettGedruckt(q)||v.geklebt&&!q.nrFest.etikett)q.nrFest.etikett=jetzt;
     }
     probeZu.set(k,q);if(aus&&!(p&&nrIstFest(p)&&istAsbestMischprobe(p)))mps.push([q,aus]);
@@ -8914,12 +8914,13 @@ function asbestKitUebernehmen(d,matrix){
   // die Datei bzw. der Dialog, gilt die der festen Einzelproben – für die Mischprobe und ihre ersetzten Einzelproben.
   s.matrixFest=0;
   // Eine feste Mischprobe (Übernahme vor 5.11.0) gibt ihre Matrix an die neuen Einzelproben weiter.
+  const vorherFest=p=>nrIstFest(p)&&!ebenFest.has(p);
   mps.forEach(([q])=>{if(!istAsbestMischprobe(q))return;
     const ids=new Set(q.mischAus),mit=asbestProben.filter(p=>ids.has(p.id)&&!istStorniert(p));
-    const fest=nrIstFest(q)?(q.matrix&&mit.some(p=>!nrIstFest(p)&&p.matrix!==q.matrix)?q:null):mit.find(p=>nrIstFest(p)&&p.matrix&&p.matrix!==q.matrix);if(!fest)return;
+    const fest=nrIstFest(q)?(q.matrix&&mit.some(p=>!vorherFest(p)&&p.matrix!==q.matrix)?q:null):mit.find(p=>vorherFest(p)&&p.matrix&&p.matrix!==q.matrix);if(!fest)return;
     const m=fest.matrix;
     if(!nrIstFest(q)){const parAlt=asbestParameter(q.matrix);if(!String(q.notiz||'').trim()||q.notiz===parAlt)q.notiz=asbestParameter(m);q.matrix=m;}
-    mit.forEach(p=>{if(!nrIstFest(p))p.matrix=m;});s.matrixFest++;});
+    mit.forEach(p=>{if(!vorherFest(p))p.matrix=m;});s.matrixFest++;});
   for(const [k,p] of alt){if(genutzt.has(k))continue;
     if(nrIstFest(p)){s.festUeber++;continue;}
     // wie „Löschen“: Sind im Projekt schon Nummern fest, wird storniert (Nummer bleibt vergeben, 5.1.0), sonst entfernt

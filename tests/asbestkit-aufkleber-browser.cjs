@@ -97,6 +97,14 @@ const datei = (ein, o = {}) => JSON.stringify(Object.assign({
     o = await oeffnen(zwei); assert.match(o.info, /bekommt eine neue Nummer dahinter: A3/); await ok();
     assert.deepEqual((await page.evaluate(() => asbestProben.map(p => nrKennung(p) + (istAsbestMischprobe(p) ? ' MP' : '')))).sort(), ['A1', 'A2', 'A3', 'A4 MP']);
 
+    // 6b) Schon übernommene Probe und neue Probe in einer Laborprobe, neue Matrix im Dialog: Die Matrix der früheren gilt für alle (Codex #97)
+    await leer();
+    const matrizes = await page.evaluate(([a, b, putz]) => { const neu = 'Bituminöse Proben / Kleber';
+      asbestKitUebernehmen(asbestKitLesen(a), { 1: putz }); const r = asbestKitUebernehmen(asbestKitLesen(b), { 1: neu, 2: neu });
+      return [r.fehler || '', r.matrixFest, asbestProben.map(p => [nrKennung(p), p.matrix])]; },
+      [datei([E(1, 'Wandputz', 'EG Flur', [1])]), datei([E(1, 'Wandputz', 'EG Flur', [1]), E(2, 'Deckenputz', 'EG Küche', [2])], lp), PUTZ]);
+    assert.deepEqual(matrizes, ['', 1, [['A1', PUTZ], ['A2', PUTZ], ['A3', PUTZ]]]);
+
     // 7) Kaputte Datei: nie still anders nummerieren
     for (const [k, re] of [[x => { x.nummern.pop(); }, /ohne Nummer/], [x => { x.nummern[1].nr = 'A1'; }, /A1 doppelt/], [x => { delete x.nummern; }, /keine Nummern/], [x => { x.nummern[0].nr = 'P1'; }, /„P1“/], [x => { x.fassung = 3; }, /kennt nur Fassung 1 und 2/]]) {
       const x = JSON.parse(d1); k(x); o = await oeffnen(JSON.stringify(x)); assert.match(o.fehler, re); assert.equal(o.ok, false);
