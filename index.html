@@ -1400,7 +1400,7 @@ td.col-del .btn-ghost:disabled{text-decoration:none}
 
     <div class="lk-artkopf" data-art="asbest">
       <div class="lk-arttitel"><h2>Asbestproben</h2><span class="lk-reihe">Material · Raumluft · Kontaktprobe – die Matrix setzt den Untersuchungsparameter (Nachweisgrenze)</span></div>
-      <div class="lk-artknoepfe"><button type="button" class="sp-knopf sp-knopf-app" onclick="addAsbest()">+ Probe</button><button type="button" class="sp-knopf" onclick="addAsbestN(5)">+ 5</button><button type="button" class="sp-knopf" id="lk-lp-knopf" aria-pressed="false" onclick="asbestLpUmschalten()" title="Proben ankreuzen, die das Labor zusammen als eine Probe untersucht: daraus wird am Ende der Tabelle eine „Mischprobe aus Proben …“ – ohne Etikett, wird untersucht; die angekreuzten Proben werden zurückgestellt">Laborproben zusammenstellen</button><button type="button" class="sp-knopf" onclick="lkVorbelegung('asbest')" title="Mehrere Asbestproben mit Datum und Matrix anlegen">Vorbelegung …</button><button type="button" class="sp-knopf" onclick="asbestKitWaehlen()" title="Probenahme aus AsbestKit übernehmen (Datei …_AsbestKit_Probenahme.json): Asbestproben und Feldprotokoll">Aus AsbestKit …</button></div>
+      <div class="lk-artknoepfe"><button type="button" class="sp-knopf sp-knopf-app" onclick="addAsbest()">+ Probe</button><button type="button" class="sp-knopf" onclick="addAsbestN(5)">+ 5</button><button type="button" class="sp-knopf" id="lk-lp-knopf" aria-pressed="false" onclick="asbestLpUmschalten()" title="Proben ankreuzen, die das Labor zusammen als eine Probe untersucht: daraus wird am Ende der Tabelle eine „Mischprobe aus Proben …“ – ohne Etikett, wird untersucht; die angekreuzten Proben werden zurückgestellt">Laborproben zusammenstellen</button><button type="button" class="sp-knopf" onclick="lkVorbelegung('asbest')" title="Mehrere Asbestproben mit Datum und Matrix anlegen">Vorbelegung …</button><button type="button" class="sp-knopf" onclick="asbestKitWaehlen()" title="Probenahme aus AsbestKit übernehmen (Datei …_AsbestKit_Probenahme.json): Asbestproben und Feldprotokoll">Aus AsbestKit …</button><button type="button" class="sp-knopf" id="lk-leer-knopf" onclick="leereEtikettenOeffnen()" title="Etiketten A1, A2 … ohne Probe vordrucken und zum Ortstermin mitnehmen. AsbestKit nennt bei jeder Probe den nächsten Aufkleber.">Leere Etiketten …</button></div>
     </div>
     <div class="lk-artzeilen" id="lk-zeilen-asbest"></div>
     <div class="lk-stash" hidden>
@@ -2065,6 +2065,24 @@ td.col-del .btn-ghost:disabled{text-decoration:none}
   <p class="m">Gespeichert wird das erst zusammen mit dem Nachauftrag – sobald die neuen Proben kopiert, als Excel gespeichert, gedruckt oder mit „Laborauftrag speichern“ übergeben werden.</p>
   <div class="btns"><button type="button" class="sp-knopf" data-zu>Später</button><button type="button" class="sp-knopf" id="lk-a1-keine">Noch nichts beim Labor</button><button type="button" class="sp-knopf sp-knopf-app" id="lk-a1-ok">Übernehmen</button></div>
 </dialog>
+<!-- 5.19.0: LEERE ETIKETTEN A1, A2 … FÜR DEN ORTSTERMIN -->
+<dialog class="lk-dlg" id="lk-dlg-leer" aria-labelledby="lk-leer-t" style="width:min(520px,94vw)">
+  <h3 id="lk-leer-t">Leere Etiketten für den Ortstermin</h3>
+  <p class="m">Nummern zum Aufkleben am Beutel. In AsbestKit „Aufkleber am Beutel benutzen“ einschalten: Es nennt bei jeder Probe den nächsten, und „Aus AsbestKit …“ übernimmt die Nummern unverändert. In diesem Projekt entstehen dadurch noch keine Proben.</p>
+  <p id="lk-leer-projekt" style="margin:8px 0;font-size:14px"></p>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:8px 0;font-size:15px">
+    <label>von A <input type="number" id="lk-leer-von" min="1" max="999" inputmode="numeric" style="width:5.5em;margin-left:4px;padding:7px 9px;font:inherit;border:1px solid #b9c6d2;border-radius:8px"></label>
+    <label>bis A <input type="number" id="lk-leer-bis" min="1" max="999" inputmode="numeric" style="width:5.5em;margin-left:4px;padding:7px 9px;font:inherit;border:1px solid #b9c6d2;border-radius:8px"></label>
+    <span class="m" id="lk-leer-zahl" aria-live="polite"></span>
+  </div>
+  <div style="display:flex;gap:14px;flex-wrap:wrap;margin:8px 0;font-size:14px" role="radiogroup" aria-label="Drucken auf">
+    <label class="lk-schalter"><input type="radio" name="lk-leer-ziel" value="bogen"> Bogen A4 (12 Etiketten)</label>
+    <label class="lk-schalter"><input type="radio" name="lk-leer-ziel" value="rolle"> Rolle 50×30 (M110)</label>
+  </div>
+  <p class="m" id="lk-leer-feld"></p>
+  <div id="lk-leer-fehler" class="lk-zeile lk-gelb" role="alert" hidden></div>
+  <div class="btns"><button type="button" class="sp-knopf" data-zu>Abbrechen</button><button type="button" class="sp-knopf sp-knopf-app" id="lk-leer-ok" onclick="leereEtikettenDrucken()">Drucken</button></div>
+</dialog>
 <!-- 5.8.0: ETIKETTEN-PDF 50 × 30 MM (Handy: Teilen an die Phomemo-App „Print Master“; Laptop: speichern) -->
 <dialog class="lk-dlg" id="lk-dlg-rolle-pdf" aria-labelledby="rpdf-titel" style="width:min(560px,94vw)">
   <h3 id="rpdf-titel">Etiketten-PDF 50 × 30 mm</h3>
@@ -2479,6 +2497,15 @@ td.col-del .btn-ghost:disabled{text-decoration:none}
     </div>
     <div style="overflow-y:auto;padding:20px 28px;flex:1">
     <div style="display:flex;flex-direction:column;gap:16px">
+      <div style="border-left:3px solid #5469b8;padding-left:14px">
+        <div style="font-family:var(--mono);font-size:11px;color:#5469b8;margin-bottom:4px">v5.19.0 · 24.12.2026</div>
+        <div style="font-weight:600;font-size:13px;margin-bottom:6px">Asbest: Aufkleber am Beutel, Nummern vom Ortstermin</div>
+        <ul style="font-size:12px;color:var(--text-muted);line-height:1.8;padding-left:16px">
+          <li>„Leere Etiketten …“ bei den Asbestproben druckt Aufkleber wie A1 bis A40 zum Mitnehmen, auf den Bogen A4 oder die Rolle 50×30. Es entstehen dabei keine Proben.</li>
+          <li>„Aus AsbestKit …“ übernimmt die Nummern von den Beuteln unverändert (AsbestKit ab 1.29.0). Sie sind sofort fest, vor Ort beklebte Etiketten gelten als gedruckt.</li>
+          <li>Gehört eine Nummer im Projekt schon zu einer anderen Probe, nennt LabelKit sie und übernimmt nichts.</li>
+        </ul>
+      </div>
       <div style="border-left:3px solid #5469b8;padding-left:14px">
         <div style="font-family:var(--mono);font-size:11px;color:#5469b8;margin-bottom:4px">v5.18.1 · 21.12.2026</div>
         <div style="font-weight:600;font-size:13px;margin-bottom:6px">Bogen A4: Etiketten beginnen am angezeigten Feld</div>
@@ -3975,7 +4002,7 @@ td.col-del .btn-ghost:disabled{text-decoration:none}
 <div id="flash" style="display:none" class="flash"></div>
 
 <script>
-const APP_VERSION='5.18.1';
+const APP_VERSION='5.19.0';
 // Titel und Versionsknopf folgen immer APP_VERSION (vorher von Hand gepflegt und dabei zweimal vergessen)
 document.title='LabelKit v'+APP_VERSION;
 document.querySelectorAll('button[title="Version und Änderungen anzeigen"]').forEach(b=>{b.textContent='v'+APP_VERSION;});
@@ -6080,6 +6107,15 @@ function rollePdfName(liste){
 function rolleEtikettenPdf(arten){
   let liste=rolleAuswahl(arten);
   if(!liste.length){alert(arten.length===1?ROLLE_LEER[arten[0]]:'Keine Proben vorhanden.');return false;}
+  if(!rollePdfDialogOeffnen())return false;
+  const festNeu=nummernFestlegen(rolleFestListen(liste),'Etiketten-PDF');
+  const nurDiese=new Set(liste.map(x=>x.p));etikettenGedrucktMerken(rolleFestListen(liste));
+  liste=rolleAuswahl(arten,nurDiese);   // Stand nach dem Festlegen – genau das steht in der PDF (5.10.0: dieselben Proben, auch wenn „nur neue“ danach leer ist)
+  if(festNeu)flash('Etiketten-PDF'+festHinweisText(festNeu));
+  rollePdfBauen(liste,rollePdfName(liste));
+  return true;
+}
+function rollePdfDialogOeffnen(){
   const d=document.getElementById('lk-dlg-rolle-pdf');if(!d)return false;
   const $d=id=>document.getElementById(id);
   rollePdfDatei=null;
@@ -6090,11 +6126,11 @@ function rolleEtikettenPdf(arten){
   $d('rpdf-teilen').hidden=true;$d('rpdf-speichern').disabled=true;
   try{d.open||d.showModal();}catch(e){d.setAttribute('open','');}
   rolleTeilenZaehler++;
-  const festNeu=nummernFestlegen(rolleFestListen(liste),'Etiketten-PDF');
-  const nurDiese=new Set(liste.map(x=>x.p));etikettenGedrucktMerken(rolleFestListen(liste));
-  liste=rolleAuswahl(arten,nurDiese);   // Stand nach dem Festlegen – genau das steht in der PDF (5.10.0: dieselben Proben, auch wenn „nur neue“ danach leer ist)
-  if(festNeu)flash('Etiketten-PDF'+festHinweisText(festNeu));
-  const name=rollePdfName(liste),n=liste.length,lauf=++rollePdfLauf;
+  return true;
+}
+/** PDF bauen und im offenen Dialog zum Teilen/Speichern anbieten (5.19.0: auch für leere Etiketten) */
+function rollePdfBauen(liste,name){
+  const $d=id=>document.getElementById(id),n=liste.length,lauf=++rollePdfLauf;
   (async()=>{
     try{
       const blob=await rollePdfErzeugen(liste);
@@ -6110,7 +6146,66 @@ function rolleEtikettenPdf(arten){
       $d('rpdf-stand').textContent='Die PDF konnte nicht erstellt werden ('+(err&&err.message||err)+'). Rückfall: „Bogen A4“ oder am Laptop „Als PDF“.';
     }
   })();
-  return true;
+}
+// ── LEERE ETIKETTEN FÜR DEN ORTSTERMIN (5.19.0) ──────────────────
+// Wahl Dr. S 24.12.2026: „Nummern und vorgedruckte Etiketten zuerst“. Etiketten A1 … A40 ohne Probe, zum Aufkleben am Beutel. AsbestKit (ab 1.29.0)
+// nennt bei jeder Probe den nächsten Aufkleber, „Aus AsbestKit …“ übernimmt die Nummer unverändert. Der Druck legt keine Probe an und
+// macht keine Nummer fest; „Asbestverdacht“ und das Datum (von Hand) gehören auf jeden Beutel.
+const LEER_MAX=200;
+/** Projekt für das Etikett; ohne Projektnummer eine Zeile zum Ausfüllen */
+function leerProjekt(){const p=rolleProjekt('asbest');return p.nr?p:{nr:'Projekt:',name:'_______________',leer:true};}
+function leerVorschlag(){return asbestEigeneNr()?Math.max(0,...asbestProben.map(p=>Number(p._nr)||0))+1:1;}
+function leerNummern(){const v=Number(document.getElementById('lk-leer-von').value),b=Number(document.getElementById('lk-leer-bis').value);
+  if(!Number.isInteger(v)||!Number.isInteger(b)||v<1||b>999)return {fehler:'Bitte Nummern von 1 bis 999 eintragen.'};
+  if(b<v)return {fehler:'Die letzte Nummer ist kleiner als die erste.'};
+  if(b-v+1>LEER_MAX)return {fehler:'Höchstens '+LEER_MAX+' Etiketten auf einmal.'};
+  const fest=asbestEigeneNr()?asbestProben.filter(p=>nrIstFest(p)&&p._nr>=v&&p._nr<=b).map(p=>p._nr):[];
+  if(fest.length)return {fehler:nrBereiche(fest,'A')+(fest.length===1?' ist':' sind')+' in diesem Projekt schon vergeben. Frei ab A'+leerVorschlag()+'.'};
+  return {nrs:Array.from({length:b-v+1},(_,i)=>v+i)};}
+function leereEtikettenOeffnen(){
+  const $=id=>document.getElementById(id),d=$('lk-dlg-leer'),v=leerVorschlag();
+  $('lk-leer-von').value=v;$('lk-leer-bis').value=Math.min(999,v+39);
+  document.querySelectorAll('input[name="lk-leer-ziel"]').forEach(x=>{x.checked=x.value===druckZiel();});
+  leereEtikettenZeichnen();
+  try{d.showModal();}catch(e){d.setAttribute('open','');}
+}
+function leereEtikettenZeichnen(){
+  const $=id=>document.getElementById(id),p=leerProjekt(),l=leerNummern(),F=$('lk-leer-fehler'),rolle=leerZiel()==='rolle';
+  // Mit festen P-Nummern könnte „Aus AsbestKit …“ die A-Nummern nicht übernehmen – gar nicht erst drucken
+  const gesperrt=!asbestEigeneNr()&&!asbestNummernMoeglich()?'In diesem Projekt haben Asbestproben schon feste Nummern der Reihe P. Aufkleber A1, A2 … lassen sich hier nicht übernehmen.':'',f=gesperrt||l.fehler||'';
+  $('lk-leer-projekt').innerHTML=p.leer?'Keine Projektnummer eingetragen: Auf dem Etikett bleibt dafür eine Zeile zum Ausfüllen.':'Auf dem Etikett: <b>'+esc(p.nr)+'</b>'+(p.name?' '+esc(p.name):'');
+  $('lk-leer-zahl').textContent=l.nrs?l.nrs.length+(l.nrs.length===1?' Etikett':' Etiketten')+(rolle?'':', '+Math.ceil((l.nrs.length+bogenStartFeld()-1)/BOGEN_PER)+' Bogen'):'';
+  $('lk-leer-feld').textContent=!rolle&&bogenStartFeld()>1?'Der angebrochene Bogen beginnt bei Feld '+bogenStartFeld()+' (wie beim letzten Etikettendruck).':'';
+  F.textContent=f;F.hidden=!f;$('lk-leer-ok').disabled=!!f;$('lk-leer-ok').textContent=rolle?'Etiketten-PDF 50×30':'Drucken';
+}
+function leerZiel(){const x=document.querySelector('input[name="lk-leer-ziel"]:checked');return x&&x.value==='rolle'?'rolle':'bogen';}
+document.addEventListener('input',e=>{if(e.target&&e.target.closest&&e.target.closest('#lk-dlg-leer'))leereEtikettenZeichnen();});
+/** Leeres Rollen-Etikett: unten Platz für das Datum, die Linie füllt den Rest der Zeile */
+function leerRolleEtikett(n){let links='Asbestverdacht · Datum: ';while(rolleBreiteMm(links+'_',8,400)<ROLLE_PLATZ_MM-1&&links.length<60)links+='_';return {probe:'Probe A'+n,zusatz:'',links,rechts:''};}
+function leerBogenHtml(nrs,projekt){
+  const leer='<div class="l"></div>',start=bogenStartFeld(),alle=[...Array(start-1).fill(leer),...nrs.map(n=>'<div class="e"><div class="p">'+rolleKopfHtml(projekt)+'</div><div class="n">Probe A'+n+'</div><div class="u"><span>Asbestverdacht</span><span>Datum: ______________</span></div>'
+    +'<div class="f">SV Dr. Schiffers &amp; Partner · Gouleystr. 59 · 52146 Würselen</div></div>')],seiten=[];
+  for(let i=0;i<alle.length;i+=BOGEN_PER)seiten.push('<div class="s">'+alle.slice(i,i+BOGEN_PER).join('')+'</div>');
+  return '<!DOCTYPE html><html lang="de"><head><meta charset="UTF-8"><title>'+escAll((projekt.leer?'':projekt.nr+' ')+'Leere Etiketten A'+nrs[0]+'–A'+nrs[nrs.length-1])+'</title><style>'
+    +'*{box-sizing:border-box;margin:0;padding:0}body{background:#fff;color:#000;font-family:"IBM Plex Sans","Segoe UI",Arial,sans-serif}'
+    +'.s{width:210mm;height:297mm;padding:21.6mm 8mm;margin:0 auto;overflow:hidden;page-break-after:always;display:grid;grid-template-columns:repeat(2,97mm);grid-template-rows:repeat(6,42.3mm)}.s:last-of-type{page-break-after:auto}'
+    +'.e{width:97mm;height:42.3mm;border:.4px solid #bbb;padding:3mm 4mm;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}'
+    +'.p{font-size:10pt;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-bottom:.3mm solid #000;padding-bottom:.6mm}.n{font-size:28pt;font-weight:700;line-height:1;text-align:center}'
+    +'.u{display:flex;justify-content:space-between;font-size:10pt}.f{font-size:6pt;color:#666;white-space:nowrap}'
+    +'@media print{@page{size:A4 portrait;margin:0}}</style></head><body>'+seiten.join('')
+    +'<script>window.onload=function(){setTimeout(function(){window.print()},400)};<\/script></body></html>';
+}
+function leereEtikettenDrucken(){
+  const l=leerNummern();if(!l.nrs||!asbestEigeneNr()&&!asbestNummernMoeglich())return;
+  const projekt=leerProjekt(),von=l.nrs[0],bis=l.nrs[l.nrs.length-1],dlg=document.getElementById('lk-dlg-leer');
+  if(leerZiel()==='rolle'){
+    dlg.close();if(!rollePdfDialogOeffnen())return;
+    rollePdfBauen(l.nrs.map(n=>({projekt,e:leerRolleEtikett(n)})),(projekt.leer?'':safeFilename(projekt.nr)+'_')+'Leere_Etiketten_A'+von+'-A'+bis+'.pdf');return;
+  }
+  const win=window.open('','_blank','width=900,height=700');if(!win){alert('Popup wurde blockiert – bitte Popups für diese Seite erlauben.');return}
+  win.document.write(leerBogenHtml(l.nrs,projekt));win.document.close();
+  bogenLetzterDruck={start:bogenStartFeld(),n:l.nrs.length};bogenNachDruck();   // der angebrochene Bogen geht beim nächsten Druck dort weiter
+  dlg.close();flash('Leere Etiketten A'+von+'–A'+bis+' geöffnet ✓');
 }
 function rollePdfTeilen(){
   const f=rollePdfDatei;if(!f)return;
@@ -8567,13 +8662,30 @@ function asbestKitMatrixAusDatei(e){const m=String((e&&e.matrix)||'').trim();ret
 function asbestKitLesen(text){
   let d;try{d=JSON.parse(String(text||'').replace(/^\uFEFF/,''));}catch(e){throw new Error('Die Datei ist keine AsbestKit-Datei (kein gültiges JSON).');}
   if(!d||d.format!=='asbestkit-probenahme')throw new Error('Die Datei ist keine AsbestKit-Probenahme (in AsbestKit: Vor Ort › „Probenahme an LabelKit“).');
-  if(Number(d.fassung)!==1)throw new Error('Diese AsbestKit-Datei hat Fassung '+d.fassung+' – diese LabelKit-Fassung kennt nur Fassung 1. Bitte LabelKit neu laden.');
+  if(![1,2].includes(Number(d.fassung)))throw new Error('Diese AsbestKit-Datei hat Fassung '+d.fassung+' – diese LabelKit-Fassung kennt nur Fassung 1 und 2. Bitte LabelKit neu laden.');
   if(!d.id||!d.kopf||!Array.isArray(d.einheiten))throw new Error('Die AsbestKit-Datei ist unvollständig.');
   const nr=String(d.kopf.projektNr||'').trim();if(!nr)throw new Error('In der AsbestKit-Datei fehlt die Projekt-Nr.');
   const ein=d.einheiten.filter(e=>e&&Number(e.mischproben)>=1);
   if(!ein.length)throw new Error('Die AsbestKit-Datei enthält keine Asbest-Einheit mit Probenzahl.');
-  return {...d,einheiten:ein,lp:asbestKitLaborproben(d.laborproben,ein)};
+  return {...d,einheiten:ein,lp:asbestKitLaborproben(d.laborproben,ein),nrs:Number(d.fassung)===2?asbestKitNummernLesen(d.nummern,ein):null};
 }
+/* 5.19.0 Aufkleber am Beutel (AsbestKit ab 1.29.0, Fassung 2): nummern:[{einheit, ep, nr:'A4', geklebt}] – die Nummer steht schon auf dem Beutel und
+   gilt genau so. ep = n-te gezählte Probe der Einheit, wie bei laborproben. Jede gezählte Probe braucht genau eine Nummer; passt etwas nicht
+   zusammen, wird nichts übernommen (nie still anders nummerieren). Rückgabe: Map 'einheit|ep' → {n, geklebt}. */
+function asbestKitNummernLesen(roh,ein){
+  const m=new Map(),da=new Set(),kaputt=t=>{throw new Error('Die Nummern der Aufkleber in der AsbestKit-Datei passen nicht zu den Proben ('+t+'). Bitte die Liste in AsbestKit neu übergeben.');};
+  if(!Array.isArray(roh)||!roh.length)kaputt('keine Nummern');
+  roh.forEach(a=>{const n=/^A([1-9]\d{0,3})$/.exec(String(a&&a.nr||'')),k=String(a&&a.einheit)+'|'+Number(a&&a.ep);
+    if(!n)kaputt('„'+String(a&&a.nr||'')+'“');
+    if(da.has(n[1])||m.has(k))kaputt('A'+n[1]+' doppelt');da.add(n[1]);m.set(k,{n:Number(n[1]),geklebt:a.geklebt===true});});
+  let soll=0;
+  ein.forEach(e=>{const j=asbestKitJeMischprobe(e);if(j.ungezaehlt)return;const ges=j.je.reduce((a,b)=>a+b,0);soll+=ges;
+    for(let i=1;i<=ges;i++)if(!m.has(e.id+'|'+i))kaputt((String(e.bauteil||'').trim()||'Einheit '+e.id)+', Probe '+i+' ohne Nummer');});
+  if(soll!==m.size)kaputt(m.size+' Nummern für '+soll+' Proben');
+  return m;
+}
+/** Zusatz im asbestKit der Probe: vorOrt:'A4', wenn die Nummer vor Ort auf den Beutel geklebt wurde */
+const asbestKitVorOrt=(d,e,ord)=>{const v=d.nrs&&d.nrs.get(e.id+'|'+ord);return v?{vorOrt:'A'+v.n}:{};};
 /* 5.16.0 Laborproben von Hand (AsbestKit ab 1.23.0, Zusatzfeld laborproben:[{nr, aus:[{einheit, ep}]}], Fassung 1 bleibt):
    ep = n-te Einzelprobe der Einheit (1 … Summe von jeMischprobe). AsbestKit fasst ganze Einheiten zusammen. Einheiten in einer Laborprobe:
    ihre Einzelproben an ihrer Stelle, die Mischprobe je Laborprobe am Ende der Tabelle. Einheiten ohne Laborprobe: bis 5.16.0 je Beutel
@@ -8626,7 +8738,7 @@ function asbestKitEinheitAuto(d,e,matrix,datum,nr,r){
     const ak={datei:String(d.id),einheit:e.id,von,stufe:Number(e.stufe)||null,ep:ges,foto:String(e.foto||''),analog:String(e.analog||''),bem:String(e.bemerkung||'')};
     let ord=0;
     for(let i=1;i<=von;i++)for(let j=1;j<=je[i-1];j++)
-      r.push({...basis,z3:bt,notiz:asbestParameter(m),asbestKit:{...ak,mp:i,rolle:'ep',epNr:j,epVon:je[i-1],epOrd:++ord,epGes:ges,einzeln:true}});
+      r.push({...basis,z3:bt,notiz:asbestParameter(m),asbestKit:{...ak,mp:i,rolle:'ep',epNr:j,epVon:je[i-1],epOrd:++ord,epGes:ges,einzeln:true,...asbestKitVorOrt(d,e,ord)}});
 }
 /** 5.16.0 Laborproben von Hand: Einzelproben mit denselben Schlüsseln wie bisher (Datei|Einheit|Beutel|e<Nr>), damit Proben mit Etikett
    bei einer erneuten Übernahme dieselben bleiben; dann je Laborprobe eine Mischprobe (Schlüssel Datei|lp|<Nr>) am Ende. */
@@ -8643,7 +8755,7 @@ function asbestKitProbenDatenVonHand(d,matrix,datum,nr){
     for(let i=1;i<=von;i++)for(let j=1;j<=je[i-1];j++){
       ord++;const li=lpVon.get(String(e.id)+'|'+ord);
       const x={...basis,z3:bt,notiz:li!=null?ASBEST_RUECKSTELLUNG:asbestParameter(m),
-        asbestKit:{...ak,mp:i,rolle:'ep',epNr:j,epVon:je[i-1],vonHand:true,epOrd:ord,epGes:ges,...(li!=null?{lp:li+1}:{einzeln:true})}};
+        asbestKit:{...ak,mp:i,rolle:'ep',epNr:j,epVon:je[i-1],vonHand:true,epOrd:ord,epGes:ges,...(li!=null?{lp:li+1}:{einzeln:true}),...asbestKitVorOrt(d,e,ord)}};
       r.push(x);if(li!=null)glieder[li].push({x,e,m,bt});
     }
   });
@@ -8665,8 +8777,8 @@ function asbestKitProbenDatenVonHand(d,matrix,datum,nr){
   return r;
 }
 /** Schlüssel für die zweite Übernahme. Mischprobe = Datei|Einheit|Mischprobe (wie bis 5.10.1, da war jede Probe eine Mischprobe),
-   Einzelprobe zusätzlich |e<Nr>. */
-function asbestKitSchluessel(p){const a=p&&p.asbestKit;return a?a.datei+'|'+a.einheit+'|'+a.mp+(a.rolle==='ep'?'|e'+a.epNr:''):'';}
+   Einzelprobe zusätzlich |e<Nr>. 5.19.0: Mit Aufkleber am Beutel Datei|A4 – die Nummer ist die Probe, auch wenn davor eine verworfen wurde. */
+function asbestKitSchluessel(p){const a=p&&p.asbestKit;return a?a.vorOrt?a.datei+'|'+a.vorOrt:a.datei+'|'+a.einheit+'|'+a.mp+(a.rolle==='ep'?'|e'+a.epNr:''):'';}
 const asbestKitIstEp=p=>!!(p&&p.asbestKit&&p.asbestKit.rolle==='ep');
 /** 5.18.0: Angaben aus AsbestKit zu einer Probe. Eine Mischprobe, die in LabelKit zusammengestellt wurde („Laborproben zusammenstellen“),
    hat kein eigenes asbestKit (so bleibt sie bei einer erneuten Übernahme der Datei, wie sie ist) – ihre Angaben ergeben sich aus ihren Proben:
@@ -8716,7 +8828,10 @@ function asbestKitVorschau(daten,alt){
 }
 /** Übernimmt Proben und Feldprotokoll. Rückgabe {neu, ersetzt, entfernt, festGeblieben, festUeber, formularId} */
 const ASBESTKIT_MAX_PROBEN=40;   // wie fbeNeu: höchstens 40 Zeilen je Feldprotokoll – 5.11.0: eine Zeile je Mischprobe
-function asbestKitUebernehmen(d,matrix){
+/** 5.19.0: Was wird aus der Datei, wenn sie jetzt übernommen wird? Ändert nichts – Dialog und Übernahme fragen beide hier.
+    {alt, daten, fehler, umstellen (Projekt auf eigene Asbest-Nummern), rueckt: [Proben ohne feste Nummer, deren Nummer schon auf einem Beutel klebt],
+     stornoBleibt: ['A4'] (in LabelKit storniert, bleibt es)} */
+function asbestKitPlan(d,matrix){
   const alt=new Map();
   asbestProben.forEach(p=>{if(p.asbestKit&&p.asbestKit.datei===String(d.id)&&!istStorniert(p))alt.set(asbestKitSchluessel(p),p);});   // stornierte zählen nicht: ihre Einheit kommt als neue Probe
   // 5.17.0 (Codex #94): Eine Probe mit fester Nummer aus einer Übernahme vor 5.11.0 (je Beutel EINE Probe, ohne Einzelproben) steht schon
@@ -8724,6 +8839,43 @@ function asbestKitUebernehmen(d,matrix){
   const roh=asbestKitProbenDaten(d,matrix),mpK=new Set(roh.filter(x=>x._aus).map(asbestKitSchluessel));
   const daten=roh.filter(x=>{const a=x.asbestKit;if(!asbestKitIstEp(x)||a.vonHand||alt.has(asbestKitSchluessel(x)))return true;
     const k=a.datei+'|'+a.einheit+'|'+a.mp,m=alt.get(k);return !(m&&!mpK.has(k)&&nrIstFest(m)&&!asbestKitIstEp(m)&&!istAsbestMischprobe(m));});
+  return asbestKitPlanNummern(d,daten,alt);
+}
+function asbestKitPlanNummern(d,daten,alt){
+  const plan={alt,daten,fehler:'',umstellen:false,rueckt:[],stornoBleibt:[]},datei=String(d.id),name=p=>[p.z3||(istAsbestMischprobe(p)?'Mischprobe':''),p.z2].filter(Boolean).join(', ')||'Probe ohne Angaben';
+  const frueher=[...alt.values()].filter(p=>nrIstFest(p)&&asbestKitIstEp(p)),vorOrt=frueher.filter(p=>p.asbestKit.vorOrt);
+  if(!d.nrs){
+    if(vorOrt.length)plan.fehler='Diese Liste wurde schon mit Aufklebern übernommen ('+nrBereiche(vorOrt.map(p=>p._nr),'A')+'), die neue Datei enthält keine Nummern mehr. Bitte in AsbestKit „Aufkleber am Beutel“ wieder einschalten und die Nummern von den Beuteln eintragen.';
+    return plan;
+  }
+  // In LabelKit von Hand storniert: bleibt storniert, der Rest der Datei kommt trotzdem
+  const storno=new Set(asbestProben.filter(p=>istStorniert(p)&&p.asbestKit&&p.asbestKit.vorOrt&&p.asbestKit.datei===datei).map(asbestKitSchluessel));
+  const mitProbe=new Set(vorOrt.map(p=>String(p.asbestKit.einheit)));
+  plan.daten=daten=daten.filter(x=>{const k=asbestKitSchluessel(x);
+    if(x.asbestKit.vorOrt&&storno.has(k)&&!alt.has(k)){plan.stornoBleibt.push(x.asbestKit.vorOrt);return false;}
+    return !(asbestKitIstEp(x)&&!x.asbestKit.vorOrt&&mitProbe.has(String(x.asbestKit.einheit)));});   // Einheit ohne Zählung, aber ihre Probe (verworfen) ist schon hier: keine neue daneben
+  const da=new Set(daten.map(asbestKitSchluessel));
+  plan.daten=daten=daten.filter(x=>{if(!x._aus)return true;x._aus=x._aus.filter(k=>da.has(k));return x._aus.length>1;});
+  const wer=new Map();
+  for(const x of daten){const a=x.asbestKit;if(!a.vorOrt)continue;const k=asbestKitSchluessel(x),p=alt.get(k);wer.set(Number(a.vorOrt.slice(1)),x);
+    if(p&&String(p.asbestKit.einheit)!==String(a.einheit)){plan.fehler='Aufkleber '+a.vorOrt+' gehörte bei der ersten Übernahme zu „'+name(p)+'“, jetzt zu „'+name(x)+'“. Bitte am Beutel nachsehen und in AsbestKit oder hier berichtigen (Probe '+a.vorOrt+' hier stornieren und in AsbestKit einen neuen Aufkleber nehmen).';return plan;}
+    if(!p){const e=datei+'|'+a.einheit+'|'+a.mp+'|e'+a.epNr,q=alt.get(e);if(q&&!nrIstFest(q)){alt.delete(e);alt.set(k,q);}}}   // ohne Aufkleber schon übernommen, noch nichts gedruckt: dieselbe Zeile
+  const ohne=frueher.find(p=>!p.asbestKit.vorOrt&&daten.some(x=>x.asbestKit.vorOrt&&String(x.asbestKit.einheit)===String(p.asbestKit.einheit)));
+  if(ohne){plan.fehler='„'+name(ohne)+'“ ist schon als Probe '+asbestPfx()+ohne._nr+' mit fester Nummer im Projekt, in der Datei hat diese Einheit jetzt Aufkleber. Damit nichts doppelt ankommt: Probe '+asbestPfx()+ohne._nr+' hier stornieren, dann neu übernehmen.';return plan;}
+  if(!asbestEigeneNr()){
+    if(!asbestNummernMoeglich())plan.fehler='Auf den Beuteln stehen Nummern der Reihe A ('+nrBereiche([...wer.keys()],'A')+'). In diesem Projekt haben Asbestproben aber schon feste Nummern der Reihe P ('+nrBereiche(asbestProben.filter(nrIstFest).map(p=>p._nr),'P')+'), beides zusammen geht nicht. Es wurde nichts übernommen.';
+    else plan.umstellen=true;
+    return plan;
+  }
+  const belegt=[];
+  asbestProben.forEach(p=>{const x=wer.get(Number(p._nr));if(!x||alt.get(asbestKitSchluessel(x))===p)return;if(nrIstFest(p))belegt.push([p,x]);else plan.rueckt.push(p);});
+  if(belegt.length)plan.fehler=belegt.slice(0,3).map(([p,x])=>'A'+p._nr+' gehört hier schon zu „'+name(p)+'“'+(istStorniert(p)?' (storniert)':'')+', in der Datei zu „'+name(x)+'“.').join(' ')+(belegt.length>3?' Dazu '+(belegt.length-3)+' weitere.':'')
+    +' Es wurde nichts übernommen. Bitte die '+(belegt.length===1?'Probe':'Proben')+' in AsbestKit mit einem freien Aufkleber neu bekleben („Andere Nummer“), frei ab A'+(Math.max(...asbestProben.map(p=>Number(p._nr)||0),...wer.keys())+1)+'.';
+  return plan;
+}
+function asbestKitUebernehmen(d,matrix){
+  const plan=asbestKitPlan(d,matrix),{alt,daten}=plan;
+  if(plan.fehler)return {fehler:plan.fehler};
   // Vorab prüfen, bevor etwas geändert wird: Das Feldprotokoll fasst höchstens ASBESTKIT_MAX_PROBEN Zeilen
   const vor=asbestKitVorschau(daten,alt);
   if(vor.doppelt){const a=vor.doppelt.x.asbestKit,m=vor.doppelt.m;
@@ -8736,13 +8888,23 @@ function asbestKitUebernehmen(d,matrix){
   for(const x of daten){if(!x._aus||!x.asbestKit||!x.asbestKit.vonHand)continue;
     const mx=[...new Set(x._aus.map(k=>alt.get(k)).filter(p=>p&&nrIstFest(p)&&p.matrix).map(p=>p.matrix))];
     if(mx.length>1)return {fehler:'Laborprobe '+x.asbestKit.lp+' enthält Proben mit Etikett und verschiedener Matrix ('+mx.map(m=>ASBEST_MATRIX_KURZ[m]||m).join(', ')+') – bitte in AsbestKit anders zuordnen.'};}
-  undoSnapshot();
+  // 5.19.0: Aufkleber sind Nummern der Reihe A – das Projekt stellt vorher um (macht selbst den Stand für „Rückgängig“)
+  if(plan.umstellen){if(!setAsbestNummern('A'))return {fehler:'Die Asbest-Nummern lassen sich in diesem Projekt nicht auf A1, A2 … umstellen.'};plan.rueckt=asbestProben.filter(p=>!nrIstFest(p));}
+  else undoSnapshot();
+  const schutzVorher=festeNummernVorhanden(),nrVorher=plan.rueckt.length?new Map(asbestProben.filter(p=>!istStorniert(p)&&asbestKitAngaben(p)).map(p=>[p,asbestKitNrTexte(p)])):null;
+  plan.rueckt.forEach(p=>{delete p._nr;});   // ohne Etikett: weicht der Nummer, die schon auf einem Beutel klebt, und kommt dahinter
+  const jetzt=new Date().toISOString();
   const s={neu:0,ersetzt:0,entfernt:0,storniert:0,festGeblieben:0,festUeber:0},genutzt=new Set(),probeZu=new Map(),mps=[];
   daten.forEach(x=>{
     const k=asbestKitSchluessel(x),p=alt.get(k),aus=x._aus;delete x._aus;
     let q;
     if(p){genutzt.add(k);q=p;if(nrIstFest(p)){s.festGeblieben++;asbestKitRolleNachziehen(p,x);}else{Object.assign(p,x);s.ersetzt++;}}
     else{q={id:asbestNextId++,...x};asbestProben.push(q);s.neu++;}
+    const v=d.nrs&&x.asbestKit.vorOrt?d.nrs.get(x.asbestKit.einheit+'|'+x.asbestKit.epOrd):null;
+    if(v){   // Nummer vom Beutel: sofort fest. „Gedruckt“ nur, wenn der Aufkleber vor Ort bestätigt ist – sonst druckt das Büro das Etikett mit
+      if(!nrIstFest(q)){q._nr=v.n;q.nrFest={am:jetzt,anlass:v.geklebt?'Etiketten vor Ort':'AsbestKit'};}
+      if(v.geklebt&&!etikettGedruckt(q)||v.geklebt&&!q.nrFest.etikett)q.nrFest.etikett=jetzt;
+    }
     probeZu.set(k,q);if(aus&&!(p&&nrIstFest(p)&&istAsbestMischprobe(p)))mps.push([q,aus]);
   });
   // Mischprobe → ihre Einzelproben (ids erst jetzt bekannt). Eine feste Mischprobe behält, was sie hatte. Eine feste Probe aus einer
@@ -8761,13 +8923,15 @@ function asbestKitUebernehmen(d,matrix){
   for(const [k,p] of alt){if(genutzt.has(k))continue;
     if(nrIstFest(p)){s.festUeber++;continue;}
     // wie „Löschen“: Sind im Projekt schon Nummern fest, wird storniert (Nummer bleibt vergeben, 5.1.0), sonst entfernt
-    if(loeschenWirdStorno(p)){probeStornieren(p,{grund:'nicht mehr in der AsbestKit-Datei'});s.storniert++;continue;}
+    if((!d.nrs||schutzVorher)&&loeschenWirdStorno(p)){probeStornieren(p,{grund:'nicht mehr in der AsbestKit-Datei'});s.storniert++;continue;}
     const i=asbestProben.indexOf(p);if(i>=0){asbestProben.splice(i,1);s.entfernt++;}}
   // 5.17.0: erst jetzt, wenn die Mischproben, die die Datei nicht mehr bildet, weg sind (sonst zählte eine Probe noch zu ihrer alten Mischprobe).
   // 5.16.0 (Codex #93): Einzelproben nach der Zugehörigkeit nach der Übernahme – einzeln untersucht oder zurückgestellt, je nachdem, ob eine
   // Mischprobe sie jetzt enthält. Der Hinweis wechselt nur, solange er noch der erzeugte Text ist.
   asbestKitZugehoerigkeit(String(d.id));
   renummerieren();
+  if(nrVorher)asbestKitFeldprotokolleNachziehen(nrVorher);
+  s.gerueckt=plan.umstellen?0:plan.rueckt.length;s.stornoBleibt=plan.stornoBleibt;
   s.formularId=asbestKitFeldprotokoll(d);
   renderAsbestTable();markUnsaved();
   return s;
@@ -8942,7 +9106,16 @@ function asbestKitOeffnen(text,dateiname){
   if(lk&&lk!==String(K.projektNr).trim()){F.textContent='Die Datei gehört zu Projekt '+K.projektNr+', geöffnet ist '+lk+'. Bitte das richtige Projekt öffnen.';F.hidden=false;$('lk-ak-ok').disabled=true;}
   else if(lkVersionSperre){F.textContent='Nur ansehen – diese Projektdatei stammt von einer neueren LabelKit-Fassung.';F.hidden=false;$('lk-ak-ok').disabled=true;}
   // 5.12.0: eigene Asbest-Nummern gleich hier wählen – nur, solange keine Asbestprobe fest ist (nie vorgewählt)
-  const nz=$('lk-ak-nr-zeile');if(nz){nz.hidden=!(asbestAFrei()&&!asbestEigeneNr()&&asbestNummernMoeglich());$('lk-ak-nr').checked=false;}
+  // 5.19.0: Aufkleber am Beutel – sagen, was mit den Nummern geschieht; passt eine nicht, gleich hier stoppen
+  if(d.nrs){const alleN=[...d.nrs.values()],offen=alleN.filter(v=>!v.geklebt).map(v=>v.n);let plan=null;try{plan=asbestKitPlan(d,null);}catch(e){console.error(e);}
+    $('lk-ak-info').innerHTML+='<br><span id="lk-ak-nummern"><b>Nummern von den Beuteln: '+esc(nrBereiche(alleN.map(v=>v.n),'A'))+'.</b> Sie gelten genau so und sind fest'+(offen.length<alleN.length?', diese Etiketten druckt LabelKit nicht noch einmal':'')+'.'
+      +(offen.length?' Aufkleber vor Ort nicht bestätigt: '+esc(nrBereiche(offen,'A'))+' – diese Etiketten bitte hier drucken.':'')
+      +(plan&&!plan.fehler&&plan.umstellen?' Asbestproben zählen in diesem Projekt damit für sich als A1, A2 …':'')
+      +(plan&&!plan.fehler&&plan.rueckt.length?' Noch ohne Etikett und bekommt eine neue Nummer dahinter: '+esc(nrBereiche(plan.rueckt.map(p=>p._nr),'A'))+'.':'')
+      +(plan&&plan.stornoBleibt.length?' Hier storniert und bleibt es: '+esc(plan.stornoBleibt.join(', '))+'.':'')+'</span>';
+    if(plan&&plan.fehler&&F.hidden){F.textContent=plan.fehler;F.hidden=false;$('lk-ak-ok').disabled=true;}}
+  else if(F.hidden){const plan=asbestKitPlan(d,null);if(plan.fehler){F.textContent=plan.fehler;F.hidden=false;$('lk-ak-ok').disabled=true;}}
+  const nz=$('lk-ak-nr-zeile');if(nz){nz.hidden=!(!d.nrs&&asbestAFrei()&&!asbestEigeneNr()&&asbestNummernMoeglich());$('lk-ak-nr').checked=false;}
   try{dlg.showModal();}catch(e){dlg.setAttribute('open','');}
 }
 function asbestKitBestaetigen(){
@@ -8964,6 +9137,7 @@ function asbestKitBestaetigen(){
   if(typeof tabellenNeuZeichnen==='function')tabellenNeuZeichnen();if(typeof lkNachZeichnen==='function')lkNachZeichnen();
   const t=[];if(s.neu)t.push(s.neu+' neu');if(s.ersetzt)t.push(s.ersetzt+' aktualisiert');if(s.entfernt)t.push(s.entfernt+' entfernt');if(s.storniert)t.push(s.storniert+' storniert (Nummer bleibt vergeben)');
   if(s.festGeblieben)t.push(s.festGeblieben+' mit Etikett unverändert');if(s.festUeber)t.push(s.festUeber+' mit Etikett nicht mehr in der Datei – bei Bedarf stornieren');if(s.matrixFest)t.push(s.matrixFest+' Mischprobe'+(s.matrixFest===1?'':'n')+' mit der Matrix der Proben mit fester Nummer');
+  if(s.gerueckt)t.push(s.gerueckt+' ohne Etikett mit neuer Nummer');if(s.stornoBleibt&&s.stornoBleibt.length)t.push(s.stornoBleibt.join(', ')+' bleibt storniert');
   flash('Aus AsbestKit: '+(t.join(' · ')||'nichts geändert')+' · Feldprotokoll '+s.formularId+' ✓');
 }
 /** Word-Protokoll „Probenahmeprotokoll Asbest“ je übernommener AsbestKit-Datei (beim „Laborauftrag speichern“). nur: Liste der Proben, die hinausgehen. */
