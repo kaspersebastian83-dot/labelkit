@@ -2,7 +2,13 @@
 
 Deutschsprachige Browser-App für Probenerfassung, Etiketten und Laborübergaben – Schritt ① der Büro-App-Suite **Spektron** (Projektzentrale, LabelKit, FotoKit, PlanKit, BelegKit, SpesenKit; Übersicht im [README der Projektzentrale](https://github.com/kaspersebastian83-dot/Projektzentrale#readme)).
 
-**App öffnen:** https://kaspersebastian83-dot.github.io/labelkit/ · aktuelle Version **5.18.1** (Änderungen in `CHANGELOG.md`)
+**App öffnen:** https://kaspersebastian83-dot.github.io/labelkit/ · aktuelle Version **5.19.0** (Änderungen in `CHANGELOG.md`)
+
+## Neu in 5.19.0 · 24.12.2026 – Asbest: Aufkleber am Beutel, Nummern vom Ortstermin
+
+- **„Leere Etiketten …“** bei den Asbestproben druckt Aufkleber wie A1 bis A40 zum Mitnehmen, auf den Bogen A4 (ab dem angezeigten Startfeld) oder als PDF für die Rolle 50×30. Darauf stehen Projekt, Nummer, „Asbestverdacht“ und Platz für das Datum. Es entstehen dabei keine Proben.
+- **„Aus AsbestKit …“** übernimmt die Nummern von den Beuteln unverändert (AsbestKit ab 1.29.0). Sie sind sofort fest. Vor Ort beklebte Etiketten gelten als gedruckt; nicht bestätigte druckt „Nur neue“ mit.
+- Gehört eine Nummer im Projekt schon zu einer anderen Probe mit fester Nummer, nennt LabelKit sie und übernimmt nichts. Projekte mit festen Asbest-Nummern der Reihe P können keine A-Aufkleber übernehmen.
 
 ## Neu in 5.18.1 · 21.12.2026 – Bogen A4: Etiketten beginnen am angezeigten Feld
 

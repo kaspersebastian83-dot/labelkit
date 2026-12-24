@@ -1,5 +1,15 @@
 # Änderungen
 
+## 5.19.0 – 24. Dezember 2026 · Asbest: Aufkleber am Beutel, Nummern vom Ortstermin
+
+Wahl Dr. S (24.12.2026): „Nummern und vorgedruckte Etiketten zuerst“. Bisher vergab erst LabelKit die Nummern; ein vor Ort geklebtes Etikett hätte nach einer weiteren Probe nicht mehr gepasst.
+
+- **Leere Etiketten:** Dialog „Leere Etiketten …“ in der Asbest-Tabelle, Nummern von/bis (Vorschlag: nächste freie, 40 Stück, höchstens 200), Bogen A4 ab dem Startfeld oder Etiketten-PDF 50×30. Legt keine Proben an und macht keine Nummer fest. Schon vergebene Nummern und Projekte mit festen P-Nummern bei Asbest sind gesperrt.
+- **Übernahme Fassung 2:** `asbestKitLesen` liest `nummern:[{einheit, ep, nr, geklebt}]` (AsbestKit ab 1.29.0). Die Probe bekommt `_nr` und `nrFest` sofort, `asbestKit.vorOrt` merkt den Aufkleber. `geklebt` = Etikett gedruckt (`nrFest.etikett`), sonst nur fest. Fehlt eine Nummer oder ist eine doppelt, wird die Datei abgelehnt. Das Projekt stellt auf eigene Asbest-Nummern um. Fassung 1 bleibt wie bisher.
+- **Konflikte** (`asbestKitPlan`, vor jeder Änderung, schon im Dialog): Nummer gehört einer anderen festen Probe, Aufkleber wechselt die Einheit, Projekt hat feste P-Nummern bei Asbest, Liste kommt nach Aufklebern ohne Nummern. Proben ohne feste Nummer weichen hinter die Aufkleber aus; der Dialog nennt sie.
+- **Noch einmal dieselbe Liste:** Zugeordnet wird nach der Nummer auf dem Beutel, nicht nach der Reihenfolge. In LabelKit stornierte bleiben storniert.
+- **Test:** `tests/asbestkit-aufkleber-browser.cjs` (neu).
+
 ## 5.18.1 – 21. Dezember 2026 · Bogen A4: Etiketten beginnen am angezeigten Feld
 
 Rückmeldung Dr. S (21.12.2026): Nach dem Auswählen des Startfelds kamen die Etiketten nicht wie gewählt, sondern „durcheinander“ aus dem Drucker (gewählt Feld 11, die erste Probe stand in Feld 12).

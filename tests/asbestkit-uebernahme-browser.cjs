@@ -42,11 +42,11 @@ const datei = (o = {}) => JSON.stringify(Object.assign({
     putz: asbestKitMatrixVorschlag('Wandputz EG'), flex: asbestKitMatrixVorschlag('Floor-Flex-Platten'), az: asbestKitMatrixVorschlag('Dach aus Wellplatten'),
     leer: asbestKitMatrixVorschlag('irgendwas'),
     fehlerFormat: (() => { try { asbestKitLesen('{"format":"x"}'); } catch (e) { return e.message; } })(),
-    fehlerFassung: (() => { try { asbestKitLesen('{"format":"asbestkit-probenahme","fassung":2}'); } catch (e) { return e.message; } })()
+    fehlerFassung: (() => { try { asbestKitLesen('{"format":"asbestkit-probenahme","fassung":3}'); } catch (e) { return e.message; } })()
   }));
   assert.equal(pur.putz, 'Putze / Spachtelmassen'); assert.equal(pur.flex, 'Fußbodenplatten (Flexplatten)');
   assert.equal(pur.az, 'Faserzementprodukte (z.B. Eternit)'); assert.equal(pur.leer, '');
-  assert.match(pur.fehlerFormat, /keine AsbestKit-Probenahme/); assert.match(pur.fehlerFassung, /Fassung 2/);
+  assert.match(pur.fehlerFormat, /keine AsbestKit-Probenahme/); assert.match(pur.fehlerFassung, /Fassung 3/);
 
   // falsches Projekt: gesperrt
   await page.evaluate(() => { document.getElementById('proj-nr').value = '26.1234'; });

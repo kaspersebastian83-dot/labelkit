@@ -157,6 +157,8 @@ jobs:
 
       - name: Aus AsbestKit – keine Mischproben von selbst, nur Laborproben von Hand (5.17.0)
         run: node tests/asbestkit-eine-probe-browser.cjs ${{ matrix.browser }}
+      - name: 5.19.0 – Aufkleber am Beutel (Nummern aus AsbestKit unverändert, Konflikte) und leere Etiketten
+        run: node tests/asbestkit-aufkleber-browser.cjs ${{ matrix.browser }}
 
       - name: Laborproben per Häkchen zusammenstellen (5.18.0)
         run: node tests/laborproben-haekchen-browser.cjs ${{ matrix.browser }}
