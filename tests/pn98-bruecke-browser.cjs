@@ -45,6 +45,12 @@ const name = process.argv[2] || 'chromium';
     assert.match(b.farbe, /\[unleserlich\]/);
     assert.equal(a.witterungseinfluss, ''); assert.equal(a.hinweis, '', 'nicht auf dem Bogen → leer, nicht erfunden');
     assert.deepEqual([prot.proj.schaden, prot.proj.pndatum, prot.proj.ort, prot.proj.labor, prot.proj.grund], ['26.0999', '21.10.2026', 'Lagerhalle, Musterweg 1', 'Beispiellabor', 'Entsorgung / Deklaration']);
+    // 5.19.1: Volumen aus Masse ÷ Dichte rundet auf – 45,06 t ÷ 1,5 t/m³ = 30,04 m³ liegt schon über der Stufe „bis 30 m³“
+    const vol = (masse, dichte) => page.evaluate(([m, d]) => {
+      document.getElementById('pn98r-masse').value = m; document.getElementById('pn98r-dichte').value = d; pn98RechnerVolumenAusMasse();
+      const v = document.getElementById('pn98r-volumen').value; pn98RechnerReset(); return v;
+    }, [masse, dichte]);
+    assert.deepEqual([await vol('45,06', '1,5'), await vol('45', '1,5'), await vol('3,3', '1,1')], ['30,1', '30', '3']);
     // Erneut: ersetzt, Projektangaben von Hand bleiben
     await page.evaluate(() => { setPn98ProjektFeld('ort', 'von Hand geändert'); });
     await page.locator('#fbe-pn98-panel button', {hasText: 'aktualisieren'}).click();

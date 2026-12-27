@@ -2498,6 +2498,15 @@ td.col-del .btn-ghost:disabled{text-decoration:none}
     <div style="overflow-y:auto;padding:20px 28px;flex:1">
     <div style="display:flex;flex-direction:column;gap:16px">
       <div style="border-left:3px solid #5469b8;padding-left:14px">
+        <div style="font-family:var(--mono);font-size:11px;color:#5469b8;margin-bottom:4px">v5.19.1 · 27.12.2026</div>
+        <div style="font-weight:600;font-size:13px;margin-bottom:6px">Durchsicht: drei Korrekturen</div>
+        <ul style="font-size:12px;color:var(--text-muted);line-height:1.8;padding-left:16px">
+          <li>„→ Laborprobe“ bei Asbest geht jetzt auch, wenn die erste angekreuzte Probe kein Datum hat.</li>
+          <li>PN 98-Rechner: Das Volumen aus Masse und Dichte wird aufgerundet. Vorher konnten knapp über einer Stufe zu wenig Proben herauskommen.</li>
+          <li>Kalender: „Heute“ ist auch kurz nach Mitternacht der richtige Tag.</li>
+        </ul>
+      </div>
+      <div style="border-left:3px solid #5469b8;padding-left:14px">
         <div style="font-family:var(--mono);font-size:11px;color:#5469b8;margin-bottom:4px">v5.19.0 · 24.12.2026</div>
         <div style="font-weight:600;font-size:13px;margin-bottom:6px">Asbest: Aufkleber am Beutel, Nummern vom Ortstermin</div>
         <ul style="font-size:12px;color:var(--text-muted);line-height:1.8;padding-left:16px">
@@ -4002,7 +4011,7 @@ td.col-del .btn-ghost:disabled{text-decoration:none}
 <div id="flash" style="display:none" class="flash"></div>
 
 <script>
-const APP_VERSION='5.19.0';
+const APP_VERSION='5.19.1';
 // Titel und Versionsknopf folgen immer APP_VERSION (vorher von Hand gepflegt und dabei zweimal vergessen)
 document.title='LabelKit v'+APP_VERSION;
 document.querySelectorAll('button[title="Version und Änderungen anzeigen"]').forEach(b=>{b.textContent='v'+APP_VERSION;});
@@ -7617,7 +7626,7 @@ function renderCal(id){
   const popup=document.getElementById('cal-'+id);
   const st=CAL_STATE[id];
   const now=new Date();
-  const todayStr=now.toISOString().slice(0,10);
+  const todayStr=today();
 
   // Get currently selected date from input
   const input=document.getElementById(id);
@@ -8443,7 +8452,7 @@ function asbestLpZuweisen(ziel,ids){
     if(!m.matrix){const mx=sel.map(p=>p.matrix).find(Boolean)||'';if(mx){m.matrix=mx;if(!String(m.notiz||'').trim())m.notiz=asbestParameter(mx);}}
   }else{
     const a=sel[0],mx=sel.map(p=>p.matrix).find(Boolean)||'';
-    m={id:asbestNextId++,datum:a.datum||lastDatum,z1:a.z1||'',...asbestLpFelder(sel),z3:'',matrix:mx,cm2:'',notiz:asbestParameter(mx),mischAus:sel.map(p=>p.id)};
+    m={id:asbestNextId++,datum:a.datum||neuesProbenDatum(asbestProben),z1:a.z1||'',...asbestLpFelder(sel),z3:'',matrix:mx,cm2:'',notiz:asbestParameter(mx),mischAus:sel.map(p=>p.id)};
     asbestProben.push(m);
   }
   // eine Mischprobe ist ein Material: Proben noch ohne Matrix bekommen die der Mischprobe
@@ -11587,7 +11596,8 @@ function pn98RechnerVolumenAusMasse(){
   const d=pn98Num(document.getElementById('pn98r-dichte')?.value);
   if(!(m>0)){ flash('Bitte eine gültige Masse (t) eingeben'); return; }
   if(!(d>0)){ flash('Bitte eine gültige Dichte (t/m³) eingeben'); return; }
-  const vol=m/d;
+  // auf 0,1 m³ aufrunden: abgerundet (30,04 → 30) läge das Haufwerk eine Stufe zu niedrig, mit zu wenig Proben
+  const vol=Math.ceil(m/d*10-1e-9)/10;
   const inp=document.getElementById('pn98r-volumen');
   if(inp) inp.value=pn98FmtVol(vol);
   pn98RechnerCalc();

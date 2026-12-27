@@ -289,6 +289,15 @@ const datei = (einheiten, o = {}) => JSON.stringify(Object.assign({
     assert.equal(st.fp[1][1].raum, 'OG Bad links');
     await akt('zu');
 
+    // 15) 5.19.1: Die erste angekreuzte Probe hat kein Datum – die Laborprobe entsteht trotzdem (vorher Abbruch mitten in der Änderung)
+    await neu(3);
+    const ohneDatum = await page.evaluate(() => {
+      asbestProben[0].datum = ''; asbestProben[1].datum = '2026-12-10'; asbestProben[2].datum = '2026-12-10';
+      const f = asbestLpZuweisen(null, asbestProben.slice(0, 2).map(p => p.id));
+      return { f, n: asbestProben.length, datum: asbestProben[3] && asbestProben[3].datum, aus: asbestProben[3] && asbestProben[3].mischAus.length };
+    });
+    assert.deepEqual([ohneDatum.f, ohneDatum.n, ohneDatum.aus], ['', 4, 2]); assert.match(ohneDatum.datum, /^\d{4}-\d\d-\d\d$/);
+
     assert.deepEqual(errors, []);
     console.log('laborproben-haekchen-browser: ok (' + name + ')');
   } finally { await browser.close(); server.close(); }
