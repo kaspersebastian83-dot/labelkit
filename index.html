@@ -2500,6 +2500,14 @@ td.col-del .btn-ghost:disabled{text-decoration:none}
     <div style="overflow-y:auto;padding:20px 28px;flex:1">
     <div style="display:flex;flex-direction:column;gap:16px">
       <div style="border-left:3px solid #5469b8;padding-left:14px">
+        <div style="font-family:var(--mono);font-size:11px;color:#5469b8;margin-bottom:4px">v5.19.4 · 28.12.2026</div>
+        <div style="font-weight:600;font-size:13px;margin-bottom:6px">PN 98-Rechner: Tabelle 2 geht bis 1.200 m³</div>
+        <ul style="font-size:12px;color:var(--text-muted);line-height:1.8;padding-left:16px">
+          <li>Der gelbe Hinweis nannte 700 m³ als Tabellenende. Er erscheint jetzt erst über 1.200 m³ und nennt die Regel, mit der Tabelle 2 dort weitergeht. Die Zahlen bleiben gleich.</li>
+          <li>Unter der Staffelung steht jetzt, wie es über 700 m³ weitergeht.</li>
+        </ul>
+      </div>
+      <div style="border-left:3px solid #5469b8;padding-left:14px">
         <div style="font-family:var(--mono);font-size:11px;color:#5469b8;margin-bottom:4px">v5.19.3 · 28.12.2026</div>
         <div style="font-weight:600;font-size:13px;margin-bottom:6px">PN 98-Rechner: „Sammelprobenkonzept nach Tabelle 2“ statt „Reduzierung“</div>
         <ul style="font-size:12px;color:var(--text-muted);line-height:1.8;padding-left:16px">
@@ -4030,7 +4038,7 @@ td.col-del .btn-ghost:disabled{text-decoration:none}
 <div id="flash" style="display:none" class="flash"></div>
 
 <script>
-const APP_VERSION='5.19.3';
+const APP_VERSION='5.19.4';
 // Titel und Versionsknopf folgen immer APP_VERSION (vorher von Hand gepflegt und dabei zweimal vergessen)
 document.title='LabelKit v'+APP_VERSION;
 document.querySelectorAll('button[title="Version und Änderungen anzeigen"]').forEach(b=>{b.textContent='v'+APP_VERSION;});
@@ -11576,8 +11584,8 @@ function pn98BerechneProben(vol){
   let extrapoliert=false, bracket=null, ep, mp;
   if(row){ ep=row.ep; mp=row.mp; bracket=row.max; }
   else {
-    // > 700 m³: Standardmuster fortschreiben (+1 MP / +4 EP je angefangene 100 m³)
-    extrapoliert=true;
+    // > 700 m³: +1 MP / +4 EP je angefangene 100 m³. Tab. 2 führt das bis 1200 m³ in Zeilen auf, darüber als Regel (Fußzeile).
+    extrapoliert=vol>1200;
     mp=11+Math.ceil((vol-700)/100);
     ep=mp*4;
   }
@@ -11611,6 +11619,8 @@ function pn98RechnerBuildStaffel(){
       +'<td style="padding:7px 12px;text-align:center;font-family:var(--mono)">'+r.mp+'</td>'
       +'</tr>';
   });
+  html+='<tr style="border-top:1px solid var(--border)"><td style="padding:7px 12px">über 700 m³</td>'
+    +'<td colspan="2" style="padding:7px 12px;text-align:center">je angefangene 100 m³: 4 Einzelproben und 1 Mischprobe mehr</td></tr>';
   body.innerHTML=html;
   body.dataset.built='1';
 }
@@ -11664,7 +11674,7 @@ function pn98RechnerCalc(){
 
   if(r.extrapoliert){
     html+='<div style="margin-top:8px;font-size:12px;color:#8a5a00;background:#fff6e5;border:1px solid #f0d59a;border-radius:8px;padding:9px 13px;line-height:1.6">'
-      +'<strong>Hinweis:</strong> Das Volumen liegt über dem Tabellenende (700 m³). Die Werte wurden nach dem Standardmuster (+1 Mischprobe / +4 Einzelproben je angefangene 100 m³) fortgeschrieben – bitte fachlich prüfen.'
+      +'<strong>Hinweis:</strong> Tabelle 2 hat Zeilen bis 1.200 m³. Darüber gibt sie eine Regel vor: je angefangene 100 m³ 1 Mischprobe (aus 4 Einzelproben), je angefangene 300 m³ 1 Sammelprobe. So ist hier gerechnet.'
       +'</div>';
   }
   if(r.lpReduziert!=null){
