@@ -1,5 +1,14 @@
 # Änderungen
 
+## 5.19.2 – 28. Dezember 2026 · PN 98: reduzierte Laborproben genau nach Tabelle 2
+
+Entscheidung Dr. S (28.12.2026): genau wie LAGA PN 98, Tabelle 2 (Stand Oktober 2024, S. 20; gleiche Zahlen im Stand Dezember 2001, S. 18).
+
+- **Reduzierter Ausnahmefall:** 11 Laborproben bis 900 m³, 12 bis 1.200 m³, danach 1 mehr je angefangene 300 m³. Bisher 9 + 1 je angefangene 300 m³ ab 500 m³; das war bei 601–800, 901–1.100, 1.201–1.400 m³ usw. eine zu wenig.
+- Bis 700 m³ nennt Tabelle 2 so viele Laborproben wie Mischproben, der Hinweis erscheint deshalb erst darüber.
+- Unverändert: Einzelproben, Mischproben und der Regelfall. AsbestKit 1.29.1 rechnet gleich.
+- **Test:** Fälle in `tests/feldprotokolle.cjs`.
+
 ## 5.19.1 – 27. Dezember 2026 · Durchsicht: drei Korrekturen
 
 - **„→ Laborprobe“ ohne Datum:** Hatte die erste angekreuzte Asbestprobe kein Datum, brach `asbestLpZuweisen` mit einem Fehler ab (unbekannte Variable), nachdem die Proben schon aus ihrer alten Mischprobe genommen waren. Jetzt gilt das Datum wie bei jeder neuen Probe.
