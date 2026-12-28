@@ -1,5 +1,14 @@
 # Änderungen
 
+## 5.19.3 – 28. Dezember 2026 · PN 98: „Sammelprobenkonzept nach Tabelle 2“
+
+Hinweis Dr. S (28.12.2026): Die Laborproben in LAGA PN 98, Tabelle 2 sind laut Fußnote der Regelfall und keine Reduzierung der Analysenzahl. Zahlen unverändert.
+
+- **Bezeichnung:** über 700 m³ „Sammelprobenkonzept nach Tabelle 2 (bei nachgewiesener Homogenität)“ statt „Reduzierter Ausnahmefall“. Die Anzahl ohne Sammelproben heißt dort nicht mehr „Regelfall“.
+- **Probenbildung** steht eigens und richtet sich nach der Zahl der Mischproben. „Ab der 11. Mischprobe je 3“ passte bei 750 m³ nicht (12 Mischproben, nach den ersten 10 bleiben 2). Dazu der Weg der Handlungshilfe (S. 14): so viele gleich große Sektoren wie Laborproben.
+- **Reduzierung der Analysenzahl** (begründeter Einzelfall) getrennt genannt, nicht berechnet. „I.d.R. zustimmungspflichtig“ entfällt; an den angegebenen Stellen steht das nicht.
+- **Test:** Fälle in `tests/feldprotokolle.cjs`.
+
 ## 5.19.2 – 28. Dezember 2026 · PN 98: reduzierte Laborproben genau nach Tabelle 2
 
 Entscheidung Dr. S (28.12.2026): genau wie LAGA PN 98, Tabelle 2 (Stand Oktober 2024, S. 20; gleiche Zahlen im Stand Dezember 2001, S. 18).

@@ -12,18 +12,26 @@ const s2a = html.indexOf('/* PN98-STAFFEL-START */'), s2e = html.indexOf('/* PN9
 assert.ok(s2a > 0 && s2e > s2a, 'PN 98-Staffelung gefunden');
 vm.runInNewContext(html.slice(s2a, s2e) + html.slice(start, end) + `
 this.api={FBE_SCHEMA,fbeNeu,fbeSetze,fbeSetzeUnleserlich,fbeAbschliessen,fbePruefen,fbePlausi,fbeScanName,fbeZahl,fbeZeit,
-  fbeDatumLesen,fbeFeldLabel,fbeMpHinzu,fbeMpEntfernen,fbeMpLeer,fbeStatus,fbeAblageZeile,fbeHex,fbeFeld,pn98BerechneProben};`, ctx);
+  fbeDatumLesen,fbeFeldLabel,fbeMpHinzu,fbeMpEntfernen,fbeMpLeer,fbeStatus,fbeAblageZeile,fbeHex,fbeFeld,pn98BerechneProben,pn98Probenbildung};`, ctx);
 const A = ctx.api;
 const plain = x => JSON.parse(JSON.stringify(x));
 const T = '2026-10-21T08:00:00.000Z';
 
-// 5.19.2: PN 98 – reduzierte Laborproben genau nach LAGA PN 98 Tab. 2 (11 bis 900 m³, 12 bis 1200 m³, dann + 1 je angefangene 300 m³);
-// bis 700 m³ nennt die Tabelle LP = MP, also keine Reduzierung. Einzel-/Mischproben und Regelfall unverändert.
+// 5.19.2: PN 98 – Laborproben nach dem Sammelprobenkonzept genau nach LAGA PN 98 Tab. 2 (11 bis 900 m³, 12 bis 1200 m³, dann + 1 je angefangene 300 m³);
+// bis 700 m³ nennt die Tabelle LP = MP, also kein Hinweis. Einzel-/Mischproben unverändert.
 for (const [vol, mp, red] of [[30, 2, null], [500, 9, null], [600, 10, null], [700, 11, null], [700.1, 12, 11], [750, 12, 11], [800, 12, 11], [900, 13, 11],
   [900.1, 14, 12], [1100, 15, 12], [1200, 16, 12], [1201, 17, 13], [1500, 19, 13], [1501, 20, 14]]) {
   const r = A.pn98BerechneProben(vol);
   assert.deepEqual([r.mp, r.ep, r.lp, r.lpReduziert], [mp, mp * 4, mp, red], `PN 98, ${vol} m³`);
+  // 5.19.3: Die beschriebene Probenbildung ergibt genau diese Anzahl (auch wenn nach den ersten 10 keine 3 Mischproben übrig sind).
+  if (red) {
+    const t = A.pn98Probenbildung(r.mp), viele = t.match(/als (\d+) Sammelproben/);
+    assert.equal(10 + (viele ? +viele[1] : 0) + (t.match(/als 1 Sammelprobe/g) || []).length + (/die letzte allein/.test(t) ? 1 : 0), red, `Probenbildung ${vol} m³: ${t}`);
+  }
 }
+assert.equal(A.pn98Probenbildung(12), '10 Mischproben gehen einzeln ins Labor, die übrigen 2 zusammen als 1 Sammelprobe');
+assert.equal(A.pn98Probenbildung(16), '10 Mischproben gehen einzeln ins Labor, 6 weitere zu je 3 als 2 Sammelproben');
+assert.ok(!/<strong>Reduzierter Ausnahmefall|zustimmungspflichtig/.test(html), 'PN 98: Tab. 2 heißt nicht mehr Reduzierung');
 
 // Neues Protokoll: vorgedruckte Werte übernommen, alles andere leer (nicht 0), Messpunkte nummeriert.
 const rec = A.fbeNeu({typ: 'asbest', formularId: '26.0142-AS-01', n: 3, von: 'SK', jetzt: T,
