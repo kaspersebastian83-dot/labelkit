@@ -23,6 +23,7 @@ for (const [vol, mp, red] of [[30, 2, null], [500, 9, null], [600, 10, null], [7
   [900.1, 14, 12], [1100, 15, 12], [1200, 16, 12], [1201, 17, 13], [1500, 19, 13], [1501, 20, 14]]) {
   const r = A.pn98BerechneProben(vol);
   assert.deepEqual([r.mp, r.ep, r.lp, r.lpReduziert], [mp, mp * 4, mp, red], `PN 98, ${vol} m³`);
+  assert.equal(r.extrapoliert, vol > 1200, `5.19.4: Tab. 2 hat Zeilen bis 1200 m³, ${vol} m³`);
   // 5.19.3: Die beschriebene Probenbildung ergibt genau diese Anzahl (auch wenn nach den ersten 10 keine 3 Mischproben übrig sind).
   if (red) {
     const t = A.pn98Probenbildung(r.mp), viele = t.match(/als (\d+) Sammelproben/);

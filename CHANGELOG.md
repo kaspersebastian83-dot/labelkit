@@ -1,5 +1,11 @@
 # Änderungen
 
+## 5.19.4 – 28. Dezember 2026 · PN 98: Tabelle 2 geht bis 1.200 m³
+
+- **Hinweis:** Der Rechner nannte 700 m³ als Tabellenende und bat darüber um fachliche Prüfung. LAGA PN 98, Tabelle 2 hat Zeilen bis 1.200 m³ und gibt danach eine Regel vor (je angefangene 100 m³ 1 Mischprobe, je angefangene 300 m³ 1 Sammelprobe). Der Hinweis kommt jetzt erst über 1.200 m³ und nennt diese Regel. Zahlen unverändert, sie stimmten schon mit den Zeilen bis 1.200 m³ überein.
+- **Staffelung:** letzte Zeile „über 700 m³“ mit der Fortschreibung.
+- **Test:** Fälle in `tests/feldprotokolle.cjs`.
+
 ## 5.19.3 – 28. Dezember 2026 · PN 98: „Sammelprobenkonzept nach Tabelle 2“
 
 Hinweis Dr. S (28.12.2026): Die Laborproben in LAGA PN 98, Tabelle 2 sind laut Fußnote der Regelfall und keine Reduzierung der Analysenzahl. Zahlen unverändert.
