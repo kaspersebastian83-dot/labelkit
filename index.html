@@ -1788,8 +1788,8 @@ td.col-del .btn-ghost:disabled{text-decoration:none}
     <div style="margin-top:14px;font-size:12px;color:var(--text-muted);background:#f9f8f5;border:1px solid var(--border);border-radius:8px;padding:10px 14px;line-height:1.7">
       <strong>Regeln:</strong> Das Haufwerk wird nach Volumen in gleich große Sektoren (Lose) unterteilt – 1 Sektor = 1 Mischprobe. Jede Mischprobe besteht aus mind. 4 Einzelproben (EP = MP × 4). Im Regelfall gilt: Laborproben = Mischproben.
       <br><strong>Auffälligkeiten</strong> (unterschiedliche Korngrößen/Materialien) sind in Teilchargen zu trennen und getrennt zu beproben – Mischproben über die gesamte Grundmenge sind dann unzulässig.
-      <br><strong>Reduzierung &gt; 500 m³</strong> ist der begründete Ausnahmefall (Nachweis Homogenität, i.d.R. Zustimmung der Behörde); nicht separierte grobkörnige Abfälle (z.B. Bauschutt) gelten als inhomogen.
-      <br><span style="color:var(--text-muted);opacity:.85">Grundlage: LAGA Mitteilung 32 (PN 98) · Bayerisches LfU – Deponie-Info 3 (2015).</span>
+      <br><strong>Reduzierung &gt; 700 m³</strong> (Sammelproben aus je 3 Mischproben) ist der begründete Ausnahmefall (Nachweis Homogenität, i.d.R. Zustimmung der Behörde); nicht separierte grobkörnige Abfälle (z.B. Bauschutt) gelten als inhomogen.
+      <br><span style="color:var(--text-muted);opacity:.85">Grundlage: LAGA Mitteilung 32 (PN 98, Tabelle 2, Stand Oktober 2024) · Bayerisches LfU – Deponie-Info 3 (2015).</span>
     </div>
   </div>
 </div>
@@ -2497,6 +2497,14 @@ td.col-del .btn-ghost:disabled{text-decoration:none}
     </div>
     <div style="overflow-y:auto;padding:20px 28px;flex:1">
     <div style="display:flex;flex-direction:column;gap:16px">
+      <div style="border-left:3px solid #5469b8;padding-left:14px">
+        <div style="font-family:var(--mono);font-size:11px;color:#5469b8;margin-bottom:4px">v5.19.2 · 28.12.2026</div>
+        <div style="font-weight:600;font-size:13px;margin-bottom:6px">PN 98-Rechner: reduzierte Laborproben genau nach LAGA PN 98, Tabelle 2</div>
+        <ul style="font-size:12px;color:var(--text-muted);line-height:1.8;padding-left:16px">
+          <li>Bei gleichartigen Haufwerken nennt der Rechner jetzt 11 Laborproben bis 900 m³, 12 bis 1.200 m³ und danach eine mehr je angefangene 300 m³. Bisher war es bei manchen Größen eine zu wenig, z. B. 10 statt 11 bei 750 m³.</li>
+          <li>Der Regelfall (Laborproben = Mischproben) bleibt gleich.</li>
+        </ul>
+      </div>
       <div style="border-left:3px solid #5469b8;padding-left:14px">
         <div style="font-family:var(--mono);font-size:11px;color:#5469b8;margin-bottom:4px">v5.19.1 · 27.12.2026</div>
         <div style="font-weight:600;font-size:13px;margin-bottom:6px">Durchsicht: drei Korrekturen</div>
@@ -4011,7 +4019,7 @@ td.col-del .btn-ghost:disabled{text-decoration:none}
 <div id="flash" style="display:none" class="flash"></div>
 
 <script>
-const APP_VERSION='5.19.1';
+const APP_VERSION='5.19.2';
 // Titel und Versionsknopf folgen immer APP_VERSION (vorher von Hand gepflegt und dabei zweimal vergessen)
 document.title='LabelKit v'+APP_VERSION;
 document.querySelectorAll('button[title="Version und Änderungen anzeigen"]').forEach(b=>{b.textContent='v'+APP_VERSION;});
@@ -11564,9 +11572,10 @@ function pn98BerechneProben(vol){
   }
   const lp=mp;                       // Regelfall: Laborproben = Mischproben
   const epJeMp=Math.round(ep/mp);    // = 4
-  // Reduzierter Ausnahmefall (> 500 m³, homogen): 9 LP bei 500 m³ + 1 je angef. 300 m³
+  // Reduzierter Ausnahmefall (homogen, je 3 MP zu 1 Sammelprobe), genau LAGA PN 98 Tab. 2 (Dr. S, 28.12.2026):
+  // bis 700 m³ LP = MP, 11 LP bis 900 m³, 12 bis 1200 m³, danach + 1 je angefangene 300 m³
   let lpReduziert=null;
-  if(vol>500){ lpReduziert=9+Math.ceil((vol-500)/300); }
+  if(vol>700){ lpReduziert=10+Math.ceil((vol-600)/300); }
   return {vol,ep,mp,lp,epJeMp,extrapoliert,bracket,lpReduziert};
 }
 /* PN98-STAFFEL-ENDE */
@@ -11640,7 +11649,7 @@ function pn98RechnerCalc(){
   }
   if(r.lpReduziert!=null){
     html+='<div style="margin-top:8px;font-size:12px;color:#1f5a8a;background:#e9f2fb;border:1px solid #cfe1f3;border-radius:8px;padding:9px 13px;line-height:1.6">'
-      +'<strong>Reduzierter Ausnahmefall (&gt; 500 m³):</strong> Bei nachweislich gleichbleibender stofflicher Zusammensetzung können die <strong>Laborproben auf '+r.lpReduziert+'</strong> reduziert werden (9 bei 500 m³ + 1 je angefangene 300 m³ darüber). '
+      +'<strong>Reduzierter Ausnahmefall (&gt; 700 m³):</strong> Bei nachweislich gleichbleibender stofflicher Zusammensetzung können die <strong>Laborproben auf '+r.lpReduziert+'</strong> reduziert werden (LAGA PN 98, Tabelle 2: 11 bis 900 m³, 12 bis 1.200 m³, danach 1 mehr je angefangene 300 m³). Dafür werden ab der 11. Mischprobe je 3 Mischproben zu einer Sammelprobe zusammengefasst. '
       +'Sektoreinteilung und Mischprobenentnahme ('+r.mp+' Mischproben, '+r.ep+' Einzelproben) bleiben unverändert. '
       +'Die Reduzierung ist begründungs- und i.d.R. zustimmungspflichtig (Behörde); für nicht separierte grobkörnige Abfälle (z.B. Bauschutt) nur im Einzelfall zulässig.'
       +'</div>';
