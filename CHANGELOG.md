@@ -1,5 +1,12 @@
 # Änderungen
 
+## 5.19.1 – 27. Dezember 2026 · Durchsicht: drei Korrekturen
+
+- **„→ Laborprobe“ ohne Datum:** Hatte die erste angekreuzte Asbestprobe kein Datum, brach `asbestLpZuweisen` mit einem Fehler ab (unbekannte Variable), nachdem die Proben schon aus ihrer alten Mischprobe genommen waren. Jetzt gilt das Datum wie bei jeder neuen Probe.
+- **PN 98-Rechner:** Volumen aus Masse ÷ Dichte wird auf 0,1 m³ aufgerundet statt gerundet. 30,04 m³ zählte als 30 m³ und damit eine Stufe zu niedrig. AsbestKit rechnet schon so.
+- **Kalender:** Die Markierung „heute“ nahm die Weltzeit und stand nach Mitternacht noch auf gestern.
+- **Test:** Fälle in `tests/laborproben-haekchen-browser.cjs` und `tests/pn98-bruecke-browser.cjs`.
+
 ## 5.19.0 – 24. Dezember 2026 · Asbest: Aufkleber am Beutel, Nummern vom Ortstermin
 
 Wahl Dr. S (24.12.2026): „Nummern und vorgedruckte Etiketten zuerst“. Bisher vergab erst LabelKit die Nummern; ein vor Ort geklebtes Etikett hätte nach einer weiteren Probe nicht mehr gepasst.
