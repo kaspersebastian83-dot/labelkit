@@ -852,6 +852,13 @@ td.col-check input[type=checkbox],th.col-check input[type=checkbox]{width:20px;h
 td.col-check,th.col-check{width:44px;padding:0 8px 0 14px}
 .bg-rate-btn{min-width:29px;height:40px;padding:0 3px;font-size:14px;font-weight:700;color:#2b415a}
 .bg-rate-btns{gap:2px}
+/* 5.20.1: Punkt unter die Knöpfe, schmalere Personen-Spalten – Status und „löschen“ bleiben auch bei 1280 px im Bild */
+@media (min-width:721px){
+  #bg-tbody td:has(>.bg-rate-cell){padding:5px 4px}
+  #bg-tbody .bg-rate-cell{flex-direction:column;gap:2px}
+  #bg-tbody td.bg-status{padding-left:4px;padding-right:4px}
+  #bg-tbody td.col-del{display:table-cell;text-align:right;vertical-align:middle}
+}
 .btn:focus-visible,.main-tab:focus-visible,.sub-tab:focus-visible,.tab:focus-visible,
 input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
@@ -1532,14 +1539,14 @@ td.col-del .btn-ghost:disabled{text-decoration:none}
         <thead>
           <tr>
             <th style="width:40px">Nr</th>
-            <th style="min-width:160px">Probenbeschreibung (Zeile 1)</th>
-            <th style="min-width:140px">Detail (Zeile 2)</th>
+            <th style="min-width:150px;white-space:normal">Probenbeschreibung (Zeile 1)</th>
+            <th style="min-width:130px;white-space:normal">Detail (Zeile 2)</th>
             <th style="width:90px">Person 1</th>
             <th style="width:90px">Person 2</th>
             <th style="width:90px">Person 3</th>
             <th style="width:90px">Person 4</th>
             <th style="width:90px">Person 5</th>
-            <th style="width:130px" title="Zeigt an, ob alle 5 Personen bewertet haben">Status</th>
+            <th style="width:92px" title="Zeigt an, ob alle 5 Personen bewertet haben">Status</th>
             <th class="col-del" style="width:50px"></th>
           </tr>
         </thead>
@@ -2495,6 +2502,15 @@ td.col-del .btn-ghost:disabled{text-decoration:none}
     </div>
     <div style="overflow-y:auto;padding:20px 28px;flex:1">
     <div style="display:flex;flex-direction:column;gap:16px">
+      <div style="border-left:3px solid #5469b8;padding-left:14px">
+        <div style="font-family:var(--mono);font-size:11px;color:#5469b8;margin-bottom:4px">v5.20.1 · 29.12.2026</div>
+        <div style="font-weight:600;font-size:13px;margin-bottom:6px">Geführte Eingabe behält die offene Probe</div>
+        <ul style="font-size:12px;color:var(--text-muted);line-height:1.8;padding-left:16px">
+          <li>Geführte Eingabe: „Beenden“ und Esc übernehmen jetzt auch die Probe, die gerade offen ist. Bisher gingen diese Angaben verloren. „Rückgängig“ nimmt sie wieder zurück.</li>
+          <li>Brandgeruch: Die Tabelle ist schmaler. Status und „löschen“ sind ohne Schieben zur Seite zu sehen.</li>
+          <li>Auftragsübersicht in Word: Die Spalten sind so breit wie ihr Inhalt, Wörter brechen nicht mehr mittendrin um.</li>
+        </ul>
+      </div>
       <div style="border-left:3px solid #5469b8;padding-left:14px">
         <div style="font-family:var(--mono);font-size:11px;color:#5469b8;margin-bottom:4px">v5.20.0 · 29.12.2026</div>
         <div style="font-weight:600;font-size:13px;margin-bottom:6px">Gespeicherte Zeilen leuchten kurz auf</div>
@@ -3867,7 +3883,7 @@ td.col-del .btn-ghost:disabled{text-decoration:none}
     <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px">
       <div>
         <h2>Geführte Eingabe</h2>
-        <p class="sub">Enter = weiter &nbsp;·&nbsp; Esc = beenden &nbsp;·&nbsp; Strg+Shift+E</p>
+        <p class="sub">Enter = weiter &nbsp;·&nbsp; Esc = übernehmen und beenden &nbsp;·&nbsp; Strg+Shift+E</p>
       </div>
       <span class="modal-progress" id="schnell-progress" style="flex:none;font-family:var(--mono);font-size:12px;color:#3f7cc0;font-weight:700;background:#e6f0fb;padding:4px 10px;border-radius:6px"></span>
     </div>
@@ -4053,7 +4069,7 @@ td.col-del .btn-ghost:disabled{text-decoration:none}
 <div id="flash" style="display:none" class="flash"></div>
 
 <script>
-const APP_VERSION='5.20.0';
+const APP_VERSION='5.20.1';
 // Titel und Versionsknopf folgen immer APP_VERSION (vorher von Hand gepflegt und dabei zweimal vergessen)
 document.title='LabelKit v'+APP_VERSION;
 document.querySelectorAll('button[title="Version und Änderungen anzeigen"]').forEach(b=>{b.textContent='v'+APP_VERSION;});
@@ -9844,7 +9860,10 @@ function loadSchnell(){
   document.getElementById('s-notiz').value=p.notiz||'';
   document.getElementById('schnell-next-btn').textContent=schnellNachher(schnellIdx)>=0?'Weiter →':'✓ Fertig';
   document.getElementById('schnell-prev-btn').disabled=vorher<0;
+  schnellGeladen=schnellWerte();
 }
+let schnellGeladen='';   // Stand der Felder beim Anzeigen der Probe – nur eine echte Änderung wird beim Beenden übernommen
+function schnellWerte(){return JSON.stringify(['s-datum','s-z2','s-z3','s-z4','s-matrix','s-cm2','s-notiz'].map(id=>document.getElementById(id).value));}
 
 function schnellSave(){
   const p=proben[schnellIdx];if(!p||istStorniert(p))return;
@@ -9962,7 +9981,14 @@ function bestaetigePakVorbelegung(){
 
 function applyVorbelegung(){vorbelegungUebernehmen();}
 
-function closeSchnell(){document.getElementById('modal-schnell').classList.remove('open');renderTable();}
+/** „Beenden“ und Esc behalten, was in der offenen Probe steht (5.20.1, Dr. S); mit „Rückgängig“ wieder weg. */
+function closeSchnell(){
+  const m=document.getElementById('modal-schnell'),p=proben[schnellIdx];
+  if(m.classList.contains('open')&&p&&!istStorniert(p)&&schnellWerte()!==schnellGeladen){
+    undoSnapshot();schnellSave();schnellGeladen=schnellWerte();flash('Angaben zu Probe '+probeNr(p)+' übernommen ✓');
+  }
+  m.classList.remove('open');renderTable();
+}
 
 // ── WILLKOMMEN MODAL ─────────────────────────────────
 let browserHinweisGezeigt=false;
@@ -10783,15 +10809,28 @@ async function exportAuftragsscheinRTF(){
   const notiz=(document.getElementById('auftragsschein-notiz')||{}).value||'';
   const bohrmehlAktiv=!!(document.getElementById('svb-bohrmehl')&&document.getElementById('svb-bohrmehl').checked);
   // Zeilenumbrüche (Projektnotiz, Notizen) als \line – RTF ignoriert einen rohen Umbruch (Audit 2026-11 A10)
-  function re(s){return(s||'').replace(/\\/g,'\\\\').replace(/\{/g,'\\{').replace(/\}/g,'\\}').replace(/[^\x00-\x7E]/g,c=>'\\u'+c.charCodeAt(0)+'?').replace(/\r?\n/g,'\\line ');}
+  function re(s){return(s||'').replace(/\\/g,'\\\\').replace(/\{/g,'\\{').replace(/\}/g,'\\}').replace(/\u00ad/g,'\\-').replace(/[^\x00-\x7E]/g,c=>'\\u'+c.charCodeAt(0)+'?').replace(/\r?\n/g,'\\line ');}
   function row(cells,bold){return cells.map(c=>'\\pard\\intbl'+(bold?'\\b ':' ')+'\\fs18 '+re(c.toString())+(bold?'\\b0':' ')+'\\cell').join('')+'\\row\n';}
+  // 5.20.1: Spaltenbreiten nach Inhalt (Twips): mindestens das längste Wort, der Rest nach Textlänge. Vorher waren alle Spalten
+  // gleich breit, „Wischprobe“ brach mitten im Wort um. Reicht der Platz nicht, trennen lange Überschriften am weichen Trennstrich.
+  const BREITE=9900,RAND=130,messen=document.createElement('canvas').getContext('2d');messen.font='bold 12px "Segoe UI",Arial,sans-serif'; // 9 pt = 12 px, 1 px = 15 Twips
+  const tw=t=>messen.measureText(t).width*15*1.05,summe=a=>a.reduce((x,y)=>x+y,0);
+  function spalten(zeilen){
+    const je=f=>zeilen[0].map((_,i)=>RAND+Math.max(...zeilen.map(z=>f(String(z[i]==null?'':z[i])))));
+    const ganz=t=>Math.max(...t.replace(/\u00ad/g,'').split(/\s+/).map(tw));
+    let min=je(ganz);
+    if(summe(min)>BREITE)min=je(t=>Math.max(...t.replace(/\u00ad/g,'- ').split(/\s+/).map(tw)));
+    const voll=je(t=>Math.min(tw(t.replace(/\u00ad/g,'')),3600)).map((w,i)=>Math.max(w,min[i])),sm=summe(min),sv=summe(voll);
+    const f=sv>sm?Math.max(0,Math.min(1,(BREITE-sm)/(sv-sm))):0,b=min.map((w,i)=>w+f*(voll[i]-w)),k=BREITE/summe(b);
+    return b.map(w=>Math.floor(w*k));
+  }
   function tbl(titel,liste,cols,fn){
     if(!liste.length)return'';
-    const cw=Math.floor(8640/cols.length);
-    const cd=cols.map((_,i)=>'\\cellx'+((i+1)*cw)).join(' ');
+    const zeilen=liste.map(fn);let x=0;
+    const cd=spalten([cols,...zeilen]).map(w=>'\\cellx'+(x+=w)).join(' ');
     let t='\\pard\\sb180\\b\\fs22 '+re(titel)+'\\b0\\par\n';
-    t+='\\trowd\\trhdr\\trgaph0 '+cd+'\n'+row(cols,true);
-    liste.forEach(p=>{t+='\\trowd\\trgaph0 '+cd+'\n'+row(fn(p),false);});
+    t+='\\trowd\\trhdr\\trgaph60 '+cd+'\n'+row(cols,true);
+    zeilen.forEach(z=>{t+='\\trowd\\trgaph60 '+cd+'\n'+row(z,false);});
     return t+'\\pard\\sb240\\par\n';
   }
   const fd=d=>d?new Date(d).toLocaleDateString('de-DE'):'';
@@ -10802,13 +10841,13 @@ async function exportAuftragsscheinRTF(){
     +(rtfObjekt?'\\pard\\sb80\\fs18 Objekt: \\b '+re(rtfObjekt)+'\\b0\\par\n':'');
   if(notiz)b+='\\pard\\sb120\\fs18\\i '+re(notiz)+'\\i0\\par\n';
   b+='\\pard\\sb180\\brdrb\\brdrs\\brdrw15\\par\n';
-  b+=tbl('PAK-Proben ('+pakAktiv.length+')',pakAktiv,['Nr.','Datum','Projektnr.','Raum/Ort','Beaufschlagung','Oberfläche','cm²','Matrix','Notiz'],
+  b+=tbl('PAK-Proben ('+pakAktiv.length+')',pakAktiv,['Nr.','Datum','Projektnr.','Raum/Ort','Beauf\u00adschlagung','Oberfläche','cm²','Matrix','Notiz'],
     p=>[probeNr(p),fd(p.datum),p.z1,p.z2,p.z3,p.z4,p.cm2||'',p.matrix,p.notiz]);
-  b+=tbl('Chlorid-Proben ('+clAktiv.length+')',clAktiv,['Nr.','Datum','Projektnr.','Raum/Ort','Beaufschlagung','Oberfläche','cm²','Matrix','Notiz'],
+  b+=tbl('Chlorid-Proben ('+clAktiv.length+')',clAktiv,['Nr.','Datum','Projektnr.','Raum/Ort','Beauf\u00adschlagung','Oberfläche','cm²','Matrix','Notiz'],
     p=>[probeNr(p),fd(p.datum),p.z1,p.z2,p.z3,p.z4,p.cm2||'',p.matrix,p.notiz]);
-  b+=tbl('Asbestproben ('+asAktiv.length+')',asAktiv,['Nr.','Datum','Projektnr.','Raum/Ort','Bauteil/Material','Bindung','Matrix','Untersuchungsparameter'],
+  b+=tbl('Asbestproben ('+asAktiv.length+')',asAktiv,['Nr.','Datum','Projektnr.','Raum/Ort','Bauteil/Material','Bindung','Matrix','Untersuchungs\u00adparameter'],
     p=>[probeNr(p),fd(p.datum),p.z1,p.z2,p.z3,asbestBindung(p),p.matrix,p.notiz]);
-  const sc=bohrmehlAktiv?['Nr.','Datum','Projektnr.','Raum/Ort','Beaufschlagung','Oberfläche','cm²','Tiefe','Matrix','Untersuchungsparameter']:['Nr.','Datum','Projektnr.','Raum/Ort','Beaufschlagung','Oberfläche','cm²','Matrix','Untersuchungsparameter'];
+  const sc=bohrmehlAktiv?['Nr.','Datum','Projektnr.','Raum/Ort','Beauf\u00adschlagung','Oberfläche','cm²','Tiefe','Matrix','Untersuchungs\u00adparameter']:['Nr.','Datum','Projektnr.','Raum/Ort','Beauf\u00adschlagung','Oberfläche','cm²','Matrix','Untersuchungs\u00adparameter'];
   b+=tbl('Sonstige Proben ('+soAktiv.length+')',soAktiv,sc,
     p=>{const cm2val=p.matrix==='Wischprobe'?(p.cm2||''):'',hat=v=>v!==undefined&&v!==null&&v!=='';
       // Bohrkern: Raum (aus dem Wandblatt), Bezeichnung, Tiefe und Rückstellung wie in der Ansicht
@@ -10819,7 +10858,7 @@ async function exportAuftragsscheinRTF(){
   b+=tbl('PN 98-Probenahmeprotokolle ('+pn98Proben.length+')',pn98Proben,['Nr.','Schaden','PN-Datum','Probenahmestelle','Art der Probe','Uhrzeit','Labor'],
     p=>[p.probennr||'',pn98Projekt.schaden||nr,pn98Projekt.pndatum||'',p.probenahmestelle||'',p.probenart||'',p.uhrzeit||'',pn98Projekt.labor||'']);
   const rtf='{\\rtf1\\ansi\\deff0{\\fonttbl{\\f0 Segoe UI;}}'
-    +'\\widowctrl\\paperw11907\\paperh16840\\margl1800\\margr1800\\margt1440\\margb1440\n'
+    +'\\widowctrl\\paperw11907\\paperh16840\\margl1000\\margr1000\\margt1440\\margb1440\n'
     +'\\f0 '+b+'}';
   const d2=new Date().toLocaleDateString('de-DE').replace(/\./g,'-');
   const a=document.createElement('a');
@@ -10923,7 +10962,7 @@ function renderBrandgeruchTable(){
       +'<td>'+cellFn('p3')+'</td>'
       +'<td>'+cellFn('p4')+'</td>'
       +'<td>'+cellFn('p5')+'</td>'
-      +'<td style="text-align:center;white-space:nowrap">'+statusCell+'</td>'
+      +'<td class="bg-status" style="text-align:center">'+statusCell+'</td>'
       +'<td class="col-del"><button class="btn-ghost btn-sm" onclick="deleteBrandgeruchProbe('+p.id+')" title="Löschen">löschen</button></td>';
     tbody.appendChild(tr);
   });

@@ -78,21 +78,32 @@ const name = process.argv[2] || 'chromium';
     await page.locator('#schnell-prev-btn').click();
     await page.waitForFunction(() => document.activeElement.id === 's-datum');
     assert.equal(await page.locator('#s-z2').inputValue(), 'EG Testflur geändert');
-    // Bestehendes Verhalten: Beenden/Escape übernehmen kein noch nicht bestätigtes Formularfeld.
+    // Ab 5.20.1 (Entscheidung Dr. S): Beenden/Escape übernehmen die offene Probe; ohne Änderung bleibt alles, wie es war.
     changed = await samples();
-    await page.locator('#s-z2').fill('Nicht mit Weiter bestätigt');
+    const mitZ2 = z2 => changed.map((p, i) => i === 0 ? {...p, z2} : p);
     await guided.getByRole('button', {name: 'Beenden', exact: true}).click();
     assert.deepEqual(await samples(), changed);
+    assert.deepEqual((await state()).undo, before.undo, 'Beenden ohne Änderung legt keinen Undo-Schritt an');
+    await start.click();
+    await page.locator('#s-z2').fill('Mit Beenden übernommen');
+    await guided.getByRole('button', {name: 'Beenden', exact: true}).click();
+    assert.deepEqual(await samples(), mitZ2('Mit Beenden übernommen'));
+    assert.match(await page.locator('#flash').textContent(), /Probe 7 übernommen/);
+    await page.evaluate(() => undoLetzteAktion());
+    assert.deepEqual(await samples(), changed, 'Rückgängig stellt den Stand vor Beenden wieder her');
+    let zuletzt = 'EG Testflur geändert';
     for (const modifier of ['Control', 'Meta']) {
       await page.keyboard.press(`${modifier}+Shift+E`);
       assert.equal(await guided.isVisible(), true);
       await page.waitForFunction(() => document.activeElement.id === 's-datum');
-      assert.equal(await page.locator('#s-z2').inputValue(), 'EG Testflur geändert');
-      await page.locator('#s-z2').fill('Auch Escape bestätigt nicht');
+      assert.equal(await page.locator('#s-z2').inputValue(), zuletzt);
+      zuletzt = 'Mit Escape übernommen ' + modifier;
+      await page.locator('#s-z2').fill(zuletzt);
       await page.keyboard.press('Escape');
       assert.equal(await guided.isVisible(), false);
-      assert.deepEqual(await samples(), changed);
+      assert.deepEqual(await samples(), mitZ2(zuletzt));
     }
+    await page.evaluate(() => { undoStack = []; });
     await start.click();
     for (let i = 0; i < 3; i++) await page.locator('#schnell-next-btn').click();
     assert.equal(await guided.isVisible(), false);
