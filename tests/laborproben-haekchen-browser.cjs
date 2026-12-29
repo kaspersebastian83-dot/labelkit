@@ -103,6 +103,14 @@ const datei = (einheiten, o = {}) => JSON.stringify(Object.assign({
     st = await stand();
     assert.deepEqual(st.p.slice(12).map(p => [p.nr, p.z3, p.z2]), [[13, 'Mischprobe aus Proben 1–3', 'EG Zimmer'], [14, 'Mischprobe aus Proben 4–6', 'EG Zimmer, OG Flur']]);
     assert.deepEqual((await marken()).slice(0, 7), ['→ 13', '→ 13', '→ 13', '→ 14', '→ 14', '→ 14', '']);
+    // 5.19.5: Tippen in einer Zeile lässt die Marken stehen (die Duplikat-Prüfung nahm sie mit weg)
+    const vorTippen = await page.$$eval('#asbest-tbody .dup-badge', b => b.map(x => x.textContent));
+    await page.evaluate(() => aktualisiereDuplikate(asbestProben, 'asbest-tbody', p => p.id));
+    assert.deepEqual(await page.$$eval('#asbest-tbody .dup-badge', b => b.map(x => x.textContent)), vorTippen);
+    assert.ok(vorTippen.includes('MP') && vorTippen.includes('→ 13'));
+    // 5.19.5: Bindung geht bei Raumluft und Kontaktprobe nicht ans Labor
+    assert.deepEqual(await page.evaluate(() => ['Kitte', 'Luft (Raumluft)', 'Kontaktprobe'].map(matrix => beschreibungAsbest({matrix, z2: 'EG Flur', z3: 'Fenster', z4: 'fest gebunden'}))),
+      ['EG Flur, Fenster, fest gebunden', 'EG Flur, Fenster', 'EG Flur, Fenster']);
 
     // 4) „wieder einzeln“: erst 6, dann 5 – einer Mischprobe mit einer Probe bleibt keine: 14 geht, Probe 4 wird wieder untersucht
     await haken(7); assert.equal(await page.locator('#lk-lp-leiste [data-lp-akt="loesen"]').count(), 0, 'Probe 7 gehört zu keiner Mischprobe');
@@ -159,11 +167,11 @@ const datei = (einheiten, o = {}) => JSON.stringify(Object.assign({
     st = await stand(); assert.equal(st.p[11].st, true); assert.match(st.p[6].notiz, /VDI 3866-5/);
     assert.equal(await page.evaluate(() => asbestProben[11].storniert.grund), 'Laborprobe aufgelöst');
 
-    // 9) „Fertig“: Häkchen weg, Griff wieder da
+    // 9) „Fertig“: Häkchen weg, erste Spalte leer (5.19.5: kein Griff ohne Funktion)
     await akt('zu');
     assert.equal(await page.locator('.lk-lp-cb').count(), 0); assert.equal(await page.locator('#lk-lp-leiste').isHidden(), true);
     assert.equal(await page.getAttribute('#lk-lp-knopf', 'aria-pressed'), 'false');
-    assert.equal(await zeile(1).locator('td').first().textContent(), '⠿');
+    assert.equal(await zeile(1).locator('td').first().textContent(), '');
 
     // 10) Proben aus AsbestKit (je Einheit eine Probe): Feldprotokoll und Word-Protokoll ziehen nach
     await page.evaluate(() => { asbestProben = []; feldprotokolle = []; renummerieren(); });
