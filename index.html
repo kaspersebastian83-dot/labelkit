@@ -8092,7 +8092,7 @@ function renderAuftragsschein(){
     :['Nr.','Datum','Projektnr.','Raum / Ort · BK-Bez.','Beaufschlagung · Tiefe','Oberflächenart · Rückst.','cm²','Matrix','Untersuchungsparameter'];
   const sonstigeRowFn=(p)=>{
     const isBK=p.matrix==='Bohrkern';
-    const c4=isBK?(p.bkId||p.bkBez||''):p.z2;
+    const c4=isBK?[p.z2,p.bkId||p.bkBez].filter(Boolean).join(' · '):p.z2;   // Kerne aus dem Wandblatt haben auch einen Raum
     const c5=isBK?((p.bkVon!==undefined&&p.bkVon!==''&&p.bkBis!==undefined&&p.bkBis!=='')?(p.bkVon+'–'+p.bkBis+' cm'):''):p.z3;
     const c6=isBK?(p.bkRueck?'Rückst.: '+p.bkRueck:''):p.z4;
     const cm2val=p.matrix==='Wischprobe'?(p.cm2||''):'';
@@ -10776,8 +10776,8 @@ async function exportAuftragsscheinRTF(){
   const sc=bohrmehlAktiv?['Nr.','Datum','Projektnr.','Raum/Ort','Beaufschlagung','Oberfläche','cm²','Tiefe','Matrix','Untersuchungsparameter']:['Nr.','Datum','Projektnr.','Raum/Ort','Beaufschlagung','Oberfläche','cm²','Matrix','Untersuchungsparameter'];
   b+=tbl('Sonstige Proben ('+soAktiv.length+')',soAktiv,sc,
     p=>{const cm2val=p.matrix==='Wischprobe'?(p.cm2||''):'',hat=v=>v!==undefined&&v!==null&&v!=='';
-      // Bohrkern: Bezeichnung, Tiefe und Rückstellung wie in der Ansicht (z2–z4 sind dort leer)
-      const [c4,c5,c6]=p.matrix==='Bohrkern'?[p.bkId||p.bkBez||'',hat(p.bkVon)&&hat(p.bkBis)?p.bkVon+'–'+p.bkBis+' cm':'',p.bkRueck?'Rückst.: '+p.bkRueck:'']:[p.z2,p.z3,p.z4];
+      // Bohrkern: Raum (aus dem Wandblatt), Bezeichnung, Tiefe und Rückstellung wie in der Ansicht
+      const [c4,c5,c6]=p.matrix==='Bohrkern'?[[p.z2,p.bkId||p.bkBez].filter(Boolean).join(' · '),hat(p.bkVon)&&hat(p.bkBis)?p.bkVon+'–'+p.bkBis+' cm':'',p.bkRueck?'Rückst.: '+p.bkRueck:'']:[p.z2,p.z3,p.z4];
       return bohrmehlAktiv?[probeNr(p),fd(p.datum),p.z1,c4,c5,c6,cm2val,p.tiefe||'',p.matrix,p.notiz]:[probeNr(p),fd(p.datum),p.z1,c4,c5,c6,cm2val,p.matrix,p.notiz];});
   b+=tbl('Brandgeruch-Proben ('+brandgeruchProben.length+')',brandgeruchProben,['Nr.','Beschreibung','Detail','Person 1','Person 2','Person 3','Person 4','Person 5'],
     p=>{const m=v=>bgBlind?'•':(v||'-');return[brandgeruchProben.indexOf(p)+1,p.z1,p.z2,m(p.p1),m(p.p2),m(p.p3),m(p.p4),m(p.p5)];});

@@ -14,7 +14,7 @@
 
 - **Raumluft- und Kontaktproben:** Eine vor der Wahl der Matrix eingetragene Bindung stand in der Laborübergabe („… fest gebunden“), obwohl die Tabelle „–“ zeigt.
 - **Asbestproben** standen unter „Beaufschlagung“ und „Oberflächenart“; jetzt „Bauteil / Material“ und „Bindung“.
-- **Bohrkerne** im Word-Dokument: Bezeichnung, Tiefe und Rückstellung fehlten.
+- **Bohrkerne** im Word-Dokument: Bezeichnung, Tiefe und Rückstellung fehlten. In der Ansicht und im PDF fehlte der Raum bei Kernen aus dem Wandblatt.
 
 **Anzeige**
 
