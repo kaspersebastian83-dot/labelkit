@@ -123,6 +123,21 @@ const P = '26.9997 Geruchstadt Ka', NR = '26.9997';
   await flash(/gespeichert/);
   assert.equal(JSON.parse(await lesen('_Spektron/LabelKit', NR + '_Daten.json')).brandgeruchDatum, '20.11.2026', 'vorhandenes Datum nie geändert');
 
+  // ── 5.20.1: Blind-Tabelle passt bei 1366 px ohne seitliches Schieben; Spalten der Auftragsübersicht (Word) nach Inhalt ──
+  const mass = await page.evaluate(async () => {
+    addBrandgeruchProbe({z1: 'EG Wohnzimmer (Brandraum), Wand Nord', z2: 'Dampfsperre', p1: '++'}); bgBlind = true; switchTab('brandgeruch', null); renderBrandgeruchTable();
+    addProbe({z2: '1. OG Schlafzimmer (Brandraum), Fensterbank Nordseite', z3: 'mit Ruß', z4: 'Untersicht'});
+    const t = document.getElementById('bg-tbody').closest('.table-wrap'), alt = URL.createObjectURL; let blob;
+    URL.createObjectURL = b => { blob = b; return alt.call(URL, b); };
+    await exportAuftragsscheinRTF(); URL.createObjectURL = alt;
+    return {breit: t.scrollWidth, platz: t.clientWidth, rtf: await blob.text()};
+  });
+  assert.ok(mass.platz > 0 && mass.breit <= mass.platz, `Brandgeruch-Tabelle ${mass.breit} px auf ${mass.platz} px`);
+  const kanten = mass.rtf.slice(mass.rtf.indexOf('PAK-Proben')).match(/\\trowd[^\n]*/)[0].match(/\\cellx\d+/g).map(x => +x.slice(6));
+  const breiten = kanten.map((x, k) => x - (kanten[k - 1] || 0));
+  assert.equal(breiten.length, 9); assert.ok(breiten.every(b => b > 0) && kanten[8] <= 9906, 'Tabelle bleibt im Satzspiegel');
+  assert.ok(breiten[3] > 2 * breiten[0] && breiten[7] > breiten[6], 'Raum/Ort breiter als Nr., Matrix breiter als cm²');
+
   assert.deepEqual(errors, [], 'keine Fehler in der Konsole');
   console.log(`OK Brandgeruch-Prüfdatum (${name}): Beschriftung und Hinweis, kein Ortstermin von selbst (erste Probe, leere Datumsfelder – andere Arten weiter), „Heute“, gelb ohne Sperre, RTF und Vorschau „Prüfung am“, vorhandenes Datum bleibt`);
   await browser.close(); server.close();

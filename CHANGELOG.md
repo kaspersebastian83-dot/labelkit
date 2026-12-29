@@ -1,5 +1,12 @@
 # Änderungen
 
+## 5.20.1 – 29. Dezember 2026 · Geführte Eingabe behält die offene Probe
+
+- **Geführte Eingabe (Entscheidung Dr. S):** „Beenden“ und Esc übernehmen jetzt auch die gerade offene Probe; bisher wurden diese Angaben verworfen. Gespeichert wird nur, was sich geändert hat, „Rückgängig“ nimmt es zurück.
+- **Brandgeruch:** Tabelle im Blind-Modus schmaler (Punkt unter den Knöpfen, Status zweizeilig). Status und „löschen“ sind ab 1280 px Bildschirmbreite ohne seitliches Schieben zu sehen. Knöpfe gleich groß, Handy-Ansicht unverändert.
+- **Auftragsübersicht (Word):** Spaltenbreiten nach Inhalt statt alle gleich, Seitenränder schmaler. „Wischprobe“ oder „Untersuchungsparameter“ brechen nicht mehr mitten im Wort um.
+- **Unverändert:** Projektdatei, Etiketten und Laborübergabe.
+
 ## 5.20.0 – 29. Dezember 2026 · Gespeicherte Zeilen leuchten kurz auf
 
 - **Speichern (Wunsch Dr. S):** Zeilen, die seit dem letzten Speichern neu oder geändert sind, leuchten danach kurz grün auf (0,9 s) – PAK, Chlorid, Asbest, Sonstige und Brandgeruch, bei PAK auch in der Kartenansicht. Klappt das Speichern nicht oder wird die Datei nur heruntergeladen, leuchtet nichts.
