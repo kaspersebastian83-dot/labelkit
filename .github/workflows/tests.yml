@@ -212,6 +212,8 @@ jobs:
         run: node tests/nur-neue-etiketten-browser.cjs ${{ matrix.browser }}
       - name: 5.18.1 – „Beginnen bei Feld“ zeigt nach jedem Druck das nächste Startfeld
         run: node tests/bogen-startfeld-anzeige-browser.cjs ${{ matrix.browser }}
+      - name: 5.20.0 – nach dem Speichern leuchten neue und geänderte Zeilen kurz auf
+        run: node tests/gespeichert-leuchtet-browser.cjs ${{ matrix.browser }}
 
   handy-pdf-webkit:
     # 5.8.0: Die Etiketten-PDF wird im Browser gezeichnet – am iPhone ist das immer WebKit. Nur dieser Test, in der Safari-Engine.

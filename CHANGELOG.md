@@ -1,5 +1,11 @@
 # Änderungen
 
+## 5.20.0 – 29. Dezember 2026 · Gespeicherte Zeilen leuchten kurz auf
+
+- **Speichern (Wunsch Dr. S):** Zeilen, die seit dem letzten Speichern neu oder geändert sind, leuchten danach kurz grün auf (0,9 s) – PAK, Chlorid, Asbest, Sonstige und Brandgeruch, bei PAK auch in der Kartenansicht. Klappt das Speichern nicht oder wird die Datei nur heruntergeladen, leuchtet nichts.
+- **Technik:** `element.animate` des Browsers, kein Zusatzpaket; nur Zeilen im Bild. Sind Animationen in Windows abgeschaltet, erscheint eine ruhige Farbfläche ohne Verlauf.
+- **Unverändert:** Projektdatei, Etiketten und Laborübergabe.
+
 ## 5.19.5 – 29. Dezember 2026 · Durchsicht: kleine Fehler behoben
 
 **Eingaben, die falsch landeten**
