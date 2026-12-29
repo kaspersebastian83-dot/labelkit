@@ -1,5 +1,29 @@
 # Änderungen
 
+## 5.19.5 – 29. Dezember 2026 · Durchsicht: kleine Fehler behoben
+
+**Eingaben, die falsch landeten**
+
+- **Geführte Eingabe:** Nach Esc zeigte die Tabelle die schon mit „Weiter“ übernommenen Angaben nicht an, bis sie neu gezeichnet wurde. Unverändert: „Beenden“ und Esc übernehmen die gerade offene Probe nicht.
+- **Startnummer:** Esc beim Ändern einer Probennummer übernahm die Eingabe trotzdem und zählte alle Nummern neu.
+- **Vorlage laden:** überschrieb die Nummer des offenen Projektordners, die Fußzeile meldete weiter „gespeichert“, „Rückgängig“ ging auf einen früheren Stand. Jetzt bleibt die Projektnummer, auch in den Proben der Vorlage.
+- **Enter in der PAK-Tabelle:** sprang in die falsche Spalte, wenn die Probe darunter keine Wischprobe ist, und blieb an stornierten Proben hängen.
+- **PN 98 „von oben übernehmen“** lässt sich rückgängig machen.
+
+**Laborübergabe und Auftragsübersicht**
+
+- **Raumluft- und Kontaktproben:** Eine vor der Wahl der Matrix eingetragene Bindung stand in der Laborübergabe („… fest gebunden“), obwohl die Tabelle „–“ zeigt.
+- **Asbestproben** standen unter „Beaufschlagung“ und „Oberflächenart“; jetzt „Bauteil / Material“ und „Bindung“.
+- **Bohrkerne** im Word-Dokument: Bezeichnung, Tiefe und Rückstellung fehlten.
+
+**Anzeige**
+
+- Die erste Spalte vieler Tabellen war blassgrau (Nummern der Auftragsübersicht, Beschriftungen der PN 98-Vorschau, Staffelung im Rechner): Das Aussehen des Ziehgriffs galt für jede Tabelle. Griffe ohne Funktion bei Chlorid, Asbest und Sonstige entfallen.
+- PN 98: Vorschau und Druck mit ganzer Tabellenbreite; der Löschen-Knopf war leer; „&“ in der Proben-Nr. erschien als „&amp;“.
+- Asbest: Die Marken „MP“ und „→ 4“ verschwanden beim Tippen; „löschen“ war bei 1366 px abgeschnitten.
+- Bohrkerne: Die Seite zeigte nach dem Anlegen weiter „0 Kerne“; Tiefen wie 3,33 waren abgeschnitten; „2 Schnittplanpläne“ heißt „2 Schnittpläne“; Kasten „Schnittpläne“ ohne Rand.
+- **Test:** Fälle in `tests/nummern-fest-browser.cjs` und `tests/laborproben-haekchen-browser.cjs`.
+
 ## 5.19.4 – 28. Dezember 2026 · PN 98: Tabelle 2 geht bis 1.200 m³
 
 - **Hinweis:** Der Rechner nannte 700 m³ als Tabellenende und bat darüber um fachliche Prüfung. LAGA PN 98, Tabelle 2 hat Zeilen bis 1.200 m³ und gibt danach eine Regel vor (je angefangene 100 m³ 1 Mischprobe, je angefangene 300 m³ 1 Sammelprobe). Der Hinweis kommt jetzt erst über 1.200 m³ und nennt diese Regel. Zahlen unverändert, sie stimmten schon mit den Zeilen bis 1.200 m³ überein.

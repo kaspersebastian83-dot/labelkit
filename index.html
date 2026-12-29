@@ -163,7 +163,7 @@ const PROJEKT_URL = (() => {
   tbody tr.drag-over{border-top:2px solid var(--accent)}
 
   td{padding:9px 11px;vertical-align:middle}
-  td:first-child{padding-left:12px;color:#ccc;font-size:16px;cursor:grab;user-select:none}
+  td:first-child{padding-left:12px}   /* Griff-Aussehen steht an den Griffen selbst (5.19.5), sonst war jede erste Tabellenspalte blassgrau */
   td.col-del{position:sticky;right:0;background:var(--surface);padding:4px 8px;box-shadow:-2px 0 6px rgba(0,0,0,.06);display:flex;gap:2px;align-items:center;justify-content:flex-end}
   tbody tr:hover td.col-del{background:var(--surface2)}
   tbody tr.wisch-row td.col-del{background:#f0f5fc}
@@ -705,9 +705,6 @@ body{animation:appIn .55s var(--ease)}
 tbody tr:hover{box-shadow:inset 3px 0 0 0 var(--accent-light)}
 tbody tr.checked-row{box-shadow:inset 3px 0 0 0 #f0a500}
 tbody tr.wisch-row{box-shadow:inset 3px 0 0 0 rgba(90,147,208,.5)}
-td:first-child{transition:color .15s var(--ease),transform .15s var(--ease-spring)}
-tbody tr:hover td:first-child{color:var(--accent-light)}
-tbody tr:hover td:first-child:active{transform:scale(1.15)}
 
 /* "field captured" confirmation pulse (class added by JS on change) */
 .field-confirm{animation:fieldConfirm .52s var(--ease)}
@@ -863,7 +860,6 @@ input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline
 .btn-transfer,.btn-save-big{animation:none!important}
 .tab-content.active{animation:tabContentIn .2s var(--ease)}
 tbody tr:hover{box-shadow:none}
-tbody tr:hover td:first-child{color:var(--border-strong)}
 .btn-transfer{border-width:1px;font-weight:600;letter-spacing:0}
 .btn-save-big{border-width:1px;font-weight:600;letter-spacing:0}
 
@@ -1132,7 +1128,7 @@ td.col-del .btn-ghost:disabled{text-decoration:none}
 .lk-bg-anlage .sp-knopf:disabled{opacity:.45;cursor:not-allowed}
 .lk-bg-anlage-satz{flex:1 1 320px;font-size:14px;color:var(--sp-muted)}
 .lk-bg-anlage-satz.lk-warn{color:var(--lk-gelb-text);font-weight:600}
-#lk-schnittplaene{background:var(--sp-panel);border-radius:var(--sp-radius);box-shadow:var(--sp-schatten);padding:16px 22px 18px;margin-bottom:14px}
+#lk-app #lk-schnittplaene{background:var(--sp-panel);border-radius:var(--sp-radius);box-shadow:var(--sp-schatten);padding:16px 22px 18px;margin-bottom:14px}
 #lk-schnittplaene[hidden]{display:none}
 #lk-s3 .uebergabe-wrap{border:0;box-shadow:none;background:none}
 .lk-angaben{display:flex;flex-wrap:wrap;gap:16px 28px}
@@ -1417,10 +1413,10 @@ td.col-del .btn-ghost:disabled{text-decoration:none}
           <th style="width:70px">#</th>
           <th style="width:96px" title="Datum der Probenahme vor Ort (TT.MM.JJJJ)">Probenahmedatum <span style="font-size:9px;color:#dce8f5;cursor:help">?</span></th>
           <th style="min-width:110px" title="Projektnummer / Auftragsnummer des Schadenprojekts">Projektnr. <span style="font-size:9px;color:#dce8f5;cursor:help">?</span></th>
-          <th style="min-width:180px" title="Bezeichnung des Raums oder Bereichs, z.B. „EG Flur“ oder „KG Lagerraum“">Raum / Ort <span style="font-size:9px;color:#dce8f5;cursor:help">?</span></th>
-          <th style="min-width:180px" title="Beprobtes Bauteil bzw. Material, z.B. „Bodenbelag Floor-Flex-Platten“ – Vorschläge erscheinen beim Tippen, eigene Einträge werden gemerkt. Bei Raumluft: Messpunkt">Bauteil / Material <span style="font-size:9px;color:#dce8f5;cursor:help">?</span></th>
-          <th style="min-width:130px" title="Fest oder schwach gebunden (Asbest-Richtlinie) – bei Unsicherheit „unklar“">Bindung <span style="font-size:9px;color:#dce8f5;cursor:help">?</span></th>
-          <th style="min-width:140px" title="Zustand des Materials nach dem Brand, z.B. intakt, brandbeaufschlagt, geplatzt / zerstört">Zustand <span style="font-size:9px;color:#dce8f5;cursor:help">?</span></th>
+          <th style="min-width:174px" title="Bezeichnung des Raums oder Bereichs, z.B. „EG Flur“ oder „KG Lagerraum“">Raum / Ort <span style="font-size:9px;color:#dce8f5;cursor:help">?</span></th>
+          <th style="min-width:174px" title="Beprobtes Bauteil bzw. Material, z.B. „Bodenbelag Floor-Flex-Platten“ – Vorschläge erscheinen beim Tippen, eigene Einträge werden gemerkt. Bei Raumluft: Messpunkt">Bauteil / Material <span style="font-size:9px;color:#dce8f5;cursor:help">?</span></th>
+          <th style="min-width:156px" title="Fest oder schwach gebunden (Asbest-Richtlinie) – bei Unsicherheit „unklar“">Bindung <span style="font-size:9px;color:#dce8f5;cursor:help">?</span></th>
+          <th style="min-width:112px" title="Zustand des Materials nach dem Brand, z.B. intakt, brandbeaufschlagt, geplatzt / zerstört">Zustand <span style="font-size:9px;color:#dce8f5;cursor:help">?</span></th>
           <th style="min-width:202px" title="Art des Probenmaterials, bestimmt die Analysemethode im Labor">Matrix <span style="font-size:9px;color:#dce8f5;cursor:help">?</span></th>
           <th style="min-width:118px" title="Analyseparameter für das Labor: Materialproben nach VDI 3866-5 mit Nachweisgrenze, Raumluft nach VDI 3492">Untersuchungsparameter <span style="font-size:9px;color:#dce8f5;cursor:help">?</span></th>
           <th class="col-del"></th>
@@ -2499,6 +2495,17 @@ td.col-del .btn-ghost:disabled{text-decoration:none}
     </div>
     <div style="overflow-y:auto;padding:20px 28px;flex:1">
     <div style="display:flex;flex-direction:column;gap:16px">
+      <div style="border-left:3px solid #5469b8;padding-left:14px">
+        <div style="font-family:var(--mono);font-size:11px;color:#5469b8;margin-bottom:4px">v5.19.5 · 29.12.2026</div>
+        <div style="font-weight:600;font-size:13px;margin-bottom:6px">Durchsicht: kleine Fehler behoben</div>
+        <ul style="font-size:12px;color:var(--text-muted);line-height:1.8;padding-left:16px">
+          <li>PAK-Tabelle: Enter bleibt in der Spalte. Nach der geführten Eingabe stimmen die Werte auch dann, wenn du mit Esc beendest.</li>
+          <li>Vorlage laden: Die Nummer des offenen Projekts bleibt, „Rückgängig“ geht, und unten steht „noch nicht gespeichert“.</li>
+          <li>Auftragsübersicht: Asbestproben mit „Bauteil / Material“ und „Bindung“. Bohrkerne im Word-Dokument mit Bezeichnung, Tiefe und Rückstellung.</li>
+          <li>Raumluft- und Kontaktproben: Eine früher eingetragene Bindung geht nicht mehr ans Labor.</li>
+          <li>Probennummern und Beschriftungen in Übersicht, PN 98 und Rechner sind wieder gut lesbar.</li>
+        </ul>
+      </div>
       <div style="border-left:3px solid #5469b8;padding-left:14px">
         <div style="font-family:var(--mono);font-size:11px;color:#5469b8;margin-bottom:4px">v5.19.4 · 28.12.2026</div>
         <div style="font-weight:600;font-size:13px;margin-bottom:6px">PN 98-Rechner: Tabelle 2 geht bis 1.200 m³</div>
@@ -3854,7 +3861,7 @@ td.col-del .btn-ghost:disabled{text-decoration:none}
         <h2>Geführte Eingabe</h2>
         <p class="sub">Enter = weiter &nbsp;·&nbsp; Esc = beenden &nbsp;·&nbsp; Strg+Shift+E</p>
       </div>
-      <span class="modal-progress" id="schnell-progress" style="font-family:var(--mono);font-size:12px;color:#3f7cc0;font-weight:700;background:#e6f0fb;padding:4px 10px;border-radius:6px"></span>
+      <span class="modal-progress" id="schnell-progress" style="flex:none;font-family:var(--mono);font-size:12px;color:#3f7cc0;font-weight:700;background:#e6f0fb;padding:4px 10px;border-radius:6px"></span>
     </div>
     <!-- Fortschrittsbalken -->
     <div style="height:6px;background:#dce8f5;border-radius:3px;margin-bottom:14px;overflow:hidden">
@@ -4038,7 +4045,7 @@ td.col-del .btn-ghost:disabled{text-decoration:none}
 <div id="flash" style="display:none" class="flash"></div>
 
 <script>
-const APP_VERSION='5.19.4';
+const APP_VERSION='5.19.5';
 // Titel und Versionsknopf folgen immer APP_VERSION (vorher von Hand gepflegt und dabei zweimal vergessen)
 document.title='LabelKit v'+APP_VERSION;
 document.querySelectorAll('button[title="Version und Änderungen anzeigen"]').forEach(b=>{b.textContent='v'+APP_VERSION;});
@@ -4536,7 +4543,7 @@ function editProbeNr(span, rowIdx){
   input.addEventListener('blur', apply);
   input.addEventListener('keydown', e=>{
     if(e.key==='Enter'){ e.preventDefault(); apply(); }
-    if(e.key==='Escape'){ renderTable(); }
+    if(e.key==='Escape'){ applied=true; renderTable(); }   // sonst übernimmt das „blur“ beim Neuzeichnen die Eingabe
   });
 }
 
@@ -5573,17 +5580,17 @@ function onDrop(e){
 }
 function onDragEnd(){document.querySelectorAll('#proben-tbody tr').forEach(r=>r.classList.remove('dragging','drag-over'));dragSrcIdx=null}
 
-const COL_ORDER=['datum','z1','z2','z3','z4','cm2','matrix','notiz'];
 function handleKey(e,rowIdx,field){
   if(e.key!=='Enter')return;e.preventDefault();
-  const next=rowIdx+1;
+  let next=rowIdx+1;
+  while(next<proben.length&&istStorniert(proben[next]))next++;
   if(next>=proben.length){addProbe();setTimeout(()=>focusCell(next,field),60);return}
   focusCell(next,field);
 }
 function focusCell(rowIdx,field){
   const rows=document.querySelectorAll('#proben-tbody tr');if(!rows[rowIdx])return;
-  const inputs=rows[rowIdx].querySelectorAll('input:not([disabled]):not([type=checkbox]),select,textarea');
-  const target=inputs[COL_ORDER.indexOf(field)]||inputs[0];
+  // Zielfeld am Namen suchen, nicht abzählen: ein gesperrtes cm²-Feld verschob sonst die Spalte
+  const target=rows[rowIdx].querySelector(`[onkeydown*=",'${field}')"]:not(:disabled)`)||rows[rowIdx].querySelector('input:not([disabled]):not([type=checkbox])');
   if(target){target.focus();if(target.select)target.select()}
 }
 
@@ -5623,7 +5630,7 @@ function doSaveVorlage(){
 function openVorlagen(){renderVorlagenList();document.getElementById('modal-vorlagen').classList.add('open')}
 function renderVorlagenList(){
   const v=loadVorlagen();const el=document.getElementById('vorlage-list');
-  if(!v.length){el.innerHTML='<div class="empty-vorlagen">Noch keine Vorlagen gespeichert.<br>Nutze <em>Als Vorlage</em> um den aktuellen Auftrag zu speichern.</div>';return}
+  if(!v.length){el.innerHTML='<div class="empty-vorlagen">Noch keine Vorlagen gespeichert.<br>Den aktuellen Auftrag speicherst du im Menü mit <em>Als Vorlage speichern …</em></div>';return}
   el.innerHTML=v.map((vl,i)=>`
     <div class="vorlage-item" onclick="loadVorlage(${i})">
       <div><div class="v-name">${escAll(vl.name)}</div><div class="v-meta">${(vl.proben||[]).length} Proben · ${new Date(vl.ts).toLocaleDateString('de-DE')}</div></div>
@@ -5634,10 +5641,13 @@ function loadVorlage(idx){
   const v=loadVorlagen()[idx];if(!v)return;
   if(proben.some(p=>istStorniert(p)||loeschenWirdStorno(p))){alert('Die Vorlage kann die PAK-Proben nicht ersetzen: '+(proben.some(nrIstFest)?'Einige haben schon eine feste Nummer':'Im Projekt sind schon Probennummern fest')+' (Etiketten gedruckt, ans Labor übergeben oder Auftragsübersicht bzw. Schnittplan erstellt).\n\nNimm „Neue Proben hinzufügen“ oder storniere nicht benötigte Proben einzeln.');return;}
   if(proben.length&&!confirm('Aktuelle Proben ersetzen?'))return;
-  document.getElementById('proj-nr').value=v.projekt.nr||'';
+  undoSnapshot();
+  // Mit offenem Projektordner gilt dessen Nummer weiter – auch in den Proben, die noch die Nummer der Vorlage tragen
+  const nrEl=document.getElementById('proj-nr'),vNr=(v.projekt&&v.projekt.nr)||'',nr=(PROJEKTORDNER.state.proj&&nrEl.value.trim())||vNr;
+  nrEl.value=nr;
   updateProjekt();
-  proben=(v.proben||[]).map(p=>({...ohneNrStatus(p),id:nextId++}));
-  renderTable();
+  proben=(v.proben||[]).map(p=>({...ohneNrStatus(p),id:nextId++,z1:(p.z1||'')===vNr?nr:p.z1}));
+  renderTable();markUnsaved();
   document.getElementById('modal-vorlagen').classList.remove('open');
   flash(`Vorlage „${v.name}" geladen ✓`);
 }
@@ -6533,7 +6543,7 @@ function renderChloridTable(){
     const tr=document.createElement('tr');
     tr.dataset.idx=i;
     tr.innerHTML=`
-      <td style="cursor:grab;color:#ccc;font-size:16px;user-select:none">⠿</td>
+      <td></td>
       <td style="white-space:nowrap"><span class="ampel ${ampelKlasse(p)}" title="Vollständigkeit"></span><span class="probe-num">Probe ${probeNr(p)}</span>${clDupIds.has(probeIdentity(p))?'<span class="dup-badge" title="Mögliches Duplikat">DUP</span>':''}</td>
       <td style="text-align:center"><input type="checkbox" aria-label="Löschpulverparameter für Probe ${probeNr(p)}" title="Ammonium, Sulfat und Orthophosphat zum Chlorid ergänzen" onchange="setChloridLoeschpulver(${i},this.checked)" ${isWisch?'':'disabled'} ${isWisch&&p.loeschpulverparameter?'checked':''} style="width:16px;height:16px;accent-color:var(--accent);cursor:${isWisch?'pointer':'not-allowed'}"></td>
       <td><input type="text" value="${p.datum?escAll(fmtDatum(p.datum)):''}" placeholder="TT.MM.JJJJ"
@@ -6882,7 +6892,7 @@ function renderSonstigeTable(){
 
     // Gemeinsame Zellen: drag, ID/Ampel, Datum, Projektnr (z1)
     let cells=`
-      <td style="cursor:grab;color:#ccc;font-size:16px;user-select:none">⠿</td>
+      <td></td>
       <td style="white-space:nowrap"><span class="ampel ${ampelKlasse(p)}" title="Vollständigkeit"></span><span class="probe-num">Probe ${probeNr(p)}</span>${isBohrkern&&p.bkBez?` <span style="font-family:var(--mono);font-size:10px;color:#356aa8;background:#e0ecf8;border-radius:3px;padding:1px 5px;margin-left:3px">${esc(p.bkBez)}</span>`:''}${soDupIds.has(p.id)?'<span class="dup-badge" title="Mögliches Duplikat">DUP</span>':''}</td>
       <td><input type="text" value="${p.datum?escAll(fmtDatum(p.datum)):''}" placeholder="TT.MM.JJJJ"
         oninput="setSonstigeDatum(${i},this.value);this.classList.toggle('invalid',!normDatum(this.value));aktualisiereAmpelSonstige(this,${i})" style="font-family:var(--mono);font-size:12px">
@@ -6900,10 +6910,10 @@ function renderSonstigeTable(){
       </td>
       <td style="background:#e6f0fb">
         <div style="display:flex;gap:3px;align-items:center;font-family:var(--mono);font-size:11px">
-          <input type="number" value="${p.bkVon!==undefined&&p.bkVon!==null?p.bkVon:''}" placeholder="0" min="0" step="0.5" style="width:48px;padding:4px 5px;text-align:right" title="Tiefe von (cm)"
+          <input type="number" value="${p.bkVon!==undefined&&p.bkVon!==null?p.bkVon:''}" placeholder="0" min="0" step="0.5" style="width:62px;padding:4px 5px;text-align:right" title="Tiefe von (cm)"
             oninput="setSonstigeBkVal(${i},'bkVon',this.value);aktualisiereAmpelSonstige(this,${i})">
           <span style="color:#666">–</span>
-          <input type="number" value="${p.bkBis!==undefined&&p.bkBis!==null?p.bkBis:''}" placeholder="15" min="0" step="0.5" style="width:48px;padding:4px 5px;text-align:right" title="Tiefe bis (cm)"
+          <input type="number" value="${p.bkBis!==undefined&&p.bkBis!==null?p.bkBis:''}" placeholder="15" min="0" step="0.5" style="width:62px;padding:4px 5px;text-align:right" title="Tiefe bis (cm)"
             oninput="setSonstigeBkVal(${i},'bkBis',this.value);aktualisiereAmpelSonstige(this,${i})">
           <span style="color:#666;font-size:10px">cm</span>
         </div>
@@ -7158,7 +7168,7 @@ function bohrkernAnlegenOeffnen(){
   if(bestehende.size){
     const sortedBez=[...bestehende].sort((a,b)=>a.localeCompare(b,'de',{numeric:true}));
     sel.innerHTML='<option value="">– Neuen Bohrkern anlegen –</option>'
-      +sortedBez.map(b=>`<option value="${escAll(b)}">${escAll(b)} bearbeiten (${aktiv(sonstigeProben).filter(p=>p.matrix==='Bohrkern'&&p.bkBez===b).length} Segmente)</option>`).join('');
+      +sortedBez.map(b=>`<option value="${escAll(b)}">${escAll(b)} bearbeiten (${(n=>n+(n===1?' Segment':' Segmente'))(aktiv(sonstigeProben).filter(p=>p.matrix==='Bohrkern'&&p.bkBez===b).length)})</option>`).join('');
     editWrap.style.display='block';
   } else {
     editWrap.style.display='none';
@@ -7351,6 +7361,7 @@ function bohrkernAnlegenBestaetigen(){
   flash(isEdit
     ? `Bohrkern „${bez}" mit ${segs.length} Segment${segs.length===1?'':'en'} aktualisiert ✓`
     : `${segs.length} Bohrkern-Segment${segs.length===1?'':'e'} für „${bez}" angelegt ✓`);
+  bkRender();   // Kacheln „Kerne/Proben“ auf der Bohrkern-Seite
 }
 
 // ── SCHNITTPLAN-DRUCK ────────────────────────────────
@@ -7570,7 +7581,7 @@ async function dokSchnittplanAktionFragen(fullHtml, dateiname, anzahl, festlegen
     const win=window.open('','_blank','width=900,height=950');if(!win){alert('Popup wurde blockiert \u2013 bitte Popups f\u00fcr diese Seite erlauben.');return}
     win.document.write(fullHtml);
     win.document.close();
-    flash(`${anzahl} Schnittplan${anzahl===1?'':'pläne'} geöffnet ✓`+festHinweisText(fest()));
+    flash(`${anzahl} ${anzahl===1?'Schnittplan':'Schnittpläne'} geöffnet ✓`+festHinweisText(fest()));
   };
 
   document.getElementById('bk-save-ordner').onclick=async()=>{
@@ -7579,7 +7590,7 @@ async function dokSchnittplanAktionFragen(fullHtml, dateiname, anzahl, festlegen
         const dir=await window.showDirectoryPicker({mode:'readwrite'});
         const als=await sicherSpeichern(dir,dateiname,fullHtml,{ersetzen:await uebergabenFragen([{dir,name:dateiname}])});
         m.remove();
-        flash(`${anzahl} Schnittplan${anzahl===1?'':'pläne'} gespeichert in „${dir.name}"${als!==dateiname?` als „${als}“`:''} ✓`+festHinweisText(fest()));
+        flash(`${anzahl} ${anzahl===1?'Schnittplan':'Schnittpläne'} gespeichert in „${dir.name}"${als!==dateiname?` als „${als}“`:''} ✓`+festHinweisText(fest()));
       } catch(e){
         if(e.name!=='AbortError') flash('Speichern fehlgeschlagen – bitte Ordner erneut wählen.');
       }
@@ -7590,7 +7601,7 @@ async function dokSchnittplanAktionFragen(fullHtml, dateiname, anzahl, festlegen
       a.download=dateiname;
       a.click();
       m.remove();
-      flash(`${anzahl} Schnittplan${anzahl===1?'':'pläne'} heruntergeladen ✓`+festHinweisText(fest()));
+      flash(`${anzahl} ${anzahl===1?'Schnittplan':'Schnittpläne'} heruntergeladen ✓`+festHinweisText(fest()));
     }
   };
 }
@@ -7622,7 +7633,7 @@ body{background:#eef1f5;font-family:'DM Sans',sans-serif}
 }
 </style></head><body>
 <div class="hint">
-  <span>${seiten.length} Schnittplan${seiten.length===1?'':'pläne'} · <strong>Strg+P</strong> drucken oder als PDF speichern</span>
+  <span>${seiten.length} ${seiten.length===1?'Schnittplan':'Schnittpläne'} · <strong>Strg+P</strong> drucken oder als PDF speichern</span>
   <button class="hint-btn" onclick="window.print()">Drucken / PDF</button>
 </div>
 ${seiten.map(s=>`<div class="page">${s}</div>`).join('')}
@@ -8072,8 +8083,8 @@ function renderAuftragsschein(){
   );
 
   const asbestTable=buildTable('Asbestproben ('+asAktiv.length+')', asAktiv,
-    ['Nr.','Datum','Projektnr.','Raum / Ort','Beaufschlagung','Oberflächenart','cm²','Matrix','Untersuchungsparameter'],
-    (p)=>[probeNr(p),fmtDat(p.datum),p.z1,p.z2,p.z3,p.z4,p.cm2||'',p.matrix,p.notiz]
+    ['Nr.','Datum','Projektnr.','Raum / Ort','Bauteil / Material','Bindung','Matrix','Untersuchungsparameter'],
+    (p)=>[probeNr(p),fmtDat(p.datum),p.z1,p.z2,p.z3,asbestBindung(p),p.matrix,p.notiz]
   );
 
   const sonstigeCols=bohrmehlAktiv
@@ -8578,6 +8589,8 @@ if(typeof document!=='undefined')document.addEventListener('click',e=>{   // (di
 });
 /** Raumluft und Kontaktprobe: keine Materialprobe, Bindung und Zustand entfallen. */
 const ASBEST_IST_LUFT=p=>p&&(p.matrix==='Luft (Raumluft)'||p.matrix==='Kontaktprobe');
+/** Bindung für Laborübergabe und Auftragsübersicht: bei Raumluft/Kontaktprobe leer – die Tabelle zeigt dort „–“, auch wenn vor der Wahl der Matrix etwas eingetragen war. */
+const asbestBindung=p=>ASBEST_IST_LUFT(p)?'':p.z4;
 /* Asbestproben: z3 = Bauteil / Material, z4 = Bindung, zustand = Zustand (nach Brand).
    z3/z4 bleiben die Felder, die Etikett, Laborübergabe und PlanKit („Probenbeschreibung“) schon lesen.
    Ältere Projektdateien (z3 = Beaufschlagung, z4 = Oberflächenart) werden als Text unverändert angezeigt. */
@@ -9264,7 +9277,7 @@ function renderAsbestTable(){
     const mpVon=istStorniert(p)?null:asbestMischprobeVon(p),lpGrund=asbestLp.an?asbestLpGrund(p):'',lpGew=asbestLp.an&&!lpGrund&&asbestLp.sel.has(p.id);
     if(lpGew)tr.classList.add('lk-lp-gew');
     tr.innerHTML=`
-      ${asbestLp.an?`<td class="lk-lp-zelle">${istStorniert(p)||istAsbestMischprobe(p)?'':`<input type="checkbox" class="lk-lp-cb" data-lp-id="${p.id}" ${lpGew?'checked':''} ${lpGrund?'disabled title="'+escAll(lpGrund)+'"':''} onchange="asbestLpTipp(${p.id},this.checked)" aria-label="Probe ${escAll(probeNr(p))} für eine Laborprobe ankreuzen">`}</td>`:`<td style="cursor:grab;color:#ccc;font-size:16px;user-select:none">⠿</td>`}
+      ${asbestLp.an?`<td class="lk-lp-zelle">${istStorniert(p)||istAsbestMischprobe(p)?'':`<input type="checkbox" class="lk-lp-cb" data-lp-id="${p.id}" ${lpGew?'checked':''} ${lpGrund?'disabled title="'+escAll(lpGrund)+'"':''} onchange="asbestLpTipp(${p.id},this.checked)" aria-label="Probe ${escAll(probeNr(p))} für eine Laborprobe ankreuzen">`}</td>`:'<td></td>'}
       <td style="white-space:nowrap"><span class="ampel ${ampelKlasse(p)}" title="Vollständigkeit"></span><span class="probe-num">Probe ${probeNr(p)}</span>${asDupIds.has(p.id)?'<span class="dup-badge" title="Mögliches Duplikat">DUP</span>':''}${istAsbestMischprobe(p)&&!istStorniert(p)?'<span class="dup-badge" style="background:#eef0f9;color:#5469b8;border-color:#c4cbe8" title="'+escAll(asbestMischText(p))+' – ohne Etikett, wird untersucht">MP</span>':''}${mpVon?'<span class="dup-badge lk-lp-in" title="gehört zur Mischprobe '+escAll(probeNr(mpVon))+' – wird zurückgestellt">→ '+escAll(probeNr(mpVon))+'</span>':''}</td>
       <td><input type="text" value="${p.datum?escAll(fmtDatum(p.datum)):''}" placeholder="TT.MM.JJJJ"
         oninput="setAsbestDatum(${i},this.value);this.classList.toggle('invalid',!normDatum(this.value));aktualisiereAmpelAsbest(this,${i})" style="font-family:var(--mono);font-size:12px">
@@ -9396,7 +9409,7 @@ function exportAsbestPDF(){
 // ── ASBEST ÜBERGABE ──────────────────────────────────
 function beschreibungAsbest(p){
   const isW=p.matrix==='Wischprobe';
-  return[p.z2,p.z3,p.z4,isW&&p.cm2?p.cm2+' cm²':''].filter(Boolean).join(', ');
+  return[p.z2,p.z3,asbestBindung(p),isW&&p.cm2?p.cm2+' cm²':''].filter(Boolean).join(', ');
 }
 function renderAsbestUebergabe(){
   const asAktiv=auswahl(asbestProben); // stornierte Proben nie, nur die gewählten (5.5.0: „Welche Proben?“)
@@ -9466,6 +9479,7 @@ document.addEventListener('keydown',e=>{
   if((e.ctrlKey||e.metaKey)&&e.shiftKey&&e.key==='E'&&!istModalOffen()&&istTabAktiv('tab-eingabe')){e.preventDefault();openSchnell()}
   if((e.ctrlKey||e.metaKey)&&e.key==='z'&&!e.shiftKey&&!inTextField){e.preventDefault();undoLetzteAktion()}
   if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();schnellSpeichern()}
+  if(e.key==='Escape'&&document.getElementById('modal-schnell').classList.contains('open'))closeSchnell();   // wie „Beenden“: Tabelle neu zeichnen, sonst stehen dort noch die alten Werte
   if(e.key==='Escape')document.querySelectorAll('.modal-overlay.open').forEach(m=>m.classList.remove('open'));
   if(e.key==='Enter'&&document.getElementById('modal-schnell').classList.contains('open')&&document.activeElement.tagName!=='BUTTON')schnellNext();
   if(e.key==='Enter'&&document.getElementById('modal-save-vorlage').classList.contains('open')&&document.activeElement.id==='vorlage-name')doSaveVorlage();
@@ -10494,7 +10508,7 @@ function aktualisiereDuplikate(liste, tbodyId, idFn){
     const id=idFn(p);
     const isDup=dupIds.has(id);
     tr.classList.toggle('dup-row',isDup);
-    const badge=tr.querySelector('.dup-badge');
+    const badge=tr.querySelector('.dup-badge[title="Mögliches Duplikat"]');   // nur „DUP“, nicht „MP“ und „→ 4“
     const span=tr.querySelector('.probe-num');
     if(isDup&&!badge&&span){const b=document.createElement('span');b.className='dup-badge';b.title='Mögliches Duplikat';b.textContent='DUP';span.after(b);}
     else if(!isDup&&badge){badge.remove();}
@@ -10757,11 +10771,14 @@ async function exportAuftragsscheinRTF(){
     p=>[probeNr(p),fd(p.datum),p.z1,p.z2,p.z3,p.z4,p.cm2||'',p.matrix,p.notiz]);
   b+=tbl('Chlorid-Proben ('+clAktiv.length+')',clAktiv,['Nr.','Datum','Projektnr.','Raum/Ort','Beaufschlagung','Oberfläche','cm²','Matrix','Notiz'],
     p=>[probeNr(p),fd(p.datum),p.z1,p.z2,p.z3,p.z4,p.cm2||'',p.matrix,p.notiz]);
-  b+=tbl('Asbestproben ('+asAktiv.length+')',asAktiv,['Nr.','Datum','Projektnr.','Raum/Ort','Beaufschlagung','Oberfläche','Matrix','Untersuchungsparameter'],
-    p=>[probeNr(p),fd(p.datum),p.z1,p.z2,p.z3,p.z4,p.matrix,p.notiz]);
+  b+=tbl('Asbestproben ('+asAktiv.length+')',asAktiv,['Nr.','Datum','Projektnr.','Raum/Ort','Bauteil/Material','Bindung','Matrix','Untersuchungsparameter'],
+    p=>[probeNr(p),fd(p.datum),p.z1,p.z2,p.z3,asbestBindung(p),p.matrix,p.notiz]);
   const sc=bohrmehlAktiv?['Nr.','Datum','Projektnr.','Raum/Ort','Beaufschlagung','Oberfläche','cm²','Tiefe','Matrix','Untersuchungsparameter']:['Nr.','Datum','Projektnr.','Raum/Ort','Beaufschlagung','Oberfläche','cm²','Matrix','Untersuchungsparameter'];
   b+=tbl('Sonstige Proben ('+soAktiv.length+')',soAktiv,sc,
-    p=>{const cm2val=p.matrix==='Wischprobe'?(p.cm2||''):'';return bohrmehlAktiv?[probeNr(p),fd(p.datum),p.z1,p.z2,p.z3,p.z4,cm2val,p.tiefe||'',p.matrix,p.notiz]:[probeNr(p),fd(p.datum),p.z1,p.z2,p.z3,p.z4,cm2val,p.matrix,p.notiz];});
+    p=>{const cm2val=p.matrix==='Wischprobe'?(p.cm2||''):'',hat=v=>v!==undefined&&v!==null&&v!=='';
+      // Bohrkern: Bezeichnung, Tiefe und Rückstellung wie in der Ansicht (z2–z4 sind dort leer)
+      const [c4,c5,c6]=p.matrix==='Bohrkern'?[p.bkId||p.bkBez||'',hat(p.bkVon)&&hat(p.bkBis)?p.bkVon+'–'+p.bkBis+' cm':'',p.bkRueck?'Rückst.: '+p.bkRueck:'']:[p.z2,p.z3,p.z4];
+      return bohrmehlAktiv?[probeNr(p),fd(p.datum),p.z1,c4,c5,c6,cm2val,p.tiefe||'',p.matrix,p.notiz]:[probeNr(p),fd(p.datum),p.z1,c4,c5,c6,cm2val,p.matrix,p.notiz];});
   b+=tbl('Brandgeruch-Proben ('+brandgeruchProben.length+')',brandgeruchProben,['Nr.','Beschreibung','Detail','Person 1','Person 2','Person 3','Person 4','Person 5'],
     p=>{const m=v=>bgBlind?'•':(v||'-');return[brandgeruchProben.indexOf(p)+1,p.z1,p.z2,m(p.p1),m(p.p2),m(p.p3),m(p.p4),m(p.p5)];});
   b+=tbl('PN 98-Probenahmeprotokolle ('+pn98Proben.length+')',pn98Proben,['Nr.','Schaden','PN-Datum','Probenahmestelle','Art der Probe','Uhrzeit','Labor'],
@@ -11377,6 +11394,7 @@ function pn98VonObenUebernehmen(idx,key){
   const src=pn98Proben[idx-1];
   const dst=pn98Proben[idx];
   if(!src || !dst) return;
+  undoSnapshot();
   dst[key]=src[key]||'';
   markUnsaved();
   renderPn98Cards();
@@ -11411,13 +11429,13 @@ function renderPn98Cards(){
     const hdr=document.createElement('div');
     hdr.style.cssText='display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--accent);color:white;cursor:pointer';
     hdr.onclick=()=>togglePn98Card(p.id);
-    const summary=[p.probennr?'Nr. '+esc(p.probennr):'',p.probenahmestelle||'',p.probenart||''].filter(Boolean).join(' · ')||'Neue Probe';
+    const summary=[p.probennr?'Nr. '+p.probennr:'',p.probenahmestelle||'',p.probenart||''].filter(Boolean).join(' · ')||'Neue Probe';
     hdr.innerHTML=
       '<span style="font-size:14px;font-weight:700">Probe '+(idx+1)+'</span>'+
       '<span style="flex:1;font-size:13px;opacity:.92;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(summary)+'</span>'+
       '<button class="btn btn-secondary btn-sm" onclick="event.stopPropagation();pn98MovePr('+p.id+',-1)" title="Nach oben" style="padding:3px 8px">▲</button>'+
       '<button class="btn btn-secondary btn-sm" onclick="event.stopPropagation();pn98MovePr('+p.id+',1)" title="Nach unten" style="padding:3px 8px">▼</button>'+
-      '<button class="btn btn-secondary btn-sm" onclick="event.stopPropagation();removePn98Probe('+p.id+')" title="Löschen" style="padding:3px 8px;color:#c0392b;border-color:#e74c3c"></button>'+
+      '<button class="btn btn-secondary btn-sm" onclick="event.stopPropagation();removePn98Probe('+p.id+')" title="Löschen" style="padding:3px 8px;color:#c0392b;border-color:#e74c3c">✕</button>'+
       '<span style="font-size:14px;margin-left:4px">'+(p._expanded?'▼':'▶')+'</span>';
     card.appendChild(hdr);
 
@@ -11473,7 +11491,7 @@ function pn98ProtokollHtml(p,idx){
   const cb='border:1px solid #000;padding:5px 7px;vertical-align:top;font-size:11px';
   const labelStyle='font-weight:700;background:#f3f3f3;width:35%;'+cb;
   const valStyle=cb;
-  const row=(label,val,opt)=>'<tr><td style="'+labelStyle+'">'+esc(label)+'</td><td style="'+valStyle+(opt&&opt.minH?';height:'+opt.minH:'')+'">'+esc(val||' ')+'</td></tr>';
+  const row=(label,val,opt)=>'<tr><td style="'+labelStyle+'">'+esc(label)+'</td><td colspan="3" style="'+valStyle+(opt&&opt.minH?';height:'+opt.minH:'')+'">'+esc(val||' ')+'</td></tr>';
   const dualRow=(l1,v1,l2,v2)=>'<tr>'
     +'<td style="'+labelStyle+';width:25%">'+esc(l1)+'</td>'
     +'<td style="'+valStyle+';width:25%">'+esc(v1||' ')+'</td>'

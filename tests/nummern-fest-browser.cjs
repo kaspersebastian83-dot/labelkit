@@ -132,7 +132,16 @@ const name = process.argv[2] || 'chromium';
     await page.locator('#schnell-prev-btn').click();
     assert.equal(await page.evaluate(() => schnellIdx), 0, 'Zurück überspringt die stornierte Probe');
     assert.equal(await page.evaluate(() => proben[1].z2), 'Raum B', 'stornierte Probe unverändert');
-    await page.evaluate(() => { closeSchnell(); stornoAufheben(proben[1]); proben[2].z2 = 'Raum C'; renderTable(); });
+    // 5.19.5: Nach „Weiter“ und Esc zeigt die Tabelle die übernommenen Werte (vorher bis zum nächsten Neuzeichnen die alten)
+    await page.locator('#s-notiz').fill('mit Weiter übernommen');
+    await page.evaluate(() => schnellNext());
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('#modal-schnell.open').count(), 0);
+    assert.match(await page.locator('#proben-tbody tr').first().innerHTML(), /mit Weiter übernommen/);
+    // … Enter in der Tabelle bleibt in der Spalte und überspringt die stornierte Probe 2
+    await page.evaluate(() => handleKey({key: 'Enter', preventDefault() {}}, 0, 'z2'));
+    assert.match(await page.evaluate(() => document.activeElement.getAttribute('onkeydown') || ''), /handleKey\(event,2,'z2'\)/);
+    await page.evaluate(() => { stornoAufheben(proben[1]); proben[0].notiz = ''; proben[2].z2 = 'Raum C'; renderTable(); });
 
     // Migration: ältere Datei ohne nrSchutz, kein Projektordner offen → im Zweifel fest
     const alt = {version: '4.48.1', projekt: {nr: '26.0999'}, probenStartNr: 3, proben: [{id: 1, z2: 'Alt 1'}, {id: 2, z2: 'Alt 2'}], chloridProben: [], asbestProben: [], sonstigeProben: [{id: 1, z2: 'Alt S'}]};
