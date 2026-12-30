@@ -1,5 +1,11 @@
 # Änderungen
 
+## 5.20.2 – 30. Dezember 2026 · Rohrdämmung ist kein Faserzement
+
+- **Übernahme aus AsbestKit (Freigabe Dr. S):** „Rohrdämmungen“ oder „Rohrisolierung“ bekamen als Vorschlag Faserzement, weil „Rohr“ im Namen steht. Jetzt ist nichts vorgewählt, und der Dialog nennt die beiden passenden Einträge: Diatomeen- oder Gips-Basis. Steht „Gips“, „Diatomeen“ oder „Kieselgur“ im Namen, wird genau dieser vorgeschlagen. Rohre selbst („Abwasserrohr“) bleiben Faserzement.
+- **Gleich in AsbestKit 1.30.0.** Eine dort gewählte Matrix gilt wie bisher.
+- **Unverändert:** Projektdatei, Übergabedatei, Etiketten und Laborübergabe.
+
 ## 5.20.1 – 29. Dezember 2026 · Geführte Eingabe behält die offene Probe
 
 - **Geführte Eingabe (Entscheidung Dr. S):** „Beenden“ und Esc übernehmen jetzt auch die gerade offene Probe; bisher wurden diese Angaben verworfen. Gespeichert wird nur, was sich geändert hat, „Rückgängig“ nimmt es zurück.

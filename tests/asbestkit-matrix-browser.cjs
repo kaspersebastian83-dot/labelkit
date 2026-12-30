@@ -60,6 +60,14 @@ const datei = JSON.stringify({
     assert.equal(await page.$('#lk-ak-matrix-info'), null);
     assert.deepEqual(await page.$$eval('#lk-ak-liste select[data-ak-einheit]', s => s.map(x => x.value)), ['Putze / Spachtelmassen', 'Fußbodenplatten (Flexplatten)', '']);
     await page.locator('#lk-dlg-asbestkit [data-zu]').click();
+    // 5.20.2: Rohrdämmung ist kein Asbestzement-Rohr – nichts vorwählen, aber beide Möglichkeiten nennen; echte Rohre bleiben Faserzement
+    const rohr = JSON.parse(datei); rohr.id = 'ak-matrix-3'; ['Rohrdämmungen', 'Rohrisolierung Gips', 'Abwasserrohr'].forEach((b, i) => { rohr.einheiten[i].bauteil = b; delete rohr.einheiten[i].matrix; });
+    await page.evaluate(t => asbestKitOeffnen(t, 'x.json'), JSON.stringify(rohr));
+    assert.deepEqual(await page.$$eval('#lk-ak-liste select[data-ak-einheit]', s => s.map(x => x.value)), ['', 'Rohrisolierungen (Gips-Basis)', 'Faserzementprodukte (z.B. Eternit)']);
+    assert.equal(await page.locator('#lk-ak-liste [data-ak-quelle]').first().textContent(), 'Rohrdämmung – bitte wählen: Diatomeen- oder Gips-Basis');
+    if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, 'labelkit-rohr.png') });
+    await page.click('#lk-ak-ok'); assert.match(await page.textContent('#lk-ak-fehler'), /für jede Einheit die Matrix/);
+    await page.locator('#lk-dlg-asbestkit [data-zu]').click();
     assert.deepEqual(errors, []);
     console.log(`ok ${name}: Matrix aus AsbestKit`);
   } finally { await browser.close(); server.close(); }
