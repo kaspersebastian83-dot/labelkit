@@ -8,7 +8,7 @@ const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
-const playwright = require('playwright');
+const playwright = require('./tempo.cjs');
 const name = process.argv[2] || 'chromium';
 const STAND_564 = '8d9bc40';
 

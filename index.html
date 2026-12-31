@@ -324,6 +324,8 @@ const PROJEKT_URL = (() => {
   .hilfe-kopf:hover,.hilfe-kopf:focus-visible{background:rgba(255,255,255,0.25)}
   @media print{.hilfe-link,.hilfe-kopf{display:none!important}}
   .step-label:first-child{margin-top:6px}
+  .cm2-input,[id$="cm2"],td input[type=number]{-moz-appearance:textfield;appearance:textfield}   /* 5.21.0: keine Zählpfeile – nur Tippen ändert den Wert */
+  :is(.cm2-input,[id$="cm2"],td input[type=number])::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
   #probe-startnr::-webkit-outer-spin-button,#probe-startnr::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
   .dup-row td{background:#FFF3E0!important}
   .nr-fest{display:inline-block;margin-left:3px;font-size:11px;cursor:help;vertical-align:middle}
@@ -954,6 +956,8 @@ body .pj-warning{top:var(--lk-kopf)}
 /* Dialoge und Seitenkarte liegen über dem Kopfband (Leiste: z-index 2147483000) */
 .modal-overlay{z-index:2147483100}
 .fokus-panel{z-index:2147483050}
+.flash-knopf{margin:-5px -8px -5px 14px;padding:6px 12px;border:1px solid rgba(255,255,255,.7);border-radius:7px;background:transparent;color:#fff;font:inherit;cursor:pointer}
+.flash-knopf:hover{background:rgba(255,255,255,.16)}
 .flash{z-index:2147483200;bottom:calc(var(--lk-fuss) + 16px)}
 .projekt-hinweis{z-index:2147483150}
 #lk-app{max-width:1500px;margin:0 auto;padding:12px 40px 24px}
@@ -2373,7 +2377,7 @@ td.col-del .btn-ghost:disabled{text-decoration:none}
     <div style="overflow-y:auto;padding:20px 28px;flex:1">
       <div class="welcome-step">
         <div class="welcome-step-nr">1</div>
-        <div class="welcome-step-text"><strong>Proben erfassen</strong><br>Oben die Probenart wählen (große Kacheln), dann in der Tabelle mit <strong>+ Probe</strong> oder <strong>Vorbelegung …</strong> anlegen und ausfüllen. <strong>Gelbe Felder</strong> (Datum, Projektnr., Raum/Ort) fehlen noch; die Kachel zählt alle Proben, denen noch etwas fehlt. <strong>Doppelklick</strong> auf eine Zeile öffnet die Probe als Karte. Am besten das Projekt in der <strong>Projektzentrale</strong> öffnen – dann ist die Projektnummer schon da.</div>
+        <div class="welcome-step-text"><strong>Proben erfassen</strong><br>Oben die Probenart wählen (große Kacheln), dann in der Tabelle mit <strong>+ Probe</strong> oder <strong>Vorbelegung …</strong> anlegen und ausfüllen. <strong>Gelbe Felder</strong> (Datum, Projektnr., Raum/Ort) fehlen noch; die Kachel zählt alle Proben, denen noch etwas fehlt. <strong>Doppelklick</strong> auf eine Zeile, neben die Felder, öffnet die Probe als Karte. Am besten das Projekt in der <strong>Projektzentrale</strong> öffnen – dann ist die Projektnummer schon da.</div>
       </div>
       <div class="welcome-step">
         <div class="welcome-step-nr">2</div>
@@ -2502,6 +2506,17 @@ td.col-del .btn-ghost:disabled{text-decoration:none}
     </div>
     <div style="overflow-y:auto;padding:20px 28px;flex:1">
     <div style="display:flex;flex-direction:column;gap:16px">
+      <div style="border-left:3px solid #5469b8;padding-left:14px">
+        <div style="font-family:var(--mono);font-size:11px;color:#5469b8;margin-bottom:4px">v5.21.0 · 31.12.2026</div>
+        <div style="font-weight:600;font-size:13px;margin-bottom:6px">Doppelklick, cm² und Löschen</div>
+        <ul style="font-size:12px;color:var(--text-muted);line-height:1.8;padding-left:16px">
+          <li>Ein schneller zweiter Klick druckt, speichert oder löscht nicht mehr aus Versehen.</li>
+          <li>PAK-Tabelle: Ein Doppelklick in ein Feld bleibt in diesem Feld. Das Seitenpanel öffnet sich beim Doppelklick neben die Felder.</li>
+          <li>cm² ändert sich nur noch durch Tippen, nicht mehr durch Mausrad oder Pfeiltasten.</li>
+          <li>Nach dem Löschen einer Probe steht unten eine Meldung mit „Rückgängig“, 20 Sekunden lang oder bis zur nächsten Änderung. Längere Meldungen bleiben länger stehen.</li>
+          <li>Schritt 2 nennt vor dem Drucken, bei welchen Proben etwas fehlt. „Zur Probe …“ führt direkt zum leeren Feld.</li>
+        </ul>
+      </div>
       <div style="border-left:3px solid #5469b8;padding-left:14px">
         <div style="font-family:var(--mono);font-size:11px;color:#5469b8;margin-bottom:4px">v5.20.2 · 30.12.2026</div>
         <div style="font-weight:600;font-size:13px;margin-bottom:6px">Geführte Eingabe behält die offene Probe</div>
@@ -4066,10 +4081,45 @@ td.col-del .btn-ghost:disabled{text-decoration:none}
   </div>
 </div>
 
-<div id="flash" style="display:none" class="flash"></div>
+<div id="flash" style="display:none" class="flash" role="status"></div>
 
 <script>
-const APP_VERSION='5.20.2';
+const APP_VERSION='5.21.0';
+/* 5.21.0 (Wunsch Dr. S 31.12.2026): Ein schneller zweiter Klick an derselben Stelle ist ein Doppelklick. Er traf bisher, was der erste gerade dorthin gebracht hat:
+   „Weiter zu Etiketten“ → Druck (Nummern fest), „Weiter zum Laborauftrag“ → gespeichert, „löschen“ → die nächste Probe gleich mit. Er zählt jetzt nicht, wenn
+   unter dem Mauszeiger etwas anderes steht als beim ersten Klick, und nie bei Löschen, Drucken und Speichern. „+ Probe“, Felder, Häkchen, Klicks an anderer
+   Stelle und die Tastatur bleiben, wie sie sind. */
+(function(){
+  const MS=500,MS_FUSS=800,PX=24;   // Fußknopf länger: er bleibt am Platz und führt dort den nächsten Schritt aus
+  const EINMAL=/remove[A-Z]|delete[A-Z]|[lL]oeschen|[dD]rucken|print|[sS]peicher|export[A-Z]|rollePdf/;
+  let letzter=null,mitMaus=false;
+  const ziel=e=>e.target&&e.target.closest?e.target.closest('button,a,summary,label,input,select,textarea,[onclick],[role="button"]'):null;
+  const einmal=b=>!!b&&(b.matches('#lk-haupt,#lk-neben,[data-rolle-pdf],[data-rolle-datei]')||EINMAL.test(b.getAttribute('onclick')||''));
+  const schluessel=b=>!b?'':[b.tagName,b.id,b.name||'',b.getAttribute('onclick')||'',/^(INPUT|SELECT|TEXTAREA)$/.test(b.tagName)?'':b.textContent.trim()].join('|');
+  window.addEventListener('pointerdown',()=>{mitMaus=true;},true);
+  window.addEventListener('keydown',()=>{letzter=null;mitMaus=false;},true);
+  window.addEventListener('click',e=>{
+    if(!e.isTrusted||!mitMaus)return;
+    mitMaus=false;   // je Druck auf die Maus nur der erste Klick, nicht der des Häkchens in seiner Beschriftung
+    const b=ziel(e),k=schluessel(b),v=letzter,jetzt=e.timeStamp;
+    const doppelt=v&&jetzt-v.zeit<(b&&b.matches('#lk-haupt,#lk-neben')?MS_FUSS:MS)&&Math.abs(e.clientX-v.x)<PX&&Math.abs(e.clientY-v.y)<PX;
+    if(doppelt&&(k!==v.k||einmal(b))){v.zeit=jetzt;e.preventDefault();e.stopPropagation();return;}
+    const n=letzter={x:e.clientX,y:e.clientY,k,zeit:jetzt};
+    setTimeout(()=>{n.zeit=Math.max(n.zeit,performance.now());},0);   // langsamer PC: ab dem fertigen Bild
+  },true);
+})();
+/* 5.21.0: Zahlenfelder ändern sich nur durch Tippen. Das Mausrad über dem angeklickten Feld zählte bisher still herunter (cm² 600 → 595, so auf dem Etikett);
+   jetzt scrollt es Tabelle oder Seite. Pfeiltasten zählen in cm² und in den Tabellen nicht mehr, bei „Anzahl“ schon. */
+window.addEventListener('wheel',e=>{
+  const f=e.target;if(!f||f.tagName!=='INPUT'||f.type!=='number'||f!==document.activeElement||e.ctrlKey)return;
+  e.preventDefault();
+  const mal=e.deltaMode===1?16:e.deltaMode===2?innerHeight:1;
+  let k=f.parentElement;while(k&&k!==document.body&&!((e.deltaY<0?k.scrollTop>0:k.scrollTop+k.clientHeight<k.scrollHeight-1)&&/auto|scroll/.test(getComputedStyle(k).overflowY)))k=k.parentElement;   // wie sonst auch: erst die Tabelle, am Ende die Seite
+  (k&&k!==document.body?k:window).scrollBy(e.deltaX*mal,e.deltaY*mal);
+},{passive:false,capture:true});
+window.addEventListener('keydown',e=>{
+  if((e.key==='ArrowUp'||e.key==='ArrowDown')&&e.target&&e.target.matches&&e.target.matches('input[type="number"]:is(.cm2-input,[id$="cm2"],td *)'))e.preventDefault();
+},true);
 // Titel und Versionsknopf folgen immer APP_VERSION (vorher von Hand gepflegt und dabei zweimal vergessen)
 document.title='LabelKit v'+APP_VERSION;
 document.querySelectorAll('button[title="Version und Änderungen anzeigen"]').forEach(b=>{b.textContent='v'+APP_VERSION;});
@@ -5345,6 +5395,7 @@ function leerStandMerken(){leerStand=anzahlErfasst()?null:inhaltOhneZeit();}
 function markUnsaved(){
   speicherHinweis='';
   projektStatus.dirty=true;
+  if(typeof document!=='undefined'&&document.getElementById('flash')?._knopf)flashWeg();   // 5.21.0: „Rückgängig“ gilt nur bis zur nächsten Änderung
   updateProjektStatus();
   if(typeof entwurfVormerken==='function')entwurfVormerken();   // Browser-Kopie der Eingaben (5.3.0, Audit 2026-11 A2)
 }
@@ -5496,7 +5547,7 @@ function addProbe(data, skipUndo){
   proben.push(p);renderTable();markUnsaved();
 }
 function addProben(n){undoSnapshot();for(let i=0;i<n;i++)addProbe(null,true);markUnsaved()}
-function removeProbe(id){const i=proben.findIndex(p=>p.id===id);if(i>=0&&loeschenWirdStorno(proben[i])){stornoOeffnen('pak',i);return;}undoSnapshot();proben=proben.filter(p=>p.id!==id);renummerieren();renderTable();markUnsaved()}
+function removeProbe(id){const i=proben.findIndex(p=>p.id===id);if(i>=0&&loeschenWirdStorno(proben[i])){stornoOeffnen('pak',i);return;}const weg=proben[i];if(!weg)return;const was='Probe '+probeNr(weg);undoSnapshot();proben=proben.filter(p=>p.id!==id);renummerieren();renderTable();markUnsaved();geloeschtMelden(was,weg.z2)}
 function dupProbe(id){
   const src=proben.find(p=>p.id===id);if(!src)return;
   undoSnapshot();
@@ -5542,7 +5593,7 @@ function renderTable(){
     if(pakDupIds.has(p.id))tr.classList.add('dup-row');
     tr.draggable=!nrIstFest(p); // feste Nummer: Ziehen gesperrt
     tr.style.cursor='pointer';
-    tr.addEventListener('dblclick',()=>öffneFokusPanell(i,'pak'));
+    tr.addEventListener('dblclick',e=>{if(!imFeld(e))öffneFokusPanell(i,'pak');});
     tr.addEventListener('dragstart',onDragStart);
     tr.addEventListener('dragover',onDragOver);
     tr.addEventListener('drop',onDrop);
@@ -6640,7 +6691,7 @@ function renderChloridTable(){
 }
 function setChloridDatum(i,val){setDatumValue(chloridProben[i],val);updateChloridStats()}
 function setChloridVal(i,key,val){if(chloridProben[i]){chloridProben[i][key]=val;markUnsaved();}updateChloridStats()}
-function removeChlorid(i){if(loeschenWirdStorno(chloridProben[i])){stornoOeffnen('chlorid',i);return;}undoSnapshot();chloridProben.splice(i,1);renummerieren();renderChloridTable();markUnsaved()}
+function removeChlorid(i){if(loeschenWirdStorno(chloridProben[i])){stornoOeffnen('chlorid',i);return;}const weg=chloridProben[i];if(!weg)return;const was='Probe '+probeNr(weg);undoSnapshot();chloridProben.splice(i,1);renummerieren();renderChloridTable();markUnsaved();geloeschtMelden(was,weg.z2);}
 function dupChlorid(i){
   const src=chloridProben[i];if(!src)return;
   undoSnapshot();
@@ -6900,7 +6951,7 @@ function addSonstige(data, skipUndo){
   sonstigeProben.push(p);renderSonstigeTable();markUnsaved();
 }
 function addSonstigeN(n){undoSnapshot();for(let i=0;i<n;i++)addSonstige(null,true);markUnsaved();}
-function removeSonstige(i){if(loeschenWirdStorno(sonstigeProben[i])){stornoOeffnen('sonstige',i);return;}undoSnapshot();sonstigeProben.splice(i,1);renummerieren();renderSonstigeTable();markUnsaved();}
+function removeSonstige(i){if(loeschenWirdStorno(sonstigeProben[i])){stornoOeffnen('sonstige',i);return;}const weg=sonstigeProben[i];if(!weg)return;const was='Probe '+probeNr(weg);undoSnapshot();sonstigeProben.splice(i,1);renummerieren();renderSonstigeTable();markUnsaved();geloeschtMelden(was,weg.bkBez||weg.z2);}
 function dupSonstige(i){
   const src=sonstigeProben[i];if(!src)return;
   undoSnapshot();
@@ -9305,7 +9356,7 @@ function asbestKitProtokollRtf(rec,proben){
   const d2=new Date().toLocaleDateString('de-DE').replace(/\./g,'-');
   return {name:safeFilename(nr)+'_Probenahmeprotokoll_Asbest_'+safeFilename(String(rec.formularId||''))+'_'+d2+'.rtf',content:b,type:'application/rtf'};
 }
-function removeAsbest(i){if(loeschenWirdStorno(asbestProben[i])){stornoOeffnen('asbest',i);return;}undoSnapshot();asbestProben.splice(i,1);renummerieren();renderAsbestTable();markUnsaved();}
+function removeAsbest(i){if(loeschenWirdStorno(asbestProben[i])){stornoOeffnen('asbest',i);return;}const weg=asbestProben[i];if(!weg)return;const was='Probe '+probeNr(weg);undoSnapshot();asbestProben.splice(i,1);renummerieren();renderAsbestTable();markUnsaved();geloeschtMelden(was,weg.z2);}
 function dupAsbest(i){
   const src=asbestProben[i];if(!src)return;
   undoSnapshot();
@@ -9508,10 +9559,22 @@ function autoFillAsbestNachweisgrenze(i,matrix,alt){
   if(typeof asbestMischMatrixAngleichen==='function')asbestMischMatrixAngleichen(p,alt);   // 5.11.0: eine Mischprobe = ein Material
 }
 
-function flash(msg){
-  const el=document.getElementById('flash');
-  el.textContent=msg;el.style.display='block';
-  clearTimeout(el._t);el._t=setTimeout(()=>el.style.display='none',2500);
+/* 5.21.0: Anzeigedauer nach Textlänge (2,5–7 s, vorher immer 2,5 s), Hinweise auf ein Problem 7 s. knopf = {text,tun,ms}: Meldung mit einem Knopf. */
+function flash(msg,knopf){
+  const el=document.getElementById('flash');msg=String(msg);
+  el.textContent=msg;el.style.display='block';el._knopf=!!knopf;
+  if(knopf){const b=document.createElement('button');b.type='button';b.className='flash-knopf';b.textContent=knopf.text;b.onclick=()=>{flashWeg();knopf.tun();};el.appendChild(b);}
+  const ms=knopf?knopf.ms:/nicht|fehl|konnte|keine? |🔒|⚠/i.test(msg)?7000:Math.min(7000,Math.max(2500,1000+msg.length*50));
+  clearTimeout(el._t);el._t=setTimeout(flashWeg,ms);
+}
+function flashWeg(){const el=document.getElementById('flash');clearTimeout(el._t);el._knopf=false;el.style.display='none';}
+/* Nach dem Löschen: Meldung mit „Rückgängig“, 20 s oder bis zur nächsten Änderung (markUnsaved) – danach nähme der alte Stand neue Eingaben mit weg. */
+function geloeschtMelden(was,name){
+  const stand=undoStack[undoStack.length-1];
+  flash(was+(name?' „'+(name.length>40?name.slice(0,39)+'…':name)+'“':'')+' gelöscht',{text:'Rückgängig',ms:20000,tun(){
+    if(!stand||undoStack[undoStack.length-1]!==stand){flash('Rückgängig geht hier nicht mehr – inzwischen wurde etwas geändert');return;}
+    undoLetzteAktion();flash(was+' ist wieder da ✓');
+  }});
 }
 
 function istModalOffen(){
@@ -9692,7 +9755,10 @@ function aktualisiereAmpelSonstige(el, rowIdx){
 // ── FOKUS-EINGABEPANEL ────────────────────────────────
 let fokusTyp='pak', fokusIdx=0;
 
-function geheZuProbe(typ, idx){
+/* 5.21.0: Doppelklick in ein Feld markiert dort das Wort; das Seitenpanel öffnet nur neben den Feldern. Vorher landete das Getippte in „Raum/Ort“. */
+function imFeld(e){return !!(e.target&&e.target.closest&&e.target.closest('input,select,textarea,button,a,label'));}
+
+function geheZuProbe(typ, idx, zumOffenen){   // zumOffenen: gleich ins erste gelbe Feld (5.21.0)
   const mains={pak:'pak',chlorid:'chlorid',asbest:'asbest',sonstige:'sonstige',brandgeruch:'brandgeruch',pn98:'pn98'};
   const tbodies={pak:'proben-tbody',chlorid:'chlorid-tbody',asbest:'asbest-tbody',sonstige:'sonstige-tbody',brandgeruch:'bg-tbody'};
   const mainKey=mains[typ]; if(!mainKey) return;
@@ -9705,7 +9771,7 @@ function geheZuProbe(typ, idx){
       try{ row.scrollIntoView({behavior:'smooth',block:'center'}); }catch(e){ try{row.scrollIntoView();}catch(_){} }
       row.classList.add('probe-highlight');
       setTimeout(function(){ row.classList.remove('probe-highlight'); }, 2600);
-      const fld=row.querySelector('input,select,textarea');
+      const fld=(zumOffenen&&[...row.querySelectorAll('input.invalid,select.invalid,textarea.invalid,td.pflicht-offen>input,td.pflicht-offen>select,td.pflicht-offen>textarea')].find(f=>!f.disabled&&f.offsetParent))||row.querySelector('input,select,textarea');
       if(fld) setTimeout(function(){ try{ fld.focus(); }catch(e){} }, 440);
     } else if(typ==='pak'||typ==='chlorid'||typ==='asbest'||typ==='sonstige'){
       try{ öffneFokusPanell(idx, typ); }catch(e){}
@@ -10071,7 +10137,7 @@ function renderKartenAnsicht(container){
     const karte=document.createElement('div');
     karte.className='probe-karte '+karteKl;
     karte.title='Probe bearbeiten (auch per Doppelklick)';
-    karte.addEventListener('dblclick',()=>öffneFokusPanell(i,'pak'));
+    karte.addEventListener('dblclick',e=>{if(!imFeld(e))öffneFokusPanell(i,'pak');});
     const nr=getProbeNr(i);
     karte.innerHTML=
       '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">'
@@ -10888,7 +10954,7 @@ function deleteBrandgeruchProbe(id){
   undoSnapshot();
   brandgeruchProben=brandgeruchProben.filter(p=>p.id!==id);
   renderBrandgeruchTable();
-  markUnsaved();
+  markUnsaved();geloeschtMelden('Brandgeruch-Probe');
 }
 function clearBrandgeruchProben(){
   if(brandgeruchProben.length&&!bestaetigeLoeschen('Alle '+brandgeruchProben.length+' Brandgeruch-Proben löschen?'))return;
@@ -11439,7 +11505,7 @@ function removePn98Probe(id){
   pn98Proben=pn98Proben.filter(p=>p.id!==id);
   renderPn98Cards();
   renderPn98Export();
-  markUnsaved();
+  markUnsaved();geloeschtMelden('PN 98-Protokoll');
 }
 
 function clearPn98Proben(){
@@ -15062,6 +15128,21 @@ MosaikLeiste.start('label', { version: APP_VERSION, kopfband: true, kompakt: tru
     if(v){v.hidden=!rolle||!n;const h=rolle&&n?rolleVorschauHtml(k):'';if(v.dataset.html!==h){v.innerHTML=h;v.dataset.html=h;}}
   }
   /* 5.7.0 „Drucken auf: Bogen A4 / Rolle 50×30“ – je PC im Browser gemerkt; bei Rolle gelbe Hinweise und die Etiketten-Datei */
+  /* 5.21.0: Fehlende Angaben schon vor dem Drucken nennen (bisher erst in Schritt 3, dann waren Etiketten und Nummern schon fest). Drucken bleibt möglich. */
+  function fehltZeichnen(box){
+    const gruppen=new Map();let erste=null,n=0;
+    for(const [k,,liste] of etikettListen())for(const p of etikettAuswahl(liste)){
+      const f=fehlendeFelder(p,k);if(!f.length)continue;
+      n++;if(!erste)erste=[k,liste.indexOf(p),probeNr(p)];
+      const t=f.join(', ');if(!gruppen.has(t))gruppen.set(t,[]);gruppen.get(t).push(nrSchl(p));
+    }
+    const zeigen=[...gruppen].slice(0,3),mehr=n-zeigen.reduce((a,[,l])=>a+l.length,0);
+    setzeZeile(box,'lk-z-fehlt',n?'<span><b>Vor dem Drucken prüfen:</b> '
+      +zeigen.map(([t,l])=>(l.length===1?'Probe ':'Proben ')+esc(nrListeText(l).replace(/P/g,''))+' – '+esc(t)+(t.includes(', ')?' fehlen':' fehlt')).join(' · ')+(mehr?' · '+mehr+' weitere':'')
+      +'</span><button type="button" class="sp-knopf" onclick="lkZurProbe(\''+erste[0]+'\','+erste[1]+')">Zur Probe '+esc(String(erste[2]))+'</button>':'','lk-gelb');
+    const z=$('lk-z-fehlt');if(z&&box.firstChild!==z)box.prepend(z);
+  }
+  window.lkZurProbe=(typ,idx)=>{lkSchritt(1);geheZuProbe(typ,idx,true);};
   function zielZeichnen(){
     const box=$('lk-s2-ziel');if(!box)return;
     const rolle=druckZiel()==='rolle',hat=etikettListen().some(([,,l])=>etikettAuswahl(l).length);
@@ -15073,6 +15154,7 @@ MosaikLeiste.start('label', { version: APP_VERSION, kopfband: true, kompakt: tru
         +'<button type="button" class="sp-knopf" data-rolle-pdf="1" title="Eine PDF mit allen gewählten Etiketten, je Etikett eine Seite 50 × 30 mm – zum Teilen an die Phomemo-App oder zum Drucken am Laptop. Die Probennummern werden dabei fest.">'+(rolleHandy()?'Etiketten-PDF teilen …':'Etiketten-PDF 50×30 speichern')+'</button>'
         +(rolleHandy()?'':'<button type="button" class="sp-knopf" data-rolle-datei="1" title="Eine Datei mit allen gewählten Etiketten – druckt am Laptop ohne LabelKit und ohne Netz. Die Probennummern werden dabei fest.">Etiketten-Datei speichern (für den Laptop)</button>'):''):'','lk-ziel');
     if(fokus){const r=box.querySelector('input[name="lk-druckziel"]:checked');if(r&&document.activeElement!==r)r.focus();}
+    fehltZeichnen(box);
     welcheZeichnen(box,rolle);
     const mitEtiketten=etikettListen().filter(([,,l])=>etikettAuswahl(l).length).map(([k])=>k);
     const ohneNr=mitEtiketten.filter(k=>!rolleProjektNr(k));

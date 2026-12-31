@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
-const playwright = require('playwright');
+const playwright = require('./tempo.cjs');
 const ui = require('./lk-ui.cjs');   // einfache Oberfläche (5.0): Kachel, Schritt, „Mehr …“
 
 const name = process.argv[2] || 'chromium';

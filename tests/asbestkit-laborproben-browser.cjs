@@ -6,7 +6,7 @@
 // node tests/asbestkit-laborproben-browser.cjs [chromium]   (nur erfundene Werte – das Repo ist öffentlich)
 'use strict';
 const assert = require('node:assert/strict'), fs = require('node:fs'), http = require('node:http'), path = require('node:path');
-const playwright = require('playwright');
+const playwright = require('./tempo.cjs');
 const name = process.argv[2] || 'chromium';
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const E = (id, bauteil, raum, matrix, o = {}) => Object.assign({ id, bauteil, raum, bindung: 'fest gebunden', zustand: ['intakt'], foto: '', analog: '', bemerkung: '',

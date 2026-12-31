@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
-const playwright = require('playwright');
+const playwright = require('./tempo.cjs');
 
 const APP = 'label';                                  // label | fotos | ergebnis | plan | beleg
 const name = process.argv[2] || 'chromium';

@@ -8,7 +8,7 @@
 // fremde Nummer / Fassung 3 / zurückgenommen: nichts anbieten; Projekt ohne Übernahme: Projektdatei byte-gleich mit 5.5.0.
 'use strict';
 const assert = require('node:assert/strict'), fs = require('node:fs'), http = require('node:http'), path = require('node:path'), vm = require('node:vm'), cp = require('node:child_process');
-const playwright = require('playwright');
+const playwright = require('./tempo.cjs');
 const name = process.argv[2] || 'chromium';
 const tausche = h => h.replace(/Laborübergabe/g, 'Laboruebergabe').replace(/laborübergabe/g, 'laboruebergabe');   // Chrome-OPFS und „ü“ (wie nachauftrag-browser)
 const html = tausche(fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'));

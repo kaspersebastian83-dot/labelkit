@@ -13,7 +13,7 @@ const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
 const zlib = require('node:zlib');
-const playwright = require('playwright');
+const playwright = require('./tempo.cjs');
 const name = process.argv[2] || 'chromium';
 
 // Seiten und Bilder einer PDF aus LabelKit (Aufbau bekannt: je Seite ein Bild /Im0, DeviceGray 8 bit, FlateDecode)
@@ -85,7 +85,7 @@ function schwarz(b, x0, y0, x1, y1) {
       assert.equal(await page.evaluate(() => rolleHandy()), true, 'Touch ohne Maus gilt als Handy');
       await daten(page);
       await page.waitForFunction(() => document.body.dataset.lkSchritt === '2');
-      assert.deepEqual(await page.locator('#lk-s2-ziel button').allInnerTexts(), ['Etiketten-PDF teilen …'], 'Handy: kein Knopf für die Laptop-Datei');
+      assert.deepEqual(await page.locator('#lk-z-ziel button').allInnerTexts(), ['Etiketten-PDF teilen …'], 'Handy: kein Knopf für die Laptop-Datei');
       assert.match(await page.locator('#tab-etiketten .lk-druckhinweis').innerText(), /^Rolle am Handy: /);
       let fenster = 0; page.context().on('page', () => fenster++);
       assert.deepEqual(await fest(page), [[null, null], [null], [null]]);
@@ -184,7 +184,7 @@ function schwarz(b, x0, y0, x1, y1) {
       const { ctx, page } = await seite({ viewport: { width: 1400, height: 900 } }, 'rolle');
       assert.equal(await page.evaluate(() => rolleHandy()), false);
       await daten(page);
-      assert.deepEqual(await page.locator('#lk-s2-ziel button').allInnerTexts(), ['Etiketten-PDF 50×30 speichern', 'Etiketten-Datei speichern (für den Laptop)']);
+      assert.deepEqual(await page.locator('#lk-z-ziel button').allInnerTexts(), ['Etiketten-PDF 50×30 speichern', 'Etiketten-Datei speichern (für den Laptop)']);
       assert.equal(await page.locator('#tab-etiketten .lk-druckhinweis').innerText(), 'Rolle: Papierformat „50 x 30mm“ · Querformat – erprobt über „Als PDF“');
       const [pop] = await Promise.all([ctx.waitForEvent('page'), page.locator('#tab-etiketten button', { hasText: 'Als PDF' }).click()]);
       await pop.close();

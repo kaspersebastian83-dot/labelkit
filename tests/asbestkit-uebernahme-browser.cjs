@@ -7,7 +7,7 @@
 // Format gesperrt, Kopie ohne asbestKit, Word-Protokoll, Mischprobe von Hand (5.18.0 „Laborproben zusammenstellen“, vorher „+ Mischprobe“).
 'use strict';
 const assert = require('node:assert/strict'), fs = require('node:fs'), http = require('node:http'), path = require('node:path');
-const playwright = require('playwright');
+const playwright = require('./tempo.cjs');
 const name = process.argv[2] || 'chromium';
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const datei = (o = {}) => JSON.stringify(Object.assign({

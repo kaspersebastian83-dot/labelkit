@@ -12,7 +12,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
-const playwright = require('playwright');
+const playwright = require('./tempo.cjs');
 
 const name = process.argv[2] || 'chromium';
 // Das private Dateisystem mancher Chrome-Fassungen lehnt „ü“ in Dateinamen ab (Absturz der Seite) – in der Testseite heißt die

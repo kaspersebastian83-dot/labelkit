@@ -1,5 +1,16 @@
 # Änderungen
 
+## 5.21.0 – 31. Dezember 2026 · Doppelklick, cm² und Löschen
+
+Feinschliff nach einer Prüfung am PC (Auswahl Dr. S: alle fünf Punkte).
+
+- **Zweiter schneller Klick:** Der Knopf unten rechts bleibt am Platz. Ein Doppelklick auf „Weiter zu Etiketten“ hat deshalb gleich gedruckt und alle Nummern festgelegt, einer auf „Weiter zum Laborauftrag“ hat gespeichert, einer auf „löschen“ zwei Proben entfernt. Ein zweiter Klick an derselben Stelle (0,5 s, am Knopf unten 0,8 s) zählt jetzt nicht, wenn dort inzwischen etwas anderes steht, und nie bei Löschen, Drucken und Speichern. „+ Probe“, Häkchen, Felder und die Tastatur bleiben, wie sie sind.
+- **PAK-Tabelle:** Ein Doppelklick in ein Feld bleibt in diesem Feld. Vorher öffnete sich das Seitenpanel, und das Getippte landete in „Raum/Ort“. Neben den Feldern öffnet der Doppelklick das Panel weiterhin.
+- **cm²:** Mausrad und Pfeiltasten ändern den Wert nicht mehr (vorher 600 → 595 ohne Hinweis, so auch auf dem Etikett). Das Mausrad scrollt Tabelle oder Seite, das gilt für alle Zahlenfelder.
+- **Löschen:** Meldung mit „Rückgängig“, 20 Sekunden lang oder bis zur nächsten Änderung. Meldungen bleiben je nach Länge 2,5 bis 7 Sekunden stehen, Hinweise auf ein Problem 7 Sekunden.
+- **Schritt 2** nennt vor dem Drucken, bei welchen Proben etwas fehlt; „Zur Probe …“ führt zum leeren Feld. Drucken bleibt möglich.
+- **Unverändert:** Projektdatei, Etiketten, Laborübergabe, Reihenfolge der Proben.
+
 ## 5.20.2 – 30. Dezember 2026 · Rohrdämmung ist kein Faserzement
 
 - **Übernahme aus AsbestKit (Freigabe Dr. S):** „Rohrdämmungen“ oder „Rohrisolierung“ bekamen als Vorschlag Faserzement, weil „Rohr“ im Namen steht. Jetzt ist nichts vorgewählt, und der Dialog nennt die beiden passenden Einträge: Diatomeen- oder Gips-Basis. Steht „Gips“, „Diatomeen“ oder „Kieselgur“ im Namen, wird genau dieser vorgeschlagen. Rohre selbst („Abwasserrohr“) bleiben Faserzement.
