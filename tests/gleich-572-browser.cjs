@@ -9,7 +9,7 @@ const cp = require('node:child_process');
 const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
-const playwright = require('playwright');
+const playwright = require('./tempo.cjs');
 
 const name = process.argv[2] || 'chromium';
 const tausche = h => h.replace(/Laborübergabe/g, 'Laboruebergabe').replace(/laborübergabe/g, 'laboruebergabe');

@@ -2,7 +2,7 @@
 // The same test runs in both repositories, fully in Chromium and WebKit (no FSA skips).
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
 const root=path.resolve(__dirname,'..'),plan=fs.existsSync(path.join(root,'src/main.ts')),engine=process.argv[2]||'chromium';
-const pw=plan?require('@playwright/test'):require('playwright');
+const pw=plan?require('@playwright/test'):require('./tempo.cjs');
 // LabelKit 5.0: Kopfband – Objekt steht in .ml-z2 (PlanKit noch .ml-obj); „📁 Projekt“ und „Projektdaten ↻“ liegen im unsichtbaren alten Kopf und werden aus „Mehr …“ ausgelöst – hier direkt klicken.
 const klick=(page,sel)=>/^#(projekt-ordner|pj-refresh)$/.test(sel)?page.evaluate(s=>document.querySelector(s).click(),sel):page.locator(sel).click();
 const names={A:'26.0101 Muster A',B:'26.0999 Muster B',C:'26.0707 Neues Projekt'};

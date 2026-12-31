@@ -3,7 +3,7 @@
 // node tests/asbestkit-aufkleber-browser.cjs [chromium]   (nur erfundene Werte – das Repo ist öffentlich)
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), http = require('node:http'), path = require('node:path');
-const playwright = require('playwright');
+const playwright = require('./tempo.cjs');
 const name = process.argv[2] || 'chromium';
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const PUTZ = 'Putze / Spachtelmassen';

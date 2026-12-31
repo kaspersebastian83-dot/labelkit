@@ -2,7 +2,7 @@
 // Ausschließlich erfundene Daten; Ordnerzugriff im privaten Browser-Speicher, Browserdialog nicht nötig.
 'use strict';
 const assert = require('node:assert/strict'), fs = require('node:fs'), http = require('node:http'), path = require('node:path');
-const playwright = require('playwright'), ui = require('./lk-ui.cjs');
+const playwright = require('./tempo.cjs'), ui = require('./lk-ui.cjs');
 const name = process.argv[2] || 'chromium', root = path.join(__dirname, '..'), P = '99.9002 Teststadt';
 
 (async () => {

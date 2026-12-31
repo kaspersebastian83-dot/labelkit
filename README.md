@@ -2,7 +2,7 @@
 
 Deutschsprachige Browser-App für Probenerfassung, Etiketten und Laborübergaben – Schritt ① der Büro-App-Suite **Spektron** (Projektzentrale, LabelKit, FotoKit, PlanKit, BelegKit, SpesenKit; Übersicht im [README der Projektzentrale](https://github.com/kaspersebastian83-dot/Projektzentrale#readme)).
 
-**App öffnen:** https://kaspersebastian83-dot.github.io/labelkit/ · aktuelle Version **5.20.2** (Änderungen in `CHANGELOG.md`)
+**App öffnen:** https://kaspersebastian83-dot.github.io/labelkit/ · aktuelle Version **5.21.0** (Änderungen in `CHANGELOG.md`)
 
 ## Neu in 5.19.0 · 24.12.2026 – Asbest: Aufkleber am Beutel, Nummern vom Ortstermin
 
@@ -163,7 +163,7 @@ Leere Vorbelegungsfelder lassen bestehende Angaben unverändert. Eine ausgefüll
 
 **Geführte Eingabe** (bisher „Schnelleingabe“) führt mit denselben Feldern Probe für Probe durch die vorhandene PAK-Liste. Starten über die Schaltfläche oder **Strg+Umschalt+E**; ohne PAK-Proben wird wie bisher eine Probe angelegt. **Weiter** bzw. Enter und **Zurück** übernehmen die Felder der aktuellen Probe. **Beenden** und Escape schließen wie bisher ohne zusätzliche Übernahme der noch nicht mit Weiter/Zurück bestätigten Felder.
 
-In der **Kartenansicht** öffnet **Bearbeiten** das vorhandene Seitenpanel für genau diese Probe. Die Schaltfläche ist per Tab erreichbar und mit Enter oder Leertaste bedienbar. Doppelklick auf Karte bzw. Tabellenzeile bleibt möglich. Der Panelkopf zeigt die bestehende fortlaufende Probennummer sowie Raum/Ort und Matrix, sofern vorhanden. Die Nummer entspricht auch nach Hinzufügen, Entfernen, Startnummeränderung und Ansichtswechsel der Karte und Tabelle.
+In der **Kartenansicht** öffnet **Bearbeiten** das vorhandene Seitenpanel für genau diese Probe. Die Schaltfläche ist per Tab erreichbar und mit Enter oder Leertaste bedienbar. Doppelklick auf Karte bzw. Tabellenzeile bleibt möglich, seit 5.21.0 nur neben den Feldern (im Feld markiert er das Wort). Der Panelkopf zeigt die bestehende fortlaufende Probennummer sowie Raum/Ort und Matrix, sofern vorhanden. Die Nummer entspricht auch nach Hinzufügen, Entfernen, Startnummeränderung und Ansichtswechsel der Karte und Tabelle.
 
 Das Panel übernimmt Feldeingaben weiterhin direkt; **Speichern & Schließen** bestätigt sie und schließt das Panel. Die Projektdatei wird anschließend über **Zwischenstand speichern** gesichert. Das bloße Öffnen legt keine Probe an und verändert weder Daten noch Speicherstatus oder Rückgängig-Historie. Das bestehende Schließverhalten bleibt erhalten: Beim Schließen werden Felder übernommen und der Stand als ungespeichert markiert, auch ohne bewusste Änderung. Einzelne Feldänderungen in Eingabe und Panel erzeugen wie bisher keinen eigenen Rückgängig-Schritt; bestehende Rückgängig-Aktionen wie Hinzufügen, Entfernen oder Startnummeränderung bleiben erhalten.
 

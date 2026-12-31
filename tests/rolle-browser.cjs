@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const http = require('node:http');
 const os = require('node:os');
 const path = require('node:path');
-const playwright = require('playwright');
+const playwright = require('./tempo.cjs');
 const { schritt } = require('./lk-ui.cjs');
 const name = process.argv[2] || 'chromium';
 

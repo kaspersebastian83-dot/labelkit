@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
-const playwright = require('playwright');
+const playwright = require('./tempo.cjs');
 const ui = require('./lk-ui.cjs');   // einfache Oberfläche (5.0): Geführte Eingabe und Karten-Ansicht unter „Mehr …“
 const name = process.argv[2] || 'chromium';
 (async () => {
@@ -167,7 +167,7 @@ const name = process.argv[2] || 'chromium';
     const pointerLog = await page.evaluate(() => pointerLog.splice(0));
     assert.deepEqual(pointerLog, [
       {type: 'click', detail: 1, target: 'button.btn'},
-      {type: 'click', detail: 2, target: '#fokus-overlay'},
+      // 5.21.0: der Klick auf das Overlay zählt nicht (zweiter Klick auf etwas, das der erste gerade gebracht hat) – er kommt gar nicht erst an
       {type: 'dblclick', detail: 2, target: '#fokus-overlay'}]);
     assert.equal(await panel.evaluate(el => el.classList.contains('open')), true, 'Doppelklick lässt das Panel offen');
     assert.equal(await page.locator('#fokus-overlay').evaluate(el => el.style.display), 'block');
@@ -188,7 +188,8 @@ const name = process.argv[2] || 'chromium';
     assert.equal(await page.locator('#fp-z2').inputValue(), 'OG Testraum');
     await closePanel();
     await ui.mehr(page, 'lk-m-karten');
-    await page.locator('#proben-tbody tr').nth(1).locator('td').nth(2).dblclick();
+    const zelle = page.locator('#proben-tbody tr').nth(1).locator('td').nth(1), zb = await zelle.boundingBox();
+    await zelle.dblclick({position: {x: zb.width / 2, y: zb.height - 4}});   // 5.21.0: neben den Feldern
     assert.equal(await page.locator('#fp-z2').inputValue(), 'OG Testraum');
     await closePanel(); await ui.mehr(page, 'lk-m-karten');
     // Tab-Reihenfolge (WebKit richtet native Buttons nach der Plattform-Einstellung aus).

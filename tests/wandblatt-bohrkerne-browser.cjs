@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
-const playwright = require('playwright');
+const playwright = require('./tempo.cjs');
 const name = process.argv[2] || 'chromium';
 const roots = {'/labelkit/': path.join(__dirname, '..'), '/aidkit/': path.resolve(process.env.AIDKIT_DIR || path.join(__dirname, '..', '..', 'aidkit'))};
 assert.ok(fs.existsSync(path.join(roots['/aidkit/'], 'konventionen.js')), 'AidKit gefunden unter ' + roots['/aidkit/']);

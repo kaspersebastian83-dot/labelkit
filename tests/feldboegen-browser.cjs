@@ -3,7 +3,7 @@
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const {pathToFileURL} = require('node:url');
-const playwright = require('playwright');
+const playwright = require('./tempo.cjs');
 const ui = require('./lk-ui.cjs');   // einfache Oberfläche (5.0): Kachel, Schritt, „Mehr …“
 
 const name = process.argv[2] || 'chromium';

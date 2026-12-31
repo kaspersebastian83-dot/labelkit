@@ -214,6 +214,8 @@ jobs:
         run: node tests/bogen-startfeld-anzeige-browser.cjs ${{ matrix.browser }}
       - name: 5.20.0 – nach dem Speichern leuchten neue und geänderte Zeilen kurz auf
         run: node tests/gespeichert-leuchtet-browser.cjs ${{ matrix.browser }}
+      - name: 5.21.0 – Doppelklick, cm² nur durch Tippen, Rückgängig nach dem Löschen, fehlende Angaben vor dem Druck
+        run: node tests/feinschliff-browser.cjs ${{ matrix.browser }}
 
   handy-pdf-webkit:
     # 5.8.0: Die Etiketten-PDF wird im Browser gezeichnet – am iPhone ist das immer WebKit. Nur dieser Test, in der Safari-Engine.
